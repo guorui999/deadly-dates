@@ -1,0 +1,95 @@
+{
+  "d7": {
+    "day": 7,
+    "time_slot": "7_d7",
+    "scene": "shabby_motel",
+    "speaker": "zhou_wanqing",
+    "text": "小念把药片排成一朵花。「白医生说，爸爸来了就好了。」照片上的医生正是白瑾。",
+    "choices": [
+      {
+        "label": "摊开所有欠条",
+        "to": "debt",
+        "effects": []
+      }
+    ],
+    "game": "",
+    "x": 610,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  },
+  "debt": {
+    "day": 7,
+    "time_slot": "7_debt",
+    "scene": "shabby_motel",
+    "speaker": "zhou_wanqing",
+    "text": "医疗与抚养费，七十二万。白瑾在等我替她消灭最后一个证人。",
+    "choices": [
+      {
+        "label": "卖房还清，嘱母女远离白瑾",
+        "to": "whisper",
+        "effects": [
+          "debt_paid",
+          "house_sold",
+          "0:-10",
+          "7:-80"
+        ]
+      },
+      {
+        "label": "让债主消失",
+        "to": "18",
+        "effects": []
+      }
+    ],
+    "game": "",
+    "x": 0,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  },
+  "whisper": {
+    "day": 7,
+    "time_slot": "7_whisper",
+    "scene": "apartment_night",
+    "speaker": "wife",
+    "text": "最后一顿晚饭后，我替她掖好被角，退去沙发。黑暗中，她蜷起身子。「不是他……」",
+    "choices": [
+      {
+        "label": "等到零点",
+        "to": "boss",
+        "effects": []
+      }
+    ],
+    "game": "",
+    "x": 0,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  },
+  "boss": {
+    "day": 7,
+    "time_slot": "7_boss",
+    "scene": "apartment_powerout",
+    "speaker": "cracked_ghost",
+    "text": "整栋楼停电了。白瑾与镜子里那张脸终于重合。",
+    "choices": [
+      {
+        "label": "击碎真相之镜",
+        "to": "finish",
+        "effects": [
+          "shattered_truth_mirror"
+        ]
+      },
+      {
+        "label": "坠入镜渊",
+        "to": "27",
+        "effects": []
+      }
+    ],
+    "game": "boss",
+    "x": 0,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  }
+}

@@ -1,0 +1,571 @@
+{
+  "parallax_defaults": {
+    "far_factor": 0.35,
+    "mid_factor": 1.0,
+    "near_factor": 1.25,
+    "depth_scale_range": [
+      0.86,
+      1.08
+    ]
+  },
+  "scenes": {
+    "apartment_night": {
+      "width": 1600,
+      "walk_band_y": [
+        180,
+        260
+      ],
+      "spawn": {
+        "x": 300,
+        "depthY": 210
+      },
+      "npcs": [
+        {
+          "npc_id": "wife",
+          "x": 430,
+          "depthY": 205,
+          "behavior": "knife_raise",
+          "interact_radius": 95
+        },
+        {
+          "npc_id": "lu_zhixia",
+          "x": 820,
+          "depthY": 210,
+          "behavior": "patrol_loop",
+          "interact_radius": 95
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "broken_dishes",
+          "label": "客厅碎瓷与菜汤",
+          "x": 760,
+          "depthY": 220,
+          "radius": 85,
+          "action": "inspect_clue"
+        },
+        {
+          "id": "kitchen_cleaver",
+          "label": "厨房案板与香蕉",
+          "x": 1180,
+          "depthY": 200,
+          "radius": 90,
+          "action": "inspect_clue"
+        }
+      ],
+      "name": "云景公馆·深夜"
+    },
+    "apartment_day": {
+      "width": 1600,
+      "walk_band_y": [
+        180,
+        260
+      ],
+      "spawn": {
+        "x": 260,
+        "depthY": 220
+      },
+      "npcs": [
+        {
+          "npc_id": "wife",
+          "x": 540,
+          "depthY": 205,
+          "behavior": "idle_face_player",
+          "interact_radius": 95
+        },
+        {
+          "npc_id": "lu_anan",
+          "x": 630,
+          "depthY": 215,
+          "behavior": "idle_face_player",
+          "interact_radius": 85
+        },
+        {
+          "npc_id": "lu_zhixia",
+          "x": 1030,
+          "depthY": 210,
+          "behavior": "patrol_loop",
+          "interact_radius": 95
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "dining_table",
+          "label": "餐桌（四把椅）",
+          "x": 585,
+          "depthY": 225,
+          "radius": 90,
+          "action": "inspect_clue"
+        },
+        {
+          "id": "zhixia_door",
+          "label": "二楼画室紧闭房门",
+          "x": 960,
+          "depthY": 190,
+          "radius": 90,
+          "action": "inspect_clue"
+        },
+        {
+          "id": "front_door",
+          "label": "玄关出门",
+          "x": 1360,
+          "depthY": 210,
+          "radius": 100,
+          "action": "advance_story"
+        }
+      ],
+      "name": "云景公馆·晨"
+    },
+    "street_alley": {
+      "width": 1800,
+      "walk_band_y": [
+        170,
+        250
+      ],
+      "spawn": {
+        "x": 240,
+        "depthY": 210
+      },
+      "npcs": [
+        {
+          "npc_id": "su_tang",
+          "x": 980,
+          "depthY": 200,
+          "behavior": "stalk_behind",
+          "interact_radius": 100
+        },
+        {
+          "npc_id": "xia_xiaoman",
+          "x": 1280,
+          "depthY": 215,
+          "behavior": "approach_threat",
+          "interact_radius": 95
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "crosswalk",
+          "label": "斑马线",
+          "x": 660,
+          "depthY": 215,
+          "radius": 110,
+          "action": "trigger_crisis"
+        },
+        {
+          "id": "alley_mirror",
+          "label": "暗巷落地镜",
+          "x": 1460,
+          "depthY": 195,
+          "radius": 90,
+          "action": "inspect_clue"
+        }
+      ],
+      "name": "街口与暗巷"
+    },
+    "storage_room": {
+      "width": 1400,
+      "walk_band_y": [
+        180,
+        250
+      ],
+      "spawn": {
+        "x": 180,
+        "depthY": 215
+      },
+      "npcs": [
+        {
+          "npc_id": "shen_man",
+          "x": 920,
+          "depthY": 205,
+          "behavior": "patrol_loop",
+          "interact_radius": 95
+        },
+        {
+          "npc_id": "cracked_ghost",
+          "x": 1180,
+          "depthY": 190,
+          "behavior": "approach_threat",
+          "interact_radius": 110
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "broom_rack",
+          "label": "门后扫把",
+          "x": 240,
+          "depthY": 200,
+          "radius": 85,
+          "action": "in_world_minigame_step"
+        },
+        {
+          "id": "tilted_shelf",
+          "label": "倾斜重货架与彩带",
+          "x": 720,
+          "depthY": 195,
+          "radius": 100,
+          "action": "in_world_minigame_step"
+        },
+        {
+          "id": "covered_mirror",
+          "label": "蒙布古镜",
+          "x": 1180,
+          "depthY": 190,
+          "radius": 100,
+          "action": "trigger_crisis"
+        }
+      ],
+      "name": "杂物室"
+    },
+    "apartment_powerout": {
+      "width": 1680,
+      "walk_band_y": [
+        170,
+        260
+      ],
+      "spawn": {
+        "x": 250,
+        "depthY": 210
+      },
+      "npcs": [
+        {
+          "npc_id": "bai_jin",
+          "x": 610,
+          "depthY": 210,
+          "behavior": "patrol_loop",
+          "interact_radius": 95
+        },
+        {
+          "npc_id": "cracked_ghost",
+          "x": 820,
+          "depthY": 210,
+          "behavior": "patrol_loop",
+          "interact_radius": 95
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "apartment_powerout0",
+          "label": "真相之镜",
+          "x": 950,
+          "depthY": 215,
+          "radius": 90,
+          "action": "inspect_clue"
+        }
+      ],
+      "name": "云景公馆·停电"
+    },
+    "elevator": {
+      "width": 1680,
+      "walk_band_y": [
+        170,
+        260
+      ],
+      "spawn": {
+        "x": 250,
+        "depthY": 210
+      },
+      "npcs": [],
+      "hotspots": [
+        {
+          "id": "elevator0",
+          "label": "楼层按钮",
+          "x": 950,
+          "depthY": 215,
+          "radius": 90,
+          "action": "inspect_clue"
+        }
+      ],
+      "name": "电梯"
+    },
+    "office_floor": {
+      "width": 1680,
+      "walk_band_y": [
+        170,
+        260
+      ],
+      "spawn": {
+        "x": 250,
+        "depthY": 210
+      },
+      "npcs": [
+        {
+          "npc_id": "su_tang",
+          "x": 610,
+          "depthY": 210,
+          "behavior": "patrol_loop",
+          "interact_radius": 95
+        },
+        {
+          "npc_id": "shen_man",
+          "x": 820,
+          "depthY": 210,
+          "behavior": "patrol_loop",
+          "interact_radius": 95
+        },
+        {
+          "npc_id": "xia_xiaoman",
+          "x": 1030,
+          "depthY": 210,
+          "behavior": "patrol_loop",
+          "interact_radius": 95
+        },
+        {
+          "npc_id": "ji_fei",
+          "x": 1240,
+          "depthY": 210,
+          "behavior": "chainsaw_charge",
+          "interact_radius": 95
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "office_floor0",
+          "label": "七张画稿",
+          "x": 950,
+          "depthY": 215,
+          "radius": 90,
+          "action": "inspect_clue"
+        }
+      ],
+      "name": "星渊互动"
+    },
+    "hotel_motel": {
+      "width": 1680,
+      "walk_band_y": [
+        170,
+        260
+      ],
+      "spawn": {
+        "x": 250,
+        "depthY": 210
+      },
+      "npcs": [
+        {
+          "npc_id": "xia_xiaoman",
+          "x": 610,
+          "depthY": 210,
+          "behavior": "patrol_loop",
+          "interact_radius": 95
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "hotel_motel0",
+          "label": "水桶",
+          "x": 950,
+          "depthY": 215,
+          "radius": 90,
+          "action": "inspect_clue"
+        }
+      ],
+      "name": "旅店门外"
+    },
+    "bar_lounge": {
+      "width": 1680,
+      "walk_band_y": [
+        170,
+        260
+      ],
+      "spawn": {
+        "x": 250,
+        "depthY": 210
+      },
+      "npcs": [
+        {
+          "npc_id": "bai_jin",
+          "x": 610,
+          "depthY": 210,
+          "behavior": "patrol_loop",
+          "interact_radius": 95
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "bar_lounge0",
+          "label": "酒单",
+          "x": 950,
+          "depthY": 215,
+          "radius": 90,
+          "action": "inspect_clue"
+        }
+      ],
+      "name": "清吧"
+    },
+    "shen_mansion": {
+      "width": 1680,
+      "walk_band_y": [
+        170,
+        260
+      ],
+      "spawn": {
+        "x": 250,
+        "depthY": 210
+      },
+      "npcs": [
+        {
+          "npc_id": "shen_man",
+          "x": 610,
+          "depthY": 210,
+          "behavior": "patrol_loop",
+          "interact_radius": 95
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "shen_mansion0",
+          "label": "醒酒茶",
+          "x": 950,
+          "depthY": 215,
+          "radius": 90,
+          "action": "inspect_clue"
+        }
+      ],
+      "name": "沈宅"
+    },
+    "school_cafe": {
+      "width": 1680,
+      "walk_band_y": [
+        170,
+        260
+      ],
+      "spawn": {
+        "x": 250,
+        "depthY": 210
+      },
+      "npcs": [
+        {
+          "npc_id": "xu_qinghuan",
+          "x": 610,
+          "depthY": 210,
+          "behavior": "patrol_loop",
+          "interact_radius": 95
+        },
+        {
+          "npc_id": "wife",
+          "x": 820,
+          "depthY": 210,
+          "behavior": "patrol_loop",
+          "interact_radius": 95
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "school_cafe0",
+          "label": "旧档案",
+          "x": 950,
+          "depthY": 215,
+          "radius": 90,
+          "action": "inspect_clue"
+        }
+      ],
+      "name": "校园与网吧"
+    },
+    "red_rose_manor": {
+      "width": 1680,
+      "walk_band_y": [
+        170,
+        260
+      ],
+      "spawn": {
+        "x": 250,
+        "depthY": 210
+      },
+      "npcs": [
+        {
+          "npc_id": "ji_fei",
+          "x": 610,
+          "depthY": 210,
+          "behavior": "chainsaw_charge",
+          "interact_radius": 95
+        },
+        {
+          "npc_id": "shen_man",
+          "x": 820,
+          "depthY": 210,
+          "behavior": "patrol_loop",
+          "interact_radius": 95
+        },
+        {
+          "npc_id": "su_tang",
+          "x": 1030,
+          "depthY": 210,
+          "behavior": "patrol_loop",
+          "interact_radius": 95
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "red_rose_manor0",
+          "label": "十把椅子",
+          "x": 950,
+          "depthY": 215,
+          "radius": 90,
+          "action": "inspect_clue"
+        }
+      ],
+      "name": "红玫瑰公馆"
+    },
+    "eden_mansion": {
+      "width": 1680,
+      "walk_band_y": [
+        170,
+        260
+      ],
+      "spawn": {
+        "x": 250,
+        "depthY": 210
+      },
+      "npcs": [
+        {
+          "npc_id": "bai_jin",
+          "x": 610,
+          "depthY": 210,
+          "behavior": "patrol_loop",
+          "interact_radius": 95
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "eden_mansion0",
+          "label": "梳妆镜",
+          "x": 950,
+          "depthY": 215,
+          "radius": 90,
+          "action": "inspect_clue"
+        }
+      ],
+      "name": "伊甸公馆"
+    },
+    "shabby_motel": {
+      "width": 1680,
+      "walk_band_y": [
+        170,
+        260
+      ],
+      "spawn": {
+        "x": 250,
+        "depthY": 210
+      },
+      "npcs": [
+        {
+          "npc_id": "zhou_wanqing",
+          "x": 610,
+          "depthY": 210,
+          "behavior": "patrol_loop",
+          "interact_radius": 95
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "shabby_motel0",
+          "label": "欠条",
+          "x": 950,
+          "depthY": 215,
+          "radius": 90,
+          "action": "inspect_clue"
+        }
+      ],
+      "name": "旧旅馆"
+    }
+  }
+}

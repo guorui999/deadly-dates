@@ -1,0 +1,215 @@
+{
+  "password": "0414",
+  "owner_profile": {
+    "name": "陆沉",
+    "company": "星渊互动",
+    "department": "设计组组长（原《新纪元》主策，现负责18禁边缘恋爱游戏）"
+  },
+  "news_feed": [
+    {
+      "day": 2,
+      "title": "临港早报：伊甸美学公馆再推高端抗衰疗程，引发名流圈追捧"
+    },
+    {
+      "day": 3,
+      "title": "临港晚报：无名英雄天桥口飞扑救下女子，监控视频全城热传！"
+    },
+    {
+      "day": 5,
+      "title": "热点追踪：红玫瑰废弃艺术公馆五年前悬案再度引发网友热议"
+    },
+    {
+      "day": 6,
+      "title": "教育速报：多年前校园冤案迎来铁证平反，涉事旧校长已被带走调查"
+    },
+    {
+      "day": 7,
+      "title": "气象预警：今夜临港市将迎来强雷暴天气，部分老旧片区存在停电风险"
+    }
+  ],
+  "accounts": [
+    {
+      "id": "work",
+      "label": "工作账号",
+      "is_hidden": false,
+      "chats": [
+        {
+          "contact_id": "shen_man",
+          "contact_name": "沈曼（曼姐）",
+          "unlock_day": 2,
+          "messages": [
+            {
+              "sender": "them",
+              "time": "昨天 18:40",
+              "text": "一套动作方案拖这么久，明天早上九点必须给我看到进度。"
+            },
+            {
+              "sender": "me",
+              "time": "昨天 18:42",
+              "text": "明白，曼姐。"
+            }
+          ],
+          "clue_note": "所有非公事的敏感聊天记录均已被手动清空。"
+        }
+      ]
+    },
+    {
+      "id": "family",
+      "label": "家人与同事号",
+      "is_hidden": false,
+      "chats": [
+        {
+          "contact_id": "wife",
+          "contact_name": "林微",
+          "unlock_day": 2,
+          "messages": [
+            {
+              "sender": "them",
+              "time": "前天 17:30",
+              "text": "今晚回来吃饭吗？我炖了汤，安安一直问你什么时候回来。"
+            },
+            {
+              "sender": "me",
+              "time": "前天 19:15",
+              "text": "临时有个会，不回了。"
+            },
+            {
+              "sender": "them",
+              "time": "昨天 21:00",
+              "text": "饭菜还热着，你少喝点酒，早点回来。"
+            },
+            {
+              "sender": "me",
+              "time": "昨天 21:03",
+              "text": "加班。"
+            }
+          ],
+          "clue_note": "妻子每次发很长的关心，原主回复永远冷漠敷衍。"
+        },
+        {
+          "contact_id": "su_tang",
+          "contact_name": "糖霜（苏棠）",
+          "unlock_day": 2,
+          "messages": [
+            {
+              "sender": "them",
+              "time": "三天前 22:10",
+              "text": "学长，被调离《新纪元》别太难过，你在我心里永远是最有才华的设计师。"
+            },
+            {
+              "sender": "me",
+              "time": "三天前 22:18",
+              "text": "谢谢糖霜，公司里也就只有你懂我。"
+            }
+          ],
+          "clue_note": "比自己小三届的未婚学妹，同组女下属，表面对话还算正常。"
+        }
+      ]
+    },
+    {
+      "id": "alt_hidden",
+      "label": "隐身小号",
+      "is_hidden": true,
+      "chats": [
+        {
+          "contact_id": "xia_xiaoman",
+          "contact_name": "小满（夏小满）",
+          "unlock_day": 2,
+          "messages": [
+            {
+              "sender": "me",
+              "time": "两周前",
+              "text": "别怕，等我忙完这阵就接你出来，帮你找份体面的工作。"
+            },
+            {
+              "sender": "them",
+              "time": "昨天 14:20",
+              "text": "继父把我赶出家门了，你为什么不回我消息？你一直在骗我吗？"
+            },
+            {
+              "sender": "them",
+              "time": "今早 07:10",
+              "text": "我打听到你在星渊互动上班了，今天给你带咖啡。"
+            }
+          ],
+          "clue_note": "高中毕业后寄人篱下的年轻女孩，穿鹅黄色裙子。"
+        },
+        {
+          "contact_id": "ji_fei",
+          "contact_name": "Scarlet（纪绯）",
+          "unlock_day": 2,
+          "messages": [
+            {
+              "sender": "system",
+              "time": "两周前",
+              "text": "[两周前的历史记录已被手动删除]"
+            },
+            {
+              "sender": "them",
+              "time": "Day4 23:55",
+              "text": "你不来找我的话，那我可就去找你了。",
+              "unlock_day": 5
+            }
+          ],
+          "clue_note": "隐藏了全部资料的神秘小号，两周前的聊天记录被刻意删光。"
+        },
+        {
+          "contact_id": "xu_qinghuan",
+          "contact_name": "清欢（许老师）",
+          "unlock_day": 2,
+          "messages": [
+            {
+              "sender": "me",
+              "time": "十天前",
+              "text": "家里每天都在吵架，那种窒息的感觉让我快喘不过气，只有跟你聊天才觉得安心。"
+            },
+            {
+              "sender": "them",
+              "time": "三天前",
+              "text": "陆沉，你连自己孩子都不管，你嘴里到底有哪一句是真的？"
+            }
+          ],
+          "clue_note": "长女陆知夏的班主任，对谎言与出轨似乎极度痛恨。"
+        },
+        {
+          "contact_id": "bai_jin",
+          "contact_name": "B（白瑾）",
+          "unlock_day": 2,
+          "messages": [
+            {
+              "sender": "them",
+              "time": "四天前",
+              "text": "别忘了是谁把你捧上来的。不听话的玩具，下场通常不太好看。"
+            }
+          ],
+          "clue_note": "语气居高临下，透着极强的掌控欲与危险感。"
+        },
+        {
+          "contact_id": "mystery_00",
+          "contact_name": "【00】",
+          "unlock_day": 2,
+          "messages": [
+            {
+              "sender": "system",
+              "time": "???",
+              "text": "对方正在输入中……（收集更多死亡卡片以破译信号）"
+            },
+            {
+              "sender": "them",
+              "time": "循环 #5",
+              "text": "你终于开始怀疑自己为什么会在这具躯壳里醒来了吗？",
+              "min_deaths": 5
+            },
+            {
+              "sender": "them",
+              "time": "循环 #15",
+              "text": "第十把椅子不是留给别人的，那是留给没能赎清罪孽的‘陆沉’的。",
+              "min_deaths": 15
+            }
+          ],
+          "clue_note": "无法删除的异常联系人，对应血色餐桌的第十把空椅子。"
+        }
+      ]
+    }
+  ]
+}

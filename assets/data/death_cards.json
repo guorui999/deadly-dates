@@ -1,0 +1,302 @@
+{
+  "total_slots": 27,
+  "cards": {
+    "DEATH_01_SILENT_KNIFE": {
+      "index": 1,
+      "title": "未曾说出口的谢意",
+      "type": "BAD_END",
+      "killer": "wife",
+      "day": 1,
+      "trap_id": "day1_wife_thanks",
+      "art_path": "assets/cg/death_01_knife.png",
+      "comment": "林微还捧着香蕉。墙上的手却已经伸过了床沿。你没能等到天亮。",
+      "dejavu_hint": "她关灯转身离开前，似乎在等一句哪怕最微弱的回应。"
+    },
+    "DEATH_02_MORNING_CROSSWALK": {
+      "index": 2,
+      "title": "清晨的斑马线",
+      "type": "BAD_END",
+      "killer": "su_tang",
+      "day": 2,
+      "trap_id": "day2_car_ambush",
+      "art_path": "assets/cg/death_02_car.png",
+      "comment": "低头翻看暧昧聊天记录的代价，是飞出三米远的弧线。",
+      "dejavu_hint": "走出小区大门时，右侧马路会突然传来引擎轰鸣！"
+    },
+    "DEATH_03_BITTER_COFFEE": {
+      "index": 3,
+      "title": "苦涩的告别",
+      "type": "BAD_END",
+      "killer": "xia_xiaoman",
+      "day": 2,
+      "trap_id": "day2_poison_coffee",
+      "art_path": "assets/cg/death_03_coffee.png",
+      "comment": "她说现在不喜欢喝奶茶了，觉得咖啡挺好喝——尤其是加了料的。",
+      "dejavu_hint": "这杯漆黑的咖啡散发着刺鼻怪味，绝对不能入口。"
+    },
+    "DEATH_04_AFTERWORK_BLINDSPOT": {
+      "index": 4,
+      "title": "下班后的盲区",
+      "type": "BAD_END",
+      "killer": "su_tang",
+      "day": 2,
+      "trap_id": "day2_stalking_bag",
+      "art_path": "assets/cg/death_04_alley.png",
+      "comment": "她今天明明开车上班，背包却鼓得像装了一整套厨具。",
+      "dejavu_hint": "不要激怒尾随的苏棠，保持距离并坦承过错。"
+    },
+    "DEATH_05_TIPSY_GUILLOTINE": {
+      "index": 5,
+      "title": "微醺断头台",
+      "type": "BAD_END",
+      "killer": "shen_man",
+      "day": 2,
+      "trap_id": "day2_bar_drink",
+      "art_path": "assets/cg/death_05_bar.png",
+      "comment": "你在清吧喝得不省人事，醒来时只剩冰冷的水面。",
+      "dejavu_hint": "在酒吧里绝不能喝醉，甚至不该赴这场酒局。"
+    },
+    "DEATH_06_ETERNAL_NAP": {
+      "index": 6,
+      "title": "午休永恒",
+      "type": "BAD_END",
+      "killer": "su_tang",
+      "day": 3,
+      "trap_id": "day3_desk_nap",
+      "art_path": "assets/cg/death_06_scissors.png",
+      "comment": "办公桌上的剪刀比想象中锋利，刚好对应她早上画的第4张草稿。",
+      "dejavu_hint": "绝对不要在苏棠的视线范围内趴在工位上午睡。"
+    },
+    "DEATH_07_STORAGE_ACCIDENT": {
+      "index": 7,
+      "title": "精准测算的“意外”",
+      "type": "BAD_END",
+      "killer": "shen_man",
+      "day": 3,
+      "trap_id": "day3_storage_ribbon",
+      "art_path": "assets/cg/death_07_shelf.png",
+      "comment": "头、脸颊、下体——地上废纸埋着的道具位置经过了多次测试。",
+      "dejavu_hint": "先拿门后扫把拨开地面碎纸，彩带正拴着倾斜的重货架！"
+    },
+    "DEATH_08_MIRROR_REPLACEMENT": {
+      "index": 8,
+      "title": "镜中替身",
+      "type": "BAD_END",
+      "killer": "cracked_ghost",
+      "day": 3,
+      "trap_id": "day3_storage_mirror",
+      "art_path": "assets/cg/death_08_mirror.png",
+      "comment": "蒙布滑落，裂面女鬼吞噬亡魂后贴上了镜面，下一张脸就是你的。",
+      "dejavu_hint": "双腿沉重时立刻狂砸房门呼救，坚持到夕阳与门外人赶来！"
+    },
+    "DEATH_09_CHOPPING_BOARD": {
+      "index": 9,
+      "title": "案板上的肉泥",
+      "type": "BAD_END",
+      "killer": "wife",
+      "day": 3,
+      "trap_id": "day3_wife_tv_question",
+      "art_path": "assets/cg/death_09_cleaver.png",
+      "comment": "监控视频还在电视里循环，你拙劣的谎言彻底折断了最后一根稻草。",
+      "dejavu_hint": "不要对电视监控撒谎，直视林微坦白家人高于一切。"
+    },
+    "DEATH_10_DOUBLE_BLADE": {
+      "index": 10,
+      "title": "双刃修罗场",
+      "type": "BAD_END",
+      "killer": "shen_man",
+      "day": 4,
+      "trap_id": "day4_bring_sutang",
+      "art_path": "assets/cg/death_10_bar_clash.png",
+      "comment": "同时把女上司和病娇女下属带进同一个包厢，连死神都佩服你的勇气。",
+      "dejavu_hint": "切勿把苏棠带去沈曼的私人酒局。"
+    },
+    "DEATH_11_COLD_POOL": {
+      "index": 11,
+      "title": "冰冷的泳池",
+      "type": "BAD_END",
+      "killer": "shen_man",
+      "day": 4,
+      "trap_id": "day4_mansion_pool",
+      "art_path": "assets/cg/death_11_pool.png",
+      "comment": "优雅的失足落水，毫无破绽的意外——这是她亲笔写进提案的死法。",
+      "dejavu_hint": "在沈曼豪宅绝对不要靠近露天泳池边缘。"
+    },
+    "DEATH_12_ELECTRIC_BATH": {
+      "index": 12,
+      "title": "带电的温柔乡",
+      "type": "BAD_END",
+      "killer": "shen_man",
+      "day": 4,
+      "trap_id": "day4_mansion_bath",
+      "art_path": "assets/cg/death_12_bath.png",
+      "comment": "红酒泼湿衬衫只是诱饵，浴室反锁的声音与电流火花同时响起。",
+      "dejavu_hint": "衬衫被红酒泼湿时，千万不要进入主卧浴池洗澡。"
+    },
+    "DEATH_13_OVERTIME_END": {
+      "index": 13,
+      "title": "加班至终章",
+      "type": "BAD_END",
+      "killer": "su_tang",
+      "day": 4,
+      "trap_id": "day4_office_chase",
+      "art_path": "assets/cg/death_13_office.png",
+      "comment": "你以为安全通道能带你回家，却忘了门锁早已被她从里面反锁。",
+      "dejavu_hint": "深夜回公司遇到苏棠不要硬闯，用游戏约定安抚她。"
+    },
+    "DEATH_14_LAST_SUPPER": {
+      "index": 14,
+      "title": "最后的晚餐（十等分）",
+      "type": "BAD_END",
+      "killer": "ji_fei",
+      "day": 5,
+      "trap_id": "day5_blood_table",
+      "art_path": "assets/cg/death_14_chainsaw.png",
+      "comment": "最冷漠的绯红，献上了最热烈的电锯。十把椅子，每人一份。",
+      "dejavu_hint": "蒙眼时控制心跳，在电锯声波峰值间歇悄悄解开腕间锁链活扣。"
+    },
+    "DEATH_15_UNCOVERED_MIRROR": {
+      "index": 15,
+      "title": "碎镜剥皮",
+      "type": "BAD_END",
+      "killer": "cracked_ghost",
+      "day": 5,
+      "trap_id": "day5_cover_mirrors",
+      "art_path": "assets/cg/death_15_glass.png",
+      "comment": "漏遮了一面反光玻璃，凌晨三点，它顺着裂纹爬出了卧室。",
+      "dejavu_hint": "午夜前必须用黑布盖严全部5处反光物：卫生间、梳妆台、玄关、电视、玻璃茶几。"
+    },
+    "SPECIAL_END_01_BASEMENT_ETERNITY": {
+      "index": 16,
+      "title": "地下室的永恒",
+      "type": "SPECIAL_END",
+      "killer": "su_tang",
+      "day": 4,
+      "trap_id": "day4_drugged_coffee",
+      "art_path": "assets/cg/special_01_basement.png",
+      "comment": "粉色便签写着“谢谢”。醒来后她摘下眼镜笑着喂你吃饭，只是这间卧室没有门。",
+      "dejavu_hint": "工位上贴着“谢谢”便签的咖啡下了强效昏睡药，绝不能喝！"
+    },
+    "SPECIAL_END_02_DELICATE_HOUND": {
+      "index": 17,
+      "title": "精致的猎犬",
+      "type": "SPECIAL_END",
+      "killer": "bai_jin",
+      "day": 6,
+      "trap_id": "day6_baijin_collar",
+      "art_path": "assets/cg/special_02_collar.png",
+      "comment": "你戴上了穿有宝石戒指的丝巾，成了白瑾最听话的藏品，也亲手葬送了家人。",
+      "dejavu_hint": "不要向白瑾低头，拿起镜子直戳她只剩皮囊的死穴。"
+    },
+    "DARK_LOOP_END_DOORFRAME_HEAD": {
+      "index": 18,
+      "title": "门框上的头颅",
+      "type": "DARK_END",
+      "killer": "zhou_wanqing",
+      "day": 7,
+      "trap_id": "day7_debt_choice",
+      "art_path": "assets/cg/dark_01_doorframe.png",
+      "comment": "你选择了让债主消失，却亲手重演了陆沉最血腥的惨案，冤魂永驻家门。",
+      "dejavu_hint": "哪怕倾家荡产卖房，也必须还清72万人生债务。"
+    },
+    "DEATH_19_BREATH_EXPOSED": {
+      "index": 19,
+      "title": "屏息暴露",
+      "type": "BAD_END",
+      "killer": "wife",
+      "day": 1,
+      "trap_id": "day1_breath_stealth",
+      "art_path": "assets/cg/death_19_breath.png",
+      "comment": "你急促的呼吸声惊动了黑暗中的她。既然醒着，就省得再演夫妻情深了。",
+      "dejavu_hint": "凌晨两点偷看时注意紧张度条，危险靠近前立刻松手闭眼降噪。"
+    },
+    "DEATH_20_ALLEY_GLASS": {
+      "index": 20,
+      "title": "暗巷碎玻璃",
+      "type": "BAD_END",
+      "killer": "xia_xiaoman",
+      "day": 2,
+      "trap_id": "day2_xiaoman_revenge",
+      "art_path": "assets/cg/death_20_glass_shard.png",
+      "comment": "你在大厅把她骂得体无完肤，深夜小区拐角里，一块沾雨的碎玻璃还清了账。",
+      "dejavu_hint": "绝不能像原主那样冷酷斥责夏小满，要用长辈式边界真心安顿她。"
+    },
+    "DEATH_21_FRUIT_KNIFE": {
+      "index": 21,
+      "title": "茶几上的香蕉",
+      "type": "BAD_END",
+      "killer": "wife",
+      "day": 2,
+      "trap_id": "day2_bandage_knife",
+      "art_path": "assets/cg/death_21_fruit_knife.png",
+      "comment": "你低头包扎时手机屏幕亮起暧昧弹窗，她拿起茶几上的香蕉，墙上的影子却没有跟着动。",
+      "dejavu_hint": "在林微面前保持坦诚，切勿在被她注视时偷看手机或敷衍应对。"
+    },
+    "DEATH_22_BLOODY_GLASSES": {
+      "index": 22,
+      "title": "染血眼镜",
+      "type": "BAD_END",
+      "killer": "su_tang",
+      "day": 3,
+      "trap_id": "day3_ignore_truck",
+      "art_path": "assets/cg/death_22_glasses.png",
+      "comment": "失控货车吞没了她。次日电梯门打开，碎裂镜片后那双眼睛笑着迎上了你。",
+      "dejavu_hint": "面对冲向苏棠的失控货车不要袖手旁观，否则她将化鬼全图索命。"
+    },
+    "DEATH_23_ENTRANCE_CLASH": {
+      "index": 23,
+      "title": "玄关失控",
+      "type": "BAD_END",
+      "killer": "xu_qinghuan",
+      "day": 3,
+      "trap_id": "day3_three_women_door",
+      "art_path": "assets/cg/death_23_entrance.png",
+      "comment": "三个女人堵在玄关，两只鼓鼓囊囊的背包同时拉开了拉链。",
+      "dejavu_hint": "三女玄关碰面时迅速解释救人掉手机并催促离开，绝不能支支吾吾。"
+    },
+    "DEATH_24_DRUGGED_TEA": {
+      "index": 24,
+      "title": "醒酒毒茶",
+      "type": "BAD_END",
+      "killer": "shen_man",
+      "day": 4,
+      "trap_id": "day4_mansion_tea",
+      "art_path": "assets/cg/death_24_tea.png",
+      "comment": "沈曼亲自沏的醒酒茶温热醇香，喝完第二口，你的手指就再也抬不起来了。",
+      "dejavu_hint": "进入沈曼豪宅第一关，借口帮她倒温水避开那杯醒酒热茶。"
+    },
+    "DEATH_25_FOYER_DAGGER": {
+      "index": 25,
+      "title": "玄关抽屉",
+      "type": "BAD_END",
+      "killer": "shen_man",
+      "day": 4,
+      "trap_id": "day4_mansion_excuse",
+      "art_path": "assets/cg/death_25_dagger.png",
+      "comment": "你试图把当年的背叛推得一干二净，却听见玄关抽屉缓缓拉开的轻响。",
+      "dejavu_hint": "在沈曼豪宅第四关坦承过去利欲熏心、愧对提携，不要狡辩或占便宜。"
+    },
+    "DEATH_26_EDEN_VANISHED": {
+      "index": 26,
+      "title": "公馆失联",
+      "type": "BAD_END",
+      "killer": "bai_jin",
+      "day": 6,
+      "trap_id": "day6_eden_solo",
+      "art_path": "assets/cg/death_26_eden.png",
+      "comment": "你独自走进了伊甸美学公馆，再也没有人见过陆沉从那栋白色建筑里出来。",
+      "dejavu_hint": "去伊甸美学公馆见白瑾务必带上全组同事同行避嫌，切勿孤身涉险。"
+    },
+    "DEATH_27_MIRROR_ABYSS": {
+      "index": 27,
+      "title": "镜渊吞噬",
+      "type": "BAD_END",
+      "killer": "cracked_ghost",
+      "day": 7,
+      "trap_id": "day7_final_boss",
+      "art_path": "assets/cg/death_27_abyss.png",
+      "comment": "停电的第七夜，无人回应你的呼救。走廊的镜子同时炸裂，无数双手将你拖入深渊。",
+      "dejavu_hint": "前六天尽可能消除更多女主恨意以换取终局援护，并专注击碎核心真相之镜。"
+    }
+  }
+}

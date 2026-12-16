@@ -1,0 +1,382 @@
+{
+  "d2": {
+    "day": 2,
+    "time_slot": "2_d2",
+    "scene": "apartment_day",
+    "speaker": "lu_anan",
+    "text": "「爸爸，今天也要把姐姐的饭留在楼梯上吗？」她把第四把椅子推回桌底。",
+    "choices": [
+      {
+        "label": "陪她吃早餐",
+        "to": "studio",
+        "effects": [
+          "0:-5"
+        ]
+      }
+    ],
+    "game": "",
+    "x": 630,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  },
+  "studio": {
+    "day": 2,
+    "time_slot": "2_studio",
+    "scene": "apartment_day",
+    "speaker": "lu_zhixia",
+    "text": "门缝下伸出一张画。我们一家四口，爸爸的脸被涂成了黑色。",
+    "choices": [
+      {
+        "label": "把饭放下",
+        "to": "exit",
+        "effects": []
+      }
+    ],
+    "game": "",
+    "x": 960,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  },
+  "exit": {
+    "day": 2,
+    "time_slot": "2_exit",
+    "scene": "apartment_day",
+    "speaker": "wife",
+    "text": "「今晚回家吃饭吗？」她把装了温水的杯子塞进我手里。",
+    "choices": [
+      {
+        "label": "会，等我回来",
+        "to": "lift",
+        "effects": [
+          "promise"
+        ]
+      },
+      {
+        "label": "别等我",
+        "to": "lift",
+        "effects": [
+          "0:5"
+        ]
+      }
+    ],
+    "game": "",
+    "x": 1360,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  },
+  "lift": {
+    "day": 2,
+    "time_slot": "2_lift",
+    "scene": "elevator",
+    "speaker": "lu_chen",
+    "text": "轿厢里只有我的倒影。手机震个不停。昨晚那四束微光……",
+    "choices": [
+      {
+        "label": "读完三个账号",
+        "to": "car",
+        "effects": []
+      }
+    ],
+    "game": "phone",
+    "x": 0,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  },
+  "car": {
+    "day": 2,
+    "time_slot": "2_car",
+    "scene": "street_alley",
+    "speaker": "su_tang",
+    "text": "挡风玻璃后，是聊天记录里那个叫糖霜的女孩。",
+    "choices": [
+      {
+        "label": "后撤翻滚",
+        "to": "alley",
+        "effects": []
+      },
+      {
+        "label": "撞击",
+        "to": "2",
+        "effects": []
+      }
+    ],
+    "game": "car",
+    "x": 0,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  },
+  "alley": {
+    "day": 2,
+    "time_slot": "2_alley",
+    "scene": "street_alley",
+    "speaker": "cracked_ghost",
+    "text": "镜子里的我慢了一步。轰然炸裂的玻璃后，一张空白的脸贴了过来。",
+    "choices": [
+      {
+        "label": "逃去公司",
+        "to": "pitch",
+        "effects": [
+          "mood:-15"
+        ]
+      }
+    ],
+    "game": "",
+    "x": 1460,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  },
+  "pitch": {
+    "day": 2,
+    "time_slot": "2_pitch",
+    "scene": "office_floor",
+    "speaker": "shen_man",
+    "text": "「陆沉，迟到还敢空手来？」苏棠在工位敲键盘，像刚才什么都没发生。",
+    "choices": [
+      {
+        "label": "提案：恋爱游戏，每次选错都会死",
+        "to": "coffee",
+        "effects": [
+          "progress:20"
+        ]
+      }
+    ],
+    "game": "",
+    "x": 820,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  },
+  "coffee": {
+    "day": 2,
+    "time_slot": "2_coffee",
+    "scene": "office_floor",
+    "speaker": "xia_xiaoman",
+    "text": "「这次能听我说完吗？」鹅黄裙子的女孩一直盯着杯沿。",
+    "choices": [
+      {
+        "label": "观察杯口",
+        "to": "inspect",
+        "effects": []
+      },
+      {
+        "label": "抿一口",
+        "to": "3",
+        "effects": []
+      },
+      {
+        "label": "训斥她离开",
+        "to": "follow",
+        "effects": [
+          "angry",
+          "2:15:10"
+        ]
+      }
+    ],
+    "game": "",
+    "x": 0,
+    "allow_sneak_phone": true,
+    "wife_watching": false,
+    "seconds": 0
+  },
+  "inspect": {
+    "day": 2,
+    "time_slot": "2_inspect",
+    "scene": "office_floor",
+    "speaker": "xia_xiaoman",
+    "text": "水纹停了，杯沿还有一圈刺鼻的甜味。",
+    "choices": [
+      {
+        "label": "听她说完，转三千安顿旅店",
+        "to": "cat",
+        "effects": [
+          "2:-45:-10",
+          "money:-3000"
+        ]
+      },
+      {
+        "label": "喝下去",
+        "to": "3",
+        "effects": []
+      }
+    ],
+    "game": "coffee",
+    "x": 0,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  },
+  "cat": {
+    "day": 2,
+    "time_slot": "2_cat",
+    "scene": "hotel_motel",
+    "speaker": "xia_xiaoman",
+    "text": "「骗子！」纸杯落地。一只猫钻了过来。二楼窗后有人举起了画笔。",
+    "choices": [
+      {
+        "label": "抱猫、冲洗",
+        "to": "follow",
+        "effects": [
+          "1:-10",
+          "cat_saved"
+        ]
+      },
+      {
+        "label": "错失机会",
+        "to": "follow",
+        "effects": []
+      }
+    ],
+    "game": "cat",
+    "x": 0,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  },
+  "follow": {
+    "day": 2,
+    "time_slot": "2_follow",
+    "scene": "street_alley",
+    "speaker": "su_tang",
+    "text": "她背着鼓鼓的包跟了一条街。车还停在地库。",
+    "choices": [
+      {
+        "label": "我该死，可别搭上你的一生",
+        "to": "invite",
+        "effects": [
+          "1:-10"
+        ]
+      },
+      {
+        "label": "挑衅她",
+        "to": "4",
+        "effects": []
+      }
+    ],
+    "game": "",
+    "x": 830,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  },
+  "invite": {
+    "day": 2,
+    "time_slot": "2_invite",
+    "scene": "street_alley",
+    "speaker": "lu_chen",
+    "text": "陈总来电。「老地方，今晚给你介绍伊甸的人。」",
+    "choices": [
+      {
+        "label": "回家做饭",
+        "to": "cook",
+        "effects": []
+      },
+      {
+        "label": "去清吧",
+        "to": "bar",
+        "effects": []
+      }
+    ],
+    "game": "",
+    "x": 0,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  },
+  "ambush": {
+    "day": 2,
+    "time_slot": "2_coffee",
+    "scene": "street_alley",
+    "speaker": "xia_xiaoman",
+    "text": "巷口一抹鹅黄。她紧紧攥着那块碎玻璃。",
+    "choices": [
+      {
+        "label": "回头",
+        "to": "20",
+        "effects": []
+      }
+    ],
+    "game": "",
+    "x": 0,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  },
+  "cook": {
+    "day": 2,
+    "time_slot": "2_cook",
+    "scene": "apartment_night",
+    "speaker": "lu_anan",
+    "text": "楼上的门被重物砸响。我放下午饭盒，陪安安摆积木。身后传来碎盘声。",
+    "choices": [
+      {
+        "label": "拿来绷带",
+        "to": "foot",
+        "effects": []
+      }
+    ],
+    "game": "",
+    "x": 0,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  },
+  "foot": {
+    "day": 2,
+    "time_slot": "2_foot",
+    "scene": "apartment_night",
+    "speaker": "wife",
+    "text": "她脚背渗出血。茶几上的香蕉就在她手边。手机又震了。",
+    "choices": [
+      {
+        "label": "专心包扎，主动睡地铺",
+        "to": "d3",
+        "effects": [
+          "0:-25"
+        ]
+      },
+      {
+        "label": "敷衍一句",
+        "to": "21",
+        "effects": []
+      }
+    ],
+    "game": "",
+    "x": 0,
+    "allow_sneak_phone": true,
+    "wife_watching": true,
+    "seconds": 0
+  },
+  "bar": {
+    "day": 2,
+    "time_slot": "2_bar",
+    "scene": "bar_lounge",
+    "speaker": "lu_chen",
+    "text": "「白医生？伊甸整栋楼都是她的。」陈总又倒满一杯。",
+    "choices": [
+      {
+        "label": "以水代酒，记下名字",
+        "to": "d3",
+        "effects": [
+          "intel",
+          "0:20"
+        ]
+      },
+      {
+        "label": "一醉方休",
+        "to": "5",
+        "effects": []
+      }
+    ],
+    "game": "",
+    "x": 950,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  }
+}

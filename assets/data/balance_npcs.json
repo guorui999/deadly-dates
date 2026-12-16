@@ -1,0 +1,103 @@
+{
+  "global_rules": {
+    "initial_mood": 50,
+    "mood_penalty_threshold": 50,
+    "mood_speed_penalty_per_point": 0.008,
+    "vitality_daily_decay": 12,
+    "vitality_decay_start_day": 3,
+    "love_hate_multiplier": 1.25,
+    "debt_target_amount": 720000,
+    "mirrors_total_count": 5,
+    "phone_password": "0414"
+  },
+  "npcs": {
+    "wife": {
+      "display_name": "林微",
+      "initial_hatred": 85,
+      "initial_obsession": 40,
+      "lethal_threshold": 85,
+      "yandere_threshold": 80,
+      "ally_hatred_max": 25,
+      "ally_obsession_max": 75,
+      "can_pacify": true,
+      "initial_state": "DORMANT_FACADE"
+    },
+    "su_tang": {
+      "display_name": "苏棠",
+      "initial_hatred": 90,
+      "initial_obsession": 50,
+      "lethal_threshold": 75,
+      "yandere_threshold": 85,
+      "ally_hatred_max": 25,
+      "ally_obsession_max": 85,
+      "can_pacify": true,
+      "initial_state": "LETHAL_HOSTILE"
+    },
+    "xia_xiaoman": {
+      "display_name": "夏小满",
+      "initial_hatred": 85,
+      "initial_obsession": 60,
+      "lethal_threshold": 75,
+      "yandere_threshold": 85,
+      "ally_hatred_max": 25,
+      "ally_obsession_max": 75,
+      "can_pacify": true,
+      "initial_state": "LETHAL_HOSTILE"
+    },
+    "shen_man": {
+      "display_name": "沈曼",
+      "initial_hatred": 80,
+      "initial_obsession": 45,
+      "lethal_threshold": 75,
+      "yandere_threshold": 80,
+      "ally_hatred_max": 25,
+      "ally_obsession_max": 75,
+      "can_pacify": true,
+      "initial_state": "DORMANT_FACADE"
+    },
+    "xu_qinghuan": {
+      "display_name": "许清欢",
+      "initial_hatred": 85,
+      "initial_obsession": 30,
+      "lethal_threshold": 80,
+      "yandere_threshold": 999,
+      "ally_hatred_max": 25,
+      "ally_obsession_max": 999,
+      "can_pacify": true,
+      "initial_state": "DORMANT_FACADE"
+    },
+    "ji_fei": {
+      "display_name": "纪绯",
+      "initial_hatred": 85,
+      "initial_obsession": 70,
+      "lethal_threshold": 75,
+      "yandere_threshold": 90,
+      "ally_hatred_max": 25,
+      "ally_obsession_max": 85,
+      "can_pacify": true,
+      "initial_state": "LETHAL_HOSTILE"
+    },
+    "bai_jin": {
+      "display_name": "白瑾",
+      "initial_hatred": 70,
+      "initial_obsession": 95,
+      "lethal_threshold": 85,
+      "yandere_threshold": 100,
+      "ally_hatred_max": -1,
+      "ally_obsession_max": -1,
+      "can_pacify": false,
+      "initial_state": "BOSS_PREDATOR"
+    },
+    "zhou_wanqing": {
+      "display_name": "周晚晴",
+      "initial_hatred": 80,
+      "initial_obsession": 10,
+      "lethal_threshold": 999,
+      "yandere_threshold": 999,
+      "ally_hatred_max": 10,
+      "ally_obsession_max": 999,
+      "can_pacify": false,
+      "initial_state": "DESPAIR_DEBT"
+    }
+  }
+}

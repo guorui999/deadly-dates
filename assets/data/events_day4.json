@@ -1,0 +1,336 @@
+{
+  "d4": {
+    "day": 4,
+    "time_slot": "4_d4",
+    "scene": "office_floor",
+    "speaker": "su_tang",
+    "text": "杯上贴着粉色的「谢谢」。她的手指始终扣着我的椅背。",
+    "choices": [
+      {
+        "label": "留到午休",
+        "to": "desk",
+        "effects": []
+      },
+      {
+        "label": "喝下咖啡",
+        "to": "16",
+        "effects": []
+      }
+    ],
+    "game": "",
+    "x": 0,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  },
+  "desk": {
+    "day": 4,
+    "time_slot": "4_desk",
+    "scene": "office_floor",
+    "speaker": "su_tang",
+    "text": "电脑没锁。加密文件的提示是我的生日。",
+    "choices": [
+      {
+        "label": "查阅地下室改造图",
+        "to": "lunch",
+        "effects": [
+          "1:0:-25",
+          "blueprint"
+        ]
+      },
+      {
+        "label": "合上电脑",
+        "to": "lunch",
+        "effects": []
+      }
+    ],
+    "game": "",
+    "x": 610,
+    "allow_sneak_phone": true,
+    "wife_watching": false,
+    "seconds": 0
+  },
+  "lunch": {
+    "day": 4,
+    "time_slot": "4_lunch",
+    "scene": "storage_room",
+    "speaker": "shen_man",
+    "text": "「回家前多吹吹风，别让她闻见香水味。」她把晚上的地址塞进我的口袋。",
+    "choices": [
+      {
+        "label": "赶去食堂",
+        "to": "slot1",
+        "effects": []
+      }
+    ],
+    "game": "",
+    "x": 0,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  },
+  "slot1": {
+    "day": 4,
+    "time_slot": "4_slot1",
+    "scene": "office_floor",
+    "speaker": "su_tang",
+    "text": "苏棠举起苹果，嫌炒黄瓜太老。沈曼在提案上写下泳池和浴池两种意外。",
+    "choices": [
+      {
+        "label": "请同事打岔，独自送沈曼",
+        "to": "tea",
+        "effects": [
+          "progress:15"
+        ]
+      },
+      {
+        "label": "带上苏棠",
+        "to": "10",
+        "effects": []
+      },
+      {
+        "label": "折返公司加班",
+        "to": "overtime",
+        "effects": [
+          "progress:15"
+        ]
+      }
+    ],
+    "game": "",
+    "x": 0,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  },
+  "tea": {
+    "day": 4,
+    "time_slot": "4_tea",
+    "scene": "shen_mansion",
+    "speaker": "shen_man",
+    "text": "「醒酒茶，特意给你煮的。」她自己那杯一口没动。",
+    "choices": [
+      {
+        "label": "起身倒温水",
+        "to": "pool",
+        "effects": []
+      },
+      {
+        "label": "喝茶",
+        "to": "24",
+        "effects": []
+      }
+    ],
+    "game": "",
+    "x": 650,
+    "allow_sneak_phone": true,
+    "wife_watching": false,
+    "seconds": 0
+  },
+  "pool": {
+    "day": 4,
+    "time_slot": "4_pool",
+    "scene": "shen_mansion",
+    "speaker": "shen_man",
+    "text": "「外面风大，陪我去池边坐坐？」",
+    "choices": [
+      {
+        "label": "留在沙发",
+        "to": "bath",
+        "effects": []
+      },
+      {
+        "label": "走向池边",
+        "to": "11",
+        "effects": []
+      }
+    ],
+    "game": "",
+    "x": 0,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  },
+  "bath": {
+    "day": 4,
+    "time_slot": "4_bath",
+    "scene": "shen_mansion",
+    "speaker": "shen_man",
+    "text": "红酒泼上白衬衣。主卧浴池传来微弱的嗡鸣。",
+    "choices": [
+      {
+        "label": "用纸巾擦拭",
+        "to": "dagger",
+        "effects": []
+      },
+      {
+        "label": "进去洗澡",
+        "to": "12",
+        "effects": []
+      }
+    ],
+    "game": "",
+    "x": 0,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  },
+  "dagger": {
+    "day": 4,
+    "time_slot": "4_dagger",
+    "scene": "shen_mansion",
+    "speaker": "shen_man",
+    "text": "「当初是谁把你提到组长的位置？」她的右手藏在玄关柜后。",
+    "choices": [
+      {
+        "label": "是我利欲熏心，辜负了你",
+        "to": "stay",
+        "effects": []
+      },
+      {
+        "label": "怪公司逼迫",
+        "to": "25",
+        "effects": []
+      }
+    ],
+    "game": "",
+    "x": 0,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  },
+  "stay": {
+    "day": 4,
+    "time_slot": "4_stay",
+    "scene": "shen_mansion",
+    "speaker": "shen_man",
+    "text": "「房间收拾好了。」她将一叠伊甸的账目压在钥匙下。",
+    "choices": [
+      {
+        "label": "鞠躬告辞",
+        "to": "rain",
+        "effects": [
+          "3:-30",
+          "intel"
+        ]
+      },
+      {
+        "label": "留下陪她",
+        "to": "rain",
+        "effects": [
+          "3:10"
+        ]
+      }
+    ],
+    "game": "",
+    "x": 0,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  },
+  "overtime": {
+    "day": 4,
+    "time_slot": "4_overtime",
+    "scene": "office_floor",
+    "speaker": "su_tang",
+    "text": "安全门落锁。黑暗中，她问我还记不记得我们的约定。",
+    "choices": [
+      {
+        "label": "答应一起完成游戏",
+        "to": "rain",
+        "effects": [
+          "1:-10:15"
+        ]
+      },
+      {
+        "label": "硬闯安全门",
+        "to": "13",
+        "effects": []
+      }
+    ],
+    "game": "",
+    "x": 0,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  },
+  "rain": {
+    "day": 4,
+    "time_slot": "4_rain",
+    "scene": "school_cafe",
+    "speaker": "xu_qinghuan",
+    "text": "22:00。雨灌进旧校舍。档案柜夹层里有一只刻着许老师父亲名字的U盘。",
+    "choices": [
+      {
+        "label": "去网吧交付证据",
+        "to": "soup",
+        "effects": [
+          "4:-45",
+          "trait_love_hate"
+        ]
+      },
+      {
+        "label": "放弃调查",
+        "to": "soup",
+        "effects": []
+      }
+    ],
+    "game": "",
+    "x": 950,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  },
+  "soup": {
+    "day": 4,
+    "time_slot": "4_soup",
+    "scene": "school_cafe",
+    "speaker": "wife",
+    "text": "网吧门外，一把伞藏进了关东煮摊的白雾里。",
+    "choices": [
+      {
+        "label": "给她披衣，分一碗热汤",
+        "to": "fever",
+        "effects": [
+          "0:-25"
+        ]
+      },
+      {
+        "label": "独自离开",
+        "to": "fever",
+        "effects": []
+      }
+    ],
+    "game": "",
+    "x": 0,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  },
+  "fever": {
+    "day": 4,
+    "time_slot": "4_fever",
+    "scene": "hotel_motel",
+    "speaker": "xia_xiaoman",
+    "text": "03:00。她在雨巷里发抖，掌心的玻璃映出急诊室的灯。",
+    "choices": [
+      {
+        "label": "背她就医，垫付医药费",
+        "to": "d5",
+        "effects": [
+          "2:-25",
+          "mood:10"
+        ]
+      },
+      {
+        "label": "叫车后离开",
+        "to": "d5",
+        "effects": []
+      }
+    ],
+    "game": "",
+    "x": 610,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  }
+}

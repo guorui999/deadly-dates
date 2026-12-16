@@ -1,0 +1,38 @@
+{
+  "name": "deadly-dates",
+  "version": "1.0.0",
+  "private": true,
+  "creator": {
+    "version": "3.8.8"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "check": "tsc --noEmit",
+    "dev": "vite",
+    "build": "vite build",
+    "pretest": "node pack.mjs",
+    "prebuild": "node atlas.mjs && node pack.mjs",
+    "predev": "node pack.mjs",
+    "postbuild": "node offline.mjs",
+    "steam": "electron desktop.cjs",
+    "preview": "electron preview.cjs",
+    "capture": "electron preview.cjs --capture",
+    "creator": "pwsh -File creator.ps1 web-desktop",
+    "wechat": "pwsh -File creator.ps1 wechatgame",
+    "desktop": "electron preview.cjs --creator",
+    "package": "node package-desktop.mjs"
+  },
+  "devDependencies": {
+    "@cocos/creator-types": "3.8.6",
+    "@napi-rs/canvas": "^1.2.1",
+    "electron": "^39.8.10",
+    "prettier": "^3.5.3",
+    "typescript": "~5.8.3",
+    "vite": "^6.4.1",
+    "vitest": "^3.2.6"
+  },
+  "optionalDependencies": {
+    "steamworks.js": "^0.4.0"
+  },
+  "uuid": "1342d466-b0f4-4701-9c62-47403b41c110"
+}

@@ -1,0 +1,127 @@
+{
+  "d6": {
+    "day": 6,
+    "time_slot": "6_d6",
+    "scene": "office_floor",
+    "speaker": "shen_man",
+    "text": "大股东抽走了最后的预算。白瑾约我上伊甸四楼，楼上的百叶窗开了一条缝。",
+    "choices": [
+      {
+        "label": "带全组赴约",
+        "to": "collar",
+        "effects": [
+          "3:-10",
+          "1:-10"
+        ]
+      },
+      {
+        "label": "独自赴约",
+        "to": "26",
+        "effects": []
+      }
+    ],
+    "game": "",
+    "x": 0,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  },
+  "collar": {
+    "day": 6,
+    "time_slot": "6_collar",
+    "scene": "eden_mansion",
+    "speaker": "bai_jin",
+    "text": "丝巾上穿着一枚宝石戒指。「跪下。听话，你的家人就平安。」",
+    "choices": [
+      {
+        "label": "举镜：你只剩下这张皮了",
+        "to": "song",
+        "effects": []
+      },
+      {
+        "label": "戴上项圈",
+        "to": "17",
+        "effects": []
+      }
+    ],
+    "game": "",
+    "x": 610,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  },
+  "song": {
+    "day": 6,
+    "time_slot": "6_song",
+    "scene": "office_floor",
+    "speaker": "lu_chen",
+    "text": "她脸上裂开一条血线。我自费请来乐手，把这些天没说完的话写进了歌里。",
+    "choices": [
+      {
+        "label": "录制完成",
+        "to": "listen",
+        "effects": [
+          "progress:30"
+        ]
+      },
+      {
+        "label": "错过节拍",
+        "to": "listen",
+        "effects": [
+          "progress:10"
+        ]
+      }
+    ],
+    "game": "rhythm",
+    "x": 0,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  },
+  "listen": {
+    "day": 6,
+    "time_slot": "6_listen",
+    "scene": "office_floor",
+    "speaker": "su_tang",
+    "text": "最后一个音还在耳机里回响。苏棠慢慢松开了手。鼻血滴上混音台。",
+    "choices": [
+      {
+        "label": "让沈曼也听完",
+        "to": "flyer",
+        "effects": [
+          "1:-25:-30",
+          "3:-25"
+        ]
+      },
+      {
+        "label": "收起耳机",
+        "to": "flyer",
+        "effects": []
+      }
+    ],
+    "game": "",
+    "x": 0,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  },
+  "flyer": {
+    "day": 6,
+    "time_slot": "6_flyer",
+    "scene": "office_floor",
+    "speaker": "shen_man",
+    "text": "「没赚回来就好好活着慢慢还。」她垫付一半费用。窗外飘进印着私生女照片的传单。",
+    "choices": [
+      {
+        "label": "按地址找人",
+        "to": "d7",
+        "effects": []
+      }
+    ],
+    "game": "",
+    "x": 0,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  }
+}

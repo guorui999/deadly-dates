@@ -1,0 +1,251 @@
+{
+  "d3": {
+    "day": 3,
+    "time_slot": "3_d3",
+    "scene": "office_floor",
+    "speaker": "su_tang",
+    "text": "七张死法草稿。「伤害不会愈合，挑个不那么痛的吧。」剪刀在她袖口一闪。",
+    "choices": [
+      {
+        "label": "去清理杂物室",
+        "to": "scan",
+        "effects": [
+          "progress:15"
+        ]
+      },
+      {
+        "label": "趴桌午睡",
+        "to": "6",
+        "effects": []
+      }
+    ],
+    "game": "",
+    "x": 950,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  },
+  "scan": {
+    "day": 3,
+    "time_slot": "3_scan",
+    "scene": "storage_room",
+    "speaker": "lu_chen",
+    "text": "门后有扫把，碎纸铺到了倾斜的货架下。",
+    "choices": [
+      {
+        "label": "制造巨响",
+        "to": "fall",
+        "effects": []
+      },
+      {
+        "label": "踩中彩带",
+        "to": "7",
+        "effects": []
+      }
+    ],
+    "game": "scan",
+    "x": 0,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  },
+  "fall": {
+    "day": 3,
+    "time_slot": "3_fall",
+    "scene": "storage_room",
+    "speaker": "shen_man",
+    "text": "门立刻开了。沈曼的手还按在秒表上。苏棠从身后赶来。",
+    "choices": [
+      {
+        "label": "顺势假摔，拦住苏棠替沈曼兜底",
+        "to": "mirror",
+        "effects": [
+          "3:-30"
+        ]
+      },
+      {
+        "label": "当众拆穿",
+        "to": "mirror",
+        "effects": [
+          "3:20"
+        ]
+      }
+    ],
+    "game": "",
+    "x": 0,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  },
+  "mirror": {
+    "day": 3,
+    "time_slot": "3_mirror",
+    "scene": "storage_room",
+    "speaker": "cracked_ghost",
+    "text": "蒙布滑落。镜中那张空白的脸吞下我的倒影，长出了鼻梁。门反锁了。",
+    "choices": [
+      {
+        "label": "砸门求救",
+        "to": "truck",
+        "effects": [
+          "mood:20"
+        ]
+      },
+      {
+        "label": "被替换",
+        "to": "8",
+        "effects": []
+      }
+    ],
+    "game": "mirror",
+    "x": 0,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  },
+  "truck": {
+    "day": 3,
+    "time_slot": "3_truck",
+    "scene": "street_alley",
+    "speaker": "su_tang",
+    "text": "夕阳照亮她的镜片。失控的货车越过了路沿。",
+    "choices": [
+      {
+        "label": "扑过去",
+        "to": "push",
+        "effects": []
+      },
+      {
+        "label": "袖手旁观",
+        "to": "ghost",
+        "effects": [
+          "lost"
+        ]
+      }
+    ],
+    "game": "",
+    "x": 740,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  },
+  "push": {
+    "day": 3,
+    "time_slot": "3_push",
+    "scene": "street_alley",
+    "speaker": "su_tang",
+    "text": "手机摔了出去。再快一点！",
+    "choices": [
+      {
+        "label": "推开她",
+        "to": "hall",
+        "effects": [
+          "1:-35",
+          "obsession85"
+        ]
+      },
+      {
+        "label": "没能救下",
+        "to": "ghost",
+        "effects": [
+          "lost"
+        ]
+      }
+    ],
+    "game": "truck",
+    "x": 0,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  },
+  "ghost": {
+    "day": 3,
+    "time_slot": "3_truck",
+    "scene": "street_alley",
+    "speaker": "su_tang",
+    "text": "次日清晨，眼镜上的血怎么擦也擦不掉。",
+    "choices": [
+      {
+        "label": "抬头",
+        "to": "22",
+        "effects": []
+      }
+    ],
+    "game": "",
+    "x": 0,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  },
+  "hall": {
+    "day": 3,
+    "time_slot": "3_hall",
+    "scene": "apartment_night",
+    "speaker": "xu_qinghuan",
+    "text": "许老师刚揭穿我的谎言，门外苏棠捧着擦干净的手机。林微站在我背后。",
+    "choices": [
+      {
+        "label": "当面道谢，解释家访和事故",
+        "to": "meat",
+        "effects": []
+      },
+      {
+        "label": "把两人推到门外",
+        "to": "23",
+        "effects": []
+      }
+    ],
+    "game": "",
+    "x": 800,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  },
+  "meat": {
+    "day": 3,
+    "time_slot": "3_meat",
+    "scene": "apartment_night",
+    "speaker": "wife",
+    "text": "电视重播飞扑的监控。剁肉声停了。「你救她的时候，是不是没有任何犹豫？」",
+    "choices": [
+      {
+        "label": "有把握才救，为你们我愿舍弃一切",
+        "to": "kit",
+        "effects": [
+          "0:-15"
+        ]
+      },
+      {
+        "label": "谎称没救过她",
+        "to": "9",
+        "effects": []
+      }
+    ],
+    "game": "",
+    "x": 0,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  },
+  "kit": {
+    "day": 3,
+    "time_slot": "3_kit",
+    "scene": "apartment_night",
+    "speaker": "wife",
+    "text": "她拎着医药箱替我上药。梳妆镜里，另一个女人也弯下腰。",
+    "choices": [
+      {
+        "label": "闭上眼睛",
+        "to": "d4",
+        "effects": [
+          "mood:15"
+        ]
+      }
+    ],
+    "game": "",
+    "x": 0,
+    "allow_sneak_phone": false,
+    "wife_watching": false,
+    "seconds": 0
+  }
+}
