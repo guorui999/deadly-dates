@@ -13,6 +13,14 @@ const SPOTS=[440,856,1302,1750,2225]
 const GOALS=["玄关全身镜","玻璃茶几","黑屏电视","主卧梳妆镜","卫生间镜"]
 const FAIL={"hold":19,"dodge":2,"tap":8,"calm":14,"seal":15,"soul":27,"rush":27}
 const LIMIT={"hold":6.,"thank":6.,"dodge":1.2,"guard":3.,"tap":5.,"truck":2.,"calm":12.,"seal":90.,"rush":30.}
+# 文档 7.1：危险声源配方向字幕；关闭闪烁与镜头震动后仍可凭字幕与图标完成操作。
+const CUE={
+ "drag":"身后 · 碎瓷拖行","thank":"门边 · 她的脚步","hold":"床边 · 床单收紧","peek":"门缝 · 亮屏按键",
+ "dodge":"右方 · 引擎轰鸣","truck":"正前方 · 货车鸣笛","guard":"身后 · 刀锋出鞘","tap":"门后 · 拍门回响",
+ "calm":"身侧 · 电锯绕桌","seal":"楼上 · 午夜钟声","rush":"脚踝 · 锁链拖地","soul":"镜中 · 残魂低语",
+ "lift":"轿厢 · 楼层提示音","voices":"餐桌 · 七道刻痕","mix":"耳机 · 呼吸错位","align":"耳机 · 伤痕回放",
+ "pin":"锁屏 · 按键回响","accounts":"电梯 · 提示音",
+}
 var s=State.new()
 var art=Stage.new()
 var sound=Sound.new()
@@ -52,6 +60,7 @@ var near_idx=0
 var test=false
 var autoplay=false
 var mouse=Vector2(-9999,-9999)  # 鼠标位置，用于按钮悬停反馈
+var cue_text=""  # 当前限时机制的方向声源字幕（常驻，不依赖闪烁）
 # —— 操作试玩（无对话的实操关卡）——
 var demo_hero=340.
 var demo_score=0
@@ -98,6 +107,7 @@ func flash(t):
  message=t
  notice=2.5
 func enter():
+ var chained=(screen=="action")  # 刚从限时机制出来：文档 7.1 要求先给一处可自由停留的安全区
  s.save()
  saved=true
  pick=0
@@ -116,6 +126,7 @@ func enter():
  confirm_demo=false
  tab=0
  seen=[]
+ cue_text=""
  if s.result:
   screen="end"
   sound.play("death")
@@ -135,10 +146,16 @@ func enter():
  if s.id in ["start","light","gap","bed","seal","rush"]:
   hero=n.x
   if s.id=="start":hero=450
-  begin()
+  if s.id=="start" or not chained:begin()
  if s.id=="bed":art.npc=1090
  if s.id=="gap":art.npc=980
  if s.id=="light":hero=820
+ if chained and screen=="walk" and s.id in ["light","gap","bed","seal","rush"]:
+  # 连续追杀的安全区：站定后可自由停留，靠近目标长按 E 才进入下一段机制
+  if absf(hero-art.npc)<200:
+   var side=-1. if hero<art.npc else 1.
+   art.npc=int(clampf(art.npc+side*260.,206.,2490.))
+  flash("安全区  ·  可自由停留，长按 E 继续")
  if s.id=="news":flash("新闻已更新  ·  天桥口事故")
  if s.id=="listen":flash("耳鸣  ·  身体机能 30")
  if s.id=="debt":flash("耳鸣与暗角  ·  身体机能 15")
@@ -184,6 +201,7 @@ func mechanic():
  if m=="hold" and "silent" in s.f:remaining=6
  if m=="hold":art.pose_npc("knife",1.0)
  if m in ["dodge","truck","rush"]:art.pose_hero("scared",.6)
+ cue_text=CUE.get(m,"")
  if m=="seal":art.set_targets(SPOTS)
  elif m=="rush":art.set_targets([1860,2380])
  elif m not in ["accounts","pin","peek","mix","align","calm","soul"]:art.set_targets([s.node.x])
@@ -475,7 +493,7 @@ func demo_update(dt):
   demo_hero=clampf(demo_hero+direction*speed*dt,206,2490)
   var prev=int(art.motion/PI)
   art.motion+=dt*speed*.025
-  if int(art.motion/PI)!=prev:sound.play("step")
+  if int(art.motion/PI)!=prev:sound.play("step",art.room)
  else:art.walking=false
  demo_near=-1
  var best=1e9
@@ -689,6 +707,7 @@ func _process(delta):
  clock+=delta
  notice-=delta
  AudioServer.set_bus_mute(0,s.meta.quiet)
+ art.still=s.meta.still
  art.clock=clock if not s.meta.still else floor(clock*4)/4.
  art.walking=false
  if screen=="demo":
@@ -701,7 +720,8 @@ func _process(delta):
   art.lens=cam
   art.hero=hero
   if s.node.mode=="drag" and screen=="action":
-   art.npc=int(hero-216)
+   # 拖动演出：她在主角前方约一臂距离牵引，避免两具骨架交叠
+   art.npc=int(hero-330)
   if s.node.mode in ["hold","peek"] and screen=="talk":art.mode=s.node.mode
  art.talkMode=not (screen in ["walk","action","talk","demo"])
  # 真实节点世界：CharacterBody2D 物理、Camera2D 跟随、五层视差、骨架与光照逐帧同步
@@ -723,7 +743,7 @@ func walk(dt):
   hero=clampf(hero+direction*speed*dt,206,2490)
   var prev=int(art.motion/PI)
   art.motion+=dt*speed*.025
-  if int(art.motion/PI)!=prev:sound.play("step")
+  if int(art.motion/PI)!=prev:sound.play("step",art.room)
  var goal=s.node.x
  var duration=.8
  if screen=="action" and s.node.mode=="seal":
@@ -966,6 +986,11 @@ func objective(x,t):
   hud.draw_circle(Vector2(a,406),11,Color("d5ae72",.25))
 func paint_action():
  var m=s.node.mode
+ # 常驻方向字幕：不依赖闪烁/震动，减弱动态设置下依然可读
+ if cue_text!="":
+  rect(70,118,510,44,Color("050910d8"))
+  rect(70,118,4,44,GOLD)
+  text_at("♪   "+cue_text,95,149,24,GOLD,470)
  var tip=""
  if m=="pin":
   rect(0,109,1920,971,VEIL)
@@ -1003,7 +1028,7 @@ func paint_action():
    rect(1294,312+j*90,164,78,GOLD if press>.4+j*.55 else Color("263948"))
    if press>.05+j*.22:text_at("0414"[j],1297,372+j*90,48,DARK,152,true)
   rect(meter*18,230,5,536,PAPER)
-  tip="A / D 移动视线，将白线停在屏幕内三秒"
+  tip="A / D 移动视线，对准亮屏停留 1 秒看完数字"
  elif m=="hold":
   tip="她已经听见了沉默。" if "silent" in s.f else "按住空格或鼠标左键   /   屏息至刀落下     %d / 3"%mini(3,1+beat)
   rect(597,800,722,17,DARK)
