@@ -178,8 +178,25 @@ func line_text():
   "listen":
    var t="苏棠交还了眼镜盒。" if "苏棠" in a else "苏棠关上画册。"
    return t+("沈曼递来垫资合同：“没赚回来，就好好活着慢慢还。”" if "沈曼" in a else "沈曼收起创业旧照，只递来一张纸巾。")+"血从鼻尖落下。"
+  "saw":
+   if s.ji_escaped():return "我把手机反扣在桌上，躲到沈曼身后。隐身小号那句未读像一根刺——她已经看见我了。"
+   if s.ji_replied():return "我回了一句“我过去找你”。三秒后她撤回消息，只剩会议室门外越来越近的电锯声。"
+  "film":
+   if s.film_saved():return "成片存盘，进度 3/4。倒放画面里，第十席那只手与我腕上的旧伤贴在同一寸皮肤上。"
+  "ji":
+   if s.ji_amends():return "我把凭证推回去，在赔偿承诺上签了字。她卸下妆，用本名签收——这一次，她没有看镜头。"
+   if s.ji_escaped():return "我转身跑了。身后电锯没有追上来，却在我心里一直响到终局那一夜。"
+   if s.ji_replied():return "她听见我回过那句消息，冷笑一声：“原来你还记得。”"
   "class":
    if "evidence" in s.f:return "复查通过了。许老师把教案翻到画满窗户的那一页：“知夏以前总说，总得有人能出去。”"
+   if s.school_help():return "没有平反通知，许老师仍把霸凌记录递给我：“我爸的事以后再说，知夏的事不能再等。”"
+  "wings":
+   if s.lin_call():return "“我手上有油，你帮我接一下。”她把锅铲交给我，接起电话时肩膀慢慢松下来——记者在表扬我协助破案。她把修好的全家福摆回桌上，给我留了一把椅子。"
+   return "我自己接起电话。她站在灶台前，始终没有回头。"
+  "seal":
+   if s.mirrors_sealed():return "五处反光面已经盖严，计数停在 5/5。楼上的钟敲了一声，黑水从门缝里退了回去。"
+  "studio":
+   if s.mirrors_sealed():return "“五面都盖上了？那它已经认得你了。”她用沾血的闹钟砸碎画室里第六面镜子。"
   "plan":
    if s.dungeon_broken():return "我合上图纸，当面告诉她：这间没有门的房间，我不会进去。她的笔停住了。"
   "night":

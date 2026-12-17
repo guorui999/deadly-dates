@@ -83,6 +83,26 @@ func evidence_skipped(): return "skip" in f
 func xia_stayed(): return "xia" in f
 # 执念是否已达临界（设计文档 5.1：午休离开办公层及线B脱身后检查，>=75 结算16）。
 func obsession_critical(): return obsession()>=75
+# —— Day 5 语义判定 ——
+# 纪绯长廊：交还凭证并签署赔偿承诺(ji 的赔偿边)，写入设计文档 5.1 的 jiAmends。
+func ji_amends(): return "ji" in f
+# 逃避纪绯：saw 的"躲到沈曼身后"与 ji 的"逃开"均记 escape，灵魂腐蚀 +15。
+func ji_escaped(): return "escape" in f
+# 会议室先回过隐身小号：saw 的"先回一句：我马上过去"，只影响纪绯台词，不算和解。
+func ji_replied(): return "jiReply" in f
+# 成片是否保存：shoot 的"喊卡，保存成片"写 p3，进度 3/4。
+func film_saved(): return "p3" in f
+# 第十席回放核对是否完成：film 的"核对伤痕"进入长廊支线。
+func tenth_seat_checked(): return id=="ji" or "ji" in f or "escape" in f or "class" in f or "wings" in f
+# 校园护女：class 的"陪知夏提交霸凌记录"写 school（schoolHelp），未取证时同样可帮。
+func school_help(): return "school" in f
+# 厨房来电：wings 的"我手上有油，你帮我接一下"写 linCall。
+# 注意：不能复用 Day2 尾随进入 call 节点时的 call 标记，否则林微会被无条件判定和解。
+func lin_call(): return "linCall" in f
+# 午夜五镜是否全部遮严：seal 完成后写 sealed，随后进入画室异化镜。
+func mirrors_sealed(): return "sealed" in f
+# Day3 厨房坦诚：kitchen 的"有把握才救。为了家人，我愿舍弃一切"写 frank，林微和解前置。
+func day3_frank(): return "frank" in f
 func corruption():
  var c=0
  for k in COST:
@@ -93,12 +113,14 @@ func obsession():
 func allies():
  var a=[]
  if "cat" in f and "xia" in f: a.append("夏小满")
- if "ji" in f: a.append("纪绯")
- if "school" in f and "evidence" in f: a.append("许清欢")
+ if ji_amends(): a.append("纪绯")
+ if school_help() and "evidence" in f: a.append("许清欢")
  if "p4" in f:
   if "cat" in f and "saved" in f and "broken" in f and obsession()<60: a.append("苏棠")
   if "discreet" in f and "passed" in f: a.append("沈曼")
- if "paid" in f and "home" in f and "protect" in f and "call" in f: a.append("林微")
+ # 林微和解严格取设计文档 5.1：Day2 包扎(home) + 护女(protect) + Day3 厨房坦诚(frank)
+ # + Day5 厨房来电(linCall) + Day7 还清债务(paid)。此前误用 Day2 尾随的 call 标记。
+ if "paid" in f and "home" in f and "protect" in f and day3_frank() and lin_call(): a.append("林微")
  return a
 func finish(n):
  if result: return
@@ -108,8 +130,9 @@ func finish(n):
  #   09 回厨房(kitchen)，22 回货车前(truck)，23 回玄关(door)。与设计文档 7.3「07、08 回各自机关前，22 回货车前」一致。
  # Day 4 死法显式化——10 回食堂(fruit)，11 回泳池(pool)，12 回浴池(wine)，13 回安全门(night)，
  #   24 回醒酒茶(tea)，25 回玄关(foyer)；16 按原因回便签(pink)/图纸(plan)/承诺(night)前，默认回触发节点。
+ # Day 5 死法显式化——14 回餐桌(shoot)，15 回取布前(cloth)，与文档 7.3「14 回蒙眼前，15 回取布前」一致。
  # 未列出的死法回触发节点本身（默认 id）。
- retry={1:"light",2:"car",3:"coffee",4:"tail",5:"bar",20:"coffee",21:"cook",22:"truck",6:"draft",7:"paper",8:"bang",9:"kitchen",23:"door",10:"fruit",11:"pool",12:"wine",13:"night",24:"tea",25:"foyer",15:"cloth",27:("chair" if allies().size()<2 else id),28:"chair",29:"chair",30:"chair"}.get(n,id)
+ retry={1:"light",2:"car",3:"coffee",4:"tail",5:"bar",20:"coffee",21:"cook",22:"truck",6:"draft",7:"paper",8:"bang",9:"kitchen",23:"door",10:"fruit",11:"pool",12:"wine",13:"night",24:"tea",25:"foyer",14:"shoot",15:"cloth",27:("chair" if allies().size()<2 else id),28:"chair",29:"chair",30:"chair"}.get(n,id)
  if n<=27 and not n in meta.cards: meta.cards.append(n)
  if n in LABELS and not n in meta.ends: meta.ends.append(n)
 func choose(i=0):
