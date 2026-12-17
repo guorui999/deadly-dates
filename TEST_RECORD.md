@@ -327,6 +327,18 @@
 - **目标切换**：按文档 7.1“重叠目标用 Tab 切换”，操作试玩新增 `TAB` 循环选中未完成目标，并在底部操作提示中标注。
 - 回归：八套测试 + `--check-dd` 0 失败，QTE 回放 44/44，可玩性回放 5/5，Windows 版重导出 133MB。
 
+### 真实节点重构与全动态骨架（第十三轮，文档 7.1）
+
+用户反馈“我要的是所有人物和内容可以动的真正游戏，不是纸皮人立绘”，并要求按 7.1 完成工程重构。本轮彻底替换了 `art/stage.gd` 的 Node2D 手绘等价实现：
+
+- **真实节点架构**（`art/stage.gd::_build_world()`）：`CharacterBody2D`（主角，胶囊碰撞 + `move_and_slide()` 重力落地）、`StaticBody2D` 地面、6 个 `Area2D` 交互区（`body_entered/exited` 真实检测）、`Camera2D`（跟随 + 危险抖动）、5 个 `Parallax2D` 视差层（scroll_scale 0.15 / 0.5 / 1.0 / 1.0 / 1.3，z 序固定）、`CanvasTexture`（漫反射 + 法线 + 高光）、`PointLight2D`×2 + `LightOccluder2D`（28 点百叶窗遮光多边形）。`sync_world()` 每帧驱动物理、镜头、骨架、灯光与五层差速；`set_targets()` 由主流程/试玩/机制页写入真实交互点。
+- **全角色分部件实时骨架**（新增 `art/rig.gd`）：头/颈/躯干/上臂/前臂/大腿/小腿/手/鞋/衣摆/发丝均为独立部件，关节角每帧重算；12 名角色共用骨架并按身份表配色。姿态含待机呼吸与眨眼、行走/奔跑摆臂摆腿、转身挤压、`act` 探身伸手、`knife` 举刀、`scared` 后仰护脸、`dodge` 侧倾、`down` 倒地、`talk` 对话手势；头部变换与躯干倾斜/朝向合成，镜像异常时 NPC 相位可延迟或反向。AI 插画 PNG 降级为标题/画册/近景氛围素材，不再充当场景人物。
+- **场景内容整体动起来**：远景楼群窗光闪烁、雨幕、双向体积光扫光带、吊灯摆动、窗帘飘动、电视雪花、水面波纹、镜面流动高光与黑影、交互目标脉冲圆环、飘落纸屑与钟摆、尘埃粒子、前景遮挡与镜头差速；灯光能量/手电位置/遮光体随镜头与危险度实时变化。
+- **玩法动作反馈**：`advance()` 伸手、`mechanic()` 受惊与 NPC 举刀、被锁链缠住时倒地，均通过 `pose_hero()/pose_npc()` 短暂锁定播放，不被自动待机状态覆盖。
+- **新增 `tests/motion_replay.gd`（25 项，0 失败）**：断言节点类型与 `is_on_floor()`、镜头跟随、Area2D 检测、五层差速与系数、光照动态；对 12 名角色逐一验证待机关节变化与 6 种关键动作幅度；逐帧像素差证明人物区域平均差 4.15 / 变化 6.9%，背景区域 0.10 / 0.3%（氛围级轻动），人物为主动作。产物 `dist/motion_replay/*.png`、`dist/motion_replay_report.txt`。
+- **视觉复核**：行走帧、行动页双人、受惊与举刀逐张检查；修正了角色被视差层遮挡、物理体漂移把角色带离镜头、家具色块被灯光过曝成粉块、头部不跟随身体倾斜等问题。
+- **回归**：八套状态机/存档测试 + `--check-dd` 0 失败；QTE 回放 44/44、可玩性回放 5/5、动态回放 25/25；Windows 版重导出 133MB，`-- --check-dd` 返回 `testkit missing`（导出排除 tests/，属预期），启动无崩溃。
+
 ## 四、未验证项
 
 1. **全 27 死法的带画面 QTE 实操**：状态机级已 100% 覆盖；本轮已用真实渲染帧 + 注入按键回放全部 QTE 机制模式（含 02/08/14/15/19/27 对应时序），逐帧手感与失败映射不再列为未验证。仍需真人连续手测的是“端到端七天通关的整体节奏”，而非单个机制窗口。
@@ -357,7 +369,11 @@ F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --path . --script tests/qte_repl
 F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --path . --script tests/play_replay.gd
 # 产物：dist/play_replay/*.png、dist/play_replay_report.txt
 
-# 美术升级 / AI 插画版均无需新增测试脚本，仍运行上述八套即可（表现层不参与状态机断言）
+# 动态画面 / 真实节点架构回放（需真实渲染以输出截图）
+F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --path . --script tests/motion_replay.gd
+# 产物：dist/motion_replay/*.png、dist/motion_replay_report.txt
+
+# 状态机八套不校验表现层；节点架构与动画由上面三套回放覆盖
 # 若替换了 art/portraits 或 art/bg 下的 PNG，需先让 Godot 重新导入资源：
 F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --headless --path . --editor --quit
 

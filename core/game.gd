@@ -72,6 +72,9 @@ func _ready():
  add_child(canvas)
  canvas.add_child(hud)
  hud.draw.connect(paint)
+ var tr=art.make_title_rig()
+ tr.z_index=-1
+ hud.add_child(tr)
  saved=s.resume()
  if not saved:s.fresh()
  title()
@@ -84,11 +87,13 @@ func title():
  art.hero=1470
  art.npc=1080
  art.position.x=0
+ cam=0
  art.who="林微"
  art.mode="hold"
  art.walking=false
  art.lens=0
  art.covers=[]
+ art.set_targets([])
 func flash(t):
  message=t
  notice=2.5
@@ -137,6 +142,7 @@ func enter():
  if s.id=="news":flash("新闻已更新  ·  天桥口事故")
  if s.id=="listen":flash("耳鸣  ·  身体机能 30")
  if s.id=="debt":flash("耳鸣与暗角  ·  身体机能 15")
+ art.set_targets([n.x])
  # 灵魂腐蚀每跨过一个 25 的倍数，在下一安全区闪现一次【00】光标（设计文档 5.1）
  if s.id in ["listen","flyer","move","whisper"] and s.corruption_tier()>s.meta.get("zeroTier",0):
   s.meta["zeroTier"]=s.corruption_tier()
@@ -176,7 +182,13 @@ func mechanic():
   seen=[0]
   tab=0
  if m=="hold" and "silent" in s.f:remaining=6
+ if m=="hold":art.pose_npc("knife",1.0)
+ if m in ["dodge","truck","rush"]:art.pose_hero("scared",.6)
+ if m=="seal":art.set_targets(SPOTS)
+ elif m=="rush":art.set_targets([1860,2380])
+ elif m not in ["accounts","pin","peek","mix","align","calm","soul"]:art.set_targets([s.node.x])
 func advance(i=0):
+ art.pose_hero("act",.35)
  s.choose(i)
  enter()
 func die(code):
@@ -438,6 +450,9 @@ func demo_start():
  art.hero=int(demo_hero)
  art.position.x=0
  art.lens=0
+ var demo_x=[]
+ for t in demo_targets:demo_x.append(float(t[0]))
+ art.set_targets(demo_x)
  sound.music(false)
  flash("A / D 移动 · E 互动 · TAB 切换重叠目标")
 
@@ -486,7 +501,6 @@ func demo_update(dt):
   demo_press=0.
   demo_taps=0
  cam=clampf(demo_hero-940,0,732)
- art.position.x=-cam
  art.lens=int(cam)
  art.hero=int(demo_hero)
 
@@ -684,13 +698,18 @@ func _process(delta):
   if screen=="walk" or (screen=="action" and s.node.mode in ["seal","rush"]):walk(delta)
   if screen=="action":update_action(delta)
   cam=clampf(hero-940,0,732)
-  art.position.x=-cam
   art.lens=cam
   art.hero=hero
   if s.node.mode=="drag" and screen=="action":
    art.npc=int(hero-216)
   if s.node.mode in ["hold","peek"] and screen=="talk":art.mode=s.node.mode
  art.talkMode=not (screen in ["walk","action","talk","demo"])
+ # 真实节点世界：CharacterBody2D 物理、Camera2D 跟随、五层视差、骨架与光照逐帧同步
+ var hx=demo_hero if screen=="demo" else hero
+ var acting=(demo_press>0.) if screen=="demo" else (press>0. and screen in ["walk","action"])
+ var danger=0.
+ if screen=="action" and (freeze>0 or s.node.mode in ["dodge","truck","rush"]):danger=clampf(freeze/2.+.35,0,1)
+ art.sync_world(hx,cam,delta,acting,danger)
  art.queue_redraw()
  hud.queue_redraw()
 func walk(dt):
@@ -720,6 +739,7 @@ func walk(dt):
    if slow<=0:
     freeze=2
     flash("被锁链缠住")
+    art.pose_hero("down",.8)
     sound.play("death")
  if abs(hero-goal)<120 and Input.is_key_pressed(KEY_E) and freeze<=0:
   press+=dt
@@ -827,10 +847,7 @@ func choicebtn(i,label,x,y,w,h,on):
   hud.draw_line(Vector2(x+w-19,y+h*.5+7),Vector2(x+w-12,y+h*.5),GOLD,3)
 func logo():
  rect(0,0,1920,1080,Color("09091447"))
- # 主角立绘作氛围装饰（右侧，压暗融入背景）
- hud.draw_set_transform(Vector2(1500,1180),0,Vector2(1.35,1.35))
- art.bust_raw(hud,"陆沉")
- hud.draw_set_transform(Vector2.ZERO)
+ # 右侧是会呼吸、会眨眼的主角骨架（真实节点，非立绘贴片）
  rect(0,0,1920,1080,Color("08060a",.62))
  for j in 30:rect(0,0,1070-j*32,1080,Color(INK2,.12))
  # 装饰竖线与角标
@@ -847,6 +864,7 @@ const INK2=Color("040810")
 func paint():
  hit={}
  art.talkMode=not (screen in ["walk","action","talk","demo"])
+ if art.title_rig:art.title_rig.visible=(screen=="title")
  if screen=="title":
   logo()
   var items=menu()
