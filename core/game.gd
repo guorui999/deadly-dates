@@ -180,6 +180,17 @@ func line_text():
    return t+("沈曼递来垫资合同：“没赚回来，就好好活着慢慢还。”" if "沈曼" in a else "沈曼收起创业旧照，只递来一张纸巾。")+"血从鼻尖落下。"
   "class":
    if "evidence" in s.f:return "复查通过了。许老师把教案翻到画满窗户的那一页：“知夏以前总说，总得有人能出去。”"
+  "plan":
+   if s.dungeon_broken():return "我合上图纸，当面告诉她：这间没有门的房间，我不会进去。她的笔停住了。"
+  "night":
+   if s.promise_made():return "“永远。”我说出口的瞬间，安全门开了——门外的夜色却比屋里更冷。"
+   if s.line_b_night():return "“只谈作品。”我隔着门说完，灯一点点亮回来。她没有靠近，但也没有离开。"
+  "stay":
+   if s.shen_man_passed():return "我鞠了一躬。她没有挽留，只低声说了句白瑾的旧事——那是我第一次看见她像个普通人。"
+  "usb":
+   if s.evidence_found():return "她在路灯下接过 U 盘，把伞塞回我手里：“你女儿还在等你。”雨点落在她肩上。"
+  "pink":
+   if s.obsession_critical():return "咖啡的苦味在舌尖散不开。屏幕里的铅笔线，又比我的心跳快了半拍——有什么正在逼近。"
  return s.node.line
 func voices():
  var v=[]

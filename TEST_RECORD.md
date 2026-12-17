@@ -128,6 +128,38 @@
 
 **带画面验证**：杂物室拍门 QTE（古镜黑影/货架/连续按E 0/6/倒计时5秒/HUD DAY03 机能74）渲染正确；door/truck/rack 条件文本返回值断言正确。
 
+### Day 4 深化（第四轮）
+
+对照设计文档 4.4 / 5.1 / 5.2 节，对 Day 4 做深，新增 `tests/day4_suite.gd`（55 项断言，全通过）：
+
+**核心修复——执念检查点（设计文档 5.1 缺失机制）**：
+- 原实现把"确认离开办公层"做成无条件死 16，与文档"达到 75 立即结算 16"不符。现实现两处检查点：午休确认离开(`pink` 的 checkObsession 边)、线 B 脱身后(`night→school:night`)，`obsession()>=75` 才结算 16；低执念则继续剧情。
+- 执念值加 0~100 截断（文档 5.1"数值截断到上下限"）。
+- 边界验证：救猫+救人未拆图=80→触发16；未救猫+救人=75(临界)→触发16；裸执念20→继续进 fruit 不死；拆图后=40→安全。
+
+**剧情（core/story.gd）**：
+- 按文档补全便签咖啡/地牢图纸、豪宅五连考验（醒酒茶/泳池/浴池/玄关/留宿）、折返公司线、暴雨校园三重救赎文本。
+- **补上缺失交互**：`plan` 节点设 `pin` 模式，玩家须实际输入 0414 打开图纸（文档 4.4 要求），输入后走"当面拒绝"边；输入 0414 → advance() → choose(0)，与状态机路径兼容。
+
+**状态机（core/state.gd）**：
+- 新增 Day4 语义判定：`dungeon_broken()`、`shen_man_passed()`、`line_b_night()`、`promise_made()`、`evidence_found()`、`evidence_skipped()`、`xia_stayed()`、`obsession_critical()`。
+- Day4 死法 retry 显式化：10→fruit、11→pool、12→wine、13→night、24→tea、25→foyer（16 按原因回触发节点）。
+
+**表现层（core/game.gd）**：
+- `line_text()` 增加 plan/night/stay/usb/pink 条件文本（拆图纸、线B安抚与承诺、豪宅通过、取证、执念临界）。
+
+| Day4 用例组 | 断言数 | 结果 |
+|---|---|---|
+| 主线（图纸/豪宅五连/暴雨三重救赎） | 7 | ✅ |
+| 死法16喝咖啡(双重解锁) | 3 | ✅ |
+| 执念检查点边界(80/75/20/40) | 7 | ✅ |
+| 死法 10/11/12/13/24/25 | 12 | ✅ |
+| 豪宅五连 / 线B隔离与承诺 | 8 | ✅ |
+| 取证与陪诊语义 | 5 | ✅ |
+| 语义判定 / retry / 执念腐蚀 | 13 | ✅ |
+
+**带画面验证**：图纸 pin 密码界面（四位框/数字键盘/办公室背景/HUD DAY04 机能60）、豪宅场景（沈曼立绘/镜中黑影/醒酒茶选项）、暴雨校园（雨夜/许清欢/414 借阅卡）均渲染正确，无乱码。
+
 ## 四、未验证项
 
 1. **全 27 死法的带画面 QTE 实操**：状态机级已 100% 覆盖，机制映射与 retry 落点已静态核对，但 02/08/14/15/19/27 等 QTE 的**逐帧画面表现**未逐一截图（headless 无法模拟实时输入时序）。
@@ -145,6 +177,7 @@ F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --headless --path . --script tes
 F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --headless --path . --script tests/save_suite.gd
 F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --headless --path . --script tests/day2_suite.gd
 F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --headless --path . --script tests/day3_suite.gd
+F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --headless --path . --script tests/day4_suite.gd
 
 # 核心自检
 F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --headless --path . -- --check-dd

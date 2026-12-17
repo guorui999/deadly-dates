@@ -66,13 +66,30 @@ func extorted(): return "extort" in f
 # Day3 货车后走哪条线：救人进玄关/厨房(rescue)，否则进独立眼镜女鬼线(independent)。
 func day3_rescue_line():
  return "rescue" if "saved" in f else "independent"
+# —— Day 4 语义判定 ——
+# 看穿并拆解地下室改造图：plan 的"当面拒绝"设置 broken（执念 -40，苏棠和解前置）。
+func dungeon_broken(): return "broken" in f
+# 沈曼豪宅五连考验通过：stay 的"鞠躬告辞"设置 passed（沈曼和解前置）。
+func shen_man_passed(): return "passed" in f
+# 线 B 折返公司是否安抚过苏棠：night 的"只承诺一起做完游戏"设置 night。
+func line_b_night(): return "night" in f
+# 暧昧独占承诺：night 的"许诺永远只陪她"设置 promise（执念 +35，独立触发16）。
+func promise_made(): return "promise" in f
+# 暴雨校园是否取证并交付：usb 的"保持距离交给她"设置 evidence。
+func evidence_found(): return "evidence" in f
+# 是否放弃取证：school 的"确认放弃取证"设置 skip。
+func evidence_skipped(): return "skip" in f
+# 是否为夏小满留院陪诊：xia 的"送急诊并留下陪诊"设置 xia（夏小满和解前置）。
+func xia_stayed(): return "xia" in f
+# 执念是否已达临界（设计文档 5.1：午休离开办公层及线B脱身后检查，>=75 结算16）。
+func obsession_critical(): return obsession()>=75
 func corruption():
  var c=0
  for k in COST:
   if k in f: c+=COST[k]
  return mini(c,100)
 func obsession():
- return 20+5*int("cat" in f)+55*int("saved" in f)-40*int("broken" in f)+10*int("night" in f or "promise" in f)+35*int("promise" in f)
+ return clampi(20+5*int("cat" in f)+55*int("saved" in f)-40*int("broken" in f)+10*int("night" in f or "promise" in f)+35*int("promise" in f),0,100)
 func allies():
  var a=[]
  if "cat" in f and "xia" in f: a.append("夏小满")
@@ -89,8 +106,10 @@ func finish(n):
  # retry 落点：Day 2 死法显式化——02/03 回大厅(coffee)，04 回街口/tail 前，05 回清吧(bar)，20 回大厅，21 回包扎前(cook)。
  # Day 3 死法显式化——06 回工位(draft)，07 回废纸堆(paper)，08 回反锁门(bang)，
  #   09 回厨房(kitchen)，22 回货车前(truck)，23 回玄关(door)。与设计文档 7.3「07、08 回各自机关前，22 回货车前」一致。
+ # Day 4 死法显式化——10 回食堂(fruit)，11 回泳池(pool)，12 回浴池(wine)，13 回安全门(night)，
+ #   24 回醒酒茶(tea)，25 回玄关(foyer)；16 按原因回便签(pink)/图纸(plan)/承诺(night)前，默认回触发节点。
  # 未列出的死法回触发节点本身（默认 id）。
- retry={1:"light",2:"car",3:"coffee",4:"tail",5:"bar",20:"coffee",21:"cook",22:"truck",6:"draft",7:"paper",8:"bang",9:"kitchen",23:"door",15:"cloth",27:("chair" if allies().size()<2 else id),28:"chair",29:"chair",30:"chair"}.get(n,id)
+ retry={1:"light",2:"car",3:"coffee",4:"tail",5:"bar",20:"coffee",21:"cook",22:"truck",6:"draft",7:"paper",8:"bang",9:"kitchen",23:"door",10:"fruit",11:"pool",12:"wine",13:"night",24:"tea",25:"foyer",15:"cloth",27:("chair" if allies().size()<2 else id),28:"chair",29:"chair",30:"chair"}.get(n,id)
  if n<=27 and not n in meta.cards: meta.cards.append(n)
  if n in LABELS and not n in meta.ends: meta.ends.append(n)
 func choose(i=0):
@@ -101,6 +120,10 @@ func choose(i=0):
  if not id in meta.seen: meta.seen.append(id)
  if to=="call" and "hostile" in f: return finish(20)
  if to=="soul" and allies().size()<2: return finish(27)
+ # 执念检查点（设计文档 5.1）：午休确认离开办公层(pink 的 checkObsession 边)与线B脱身后(night→school:night)
+ #   达到 75 立即结算 16；喝便签咖啡为独立触发，不走检查点。这里的 flag 在上方已写入 f。
+ if ("checkObsession" in f and id=="pink") or ("night" in f and id=="night"):
+  if obsession_critical(): return finish(16)
  if to=="end":
   var a=allies()
   if a.size()==6 and "told" in f: return finish(30)
