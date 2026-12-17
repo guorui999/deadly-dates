@@ -306,6 +306,17 @@
 - **带画面复核**：13 张机制截图逐张检查——底部提示条、倒计时、进度条、计数、游标/箭头/环均无溢出或遮挡；`dist/qte_replay/` 下含屏息、拍门、货车、护女双环、镇定条、封镜 3/5、灵魂箭头、波形、门缝数字、密码盘等。
 - **回归**：八套状态机/存档测试与 `--check-dd` 全 0 失败；新增回放 44/44；Windows 版重导出 133MB（`dist/DeadlyDates.exe`）。
 
+### 操作优先版（第十一轮，用户反馈“我要真实操作的游戏”）
+
+- **方向修正**：前几轮交付偏“立绘 + 文本选项”，本轮把主流程从对话面板改成场景行动；标题首项固定为**操作试玩**，打开即上手，不看剧情也能玩。
+- **新增操作试玩关卡**（`core/game.gd` 中 `demo_start()/demo_update()/demo_key()/paint_demo()`）：
+  - A/D 移动、Shift 快走；5 个场景目标：长按 E 盖镜、连按 E 收杯、A/D 避开货架、连按 E×3 封窗、长按 E 开门。
+  - 目标带世界坐标标记、按键动词、长按进度条；完成计数与用时实时显示；结算页可“再来一次 / 返回标题”。全程无对白文本。
+  - 回放脚本 `tests/play_replay.gd`：5/5 通过，5 个目标由真实按键完成，用时 6.4 秒；截图 `dist/play_replay/*.png`，报告 `dist/play_replay_report.txt`。
+- **主流程行动页改造**：移除左侧大立绘 + 右侧 1126×510 文本面板，改为场景内人物 + 一行现场提示 + 底部 1–4 张紧凑行动卡；支持数字键 1–9 直接执行；`talkMode` 对 talk/demo 关闭，人物与场景机制正常显示。状态机、边标签、选项顺序零改动。
+- **视觉复核**：操作试玩起点/完成2/结算、主流程行动页四张截图确认——目标提示未溢出，按钮与人物清晰；修正试玩顶部提示与横幅轻微重叠（提示下移至 y=232）。
+- **回归**：八套状态机/存档测试 + `--check-dd` 0 失败；QTE 回放 44/44；可玩性回放 5/5；Windows 版重导出 133MB。
+
 ## 四、未验证项
 
 1. **全 27 死法的带画面 QTE 实操**：状态机级已 100% 覆盖；本轮已用真实渲染帧 + 注入按键回放全部 QTE 机制模式（含 02/08/14/15/19/27 对应时序），逐帧手感与失败映射不再列为未验证。仍需真人连续手测的是“端到端七天通关的整体节奏”，而非单个机制窗口。
@@ -331,6 +342,10 @@ F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --headless --path . --script tes
 # QTE 真人手感回放（需真实渲染以输出截图，不加 --headless）
 F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --path . --script tests/qte_replay.gd
 # 产物：dist/qte_replay/*.png、dist/qte_replay_report.txt
+
+# 可玩性回放（操作试玩 + 行动页）
+F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --path . --script tests/play_replay.gd
+# 产物：dist/play_replay/*.png、dist/play_replay_report.txt
 
 # 美术升级 / AI 插画版均无需新增测试脚本，仍运行上述八套即可（表现层不参与状态机断言）
 # 若替换了 art/portraits 或 art/bg 下的 PNG，需先让 Godot 重新导入资源：

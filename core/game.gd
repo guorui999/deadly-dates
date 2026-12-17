@@ -53,6 +53,15 @@ var near_idx=0
 var test=false
 var autoplay=false
 var mouse=Vector2(-9999,-9999)  # 鼠标位置，用于按钮悬停反馈
+# —— 操作试玩（无对话的实操关卡）——
+var demo_hero=340.
+var demo_score=0
+var demo_t=0.
+var demo_press=0.
+var demo_taps=0
+var demo_near=-1
+var demo_done=[]
+var demo_targets=[]
 func _ready():
  test="--check-dd" in OS.get_cmdline_user_args()
  if test:s.path="user://verification.dat"
@@ -139,6 +148,10 @@ func begin():
  press=0
  elapsed=0
  held=false
+ # 行动页改为场景内演出：对话对象站到主角侧边，避免两人重叠在一点。
+ if absf(hero-art.npc)<200:
+  var side=-1. if hero<art.npc else 1.
+  art.npc=int(clampf(art.npc+side*260.,206.,2490.))
  var m=s.node.mode
  if m in ["seal","rush","drag"]:mechanic()
  elif m=="thank":mechanic()
@@ -348,7 +361,7 @@ func voices():
  return v
 func menu():
  match screen:
-  "title":return (["继续游戏"] if saved else [])+["新的轮回","死亡画册","设置与操作","退出游戏"]
+  "title":return ["操作试玩"]+(["继续游戏"] if saved else [])+["新的轮回","死亡画册","设置与操作","退出游戏"]
   "pause":return ["继续","回到某日","死亡画册","设置与操作","返回标题"]
   "days":
    var d=[]
@@ -357,6 +370,7 @@ func menu():
   "settings":return ["操作辅助    "+("开启" if s.meta.assist else "关闭"),"减弱动态    "+("开启" if s.meta.still else "关闭"),"静音    "+("开启" if s.meta.quiet else "关闭"),"返回"]
   "confirm":return ["取消","确认重新开始"]
   "end":return ["重试检查点","回到某日","返回标题"] if s.result<28 else ["回到某日","返回标题"]
+  "demo_end":return ["再来一次","返回标题"]
  return []
 var return_to="title"
 func handle_menu(i):
@@ -364,6 +378,7 @@ func handle_menu(i):
  pick=0
  sound.play()
  match label:
+  "操作试玩","再来一次":demo_start()
   "继续游戏":enter()
   "新的轮回":
    if saved:screen="confirm"
@@ -400,6 +415,86 @@ func handle_menu(i):
     s.meta[key]=not s.meta[key]
     pick=i
     if saved:s.save()
+
+# —— 操作试玩：没有对话面板，靠走位与即时操作完成目标 ——
+func demo_start():
+ screen="demo"
+ demo_hero=340.
+ demo_score=0
+ demo_t=0.
+ demo_press=0.
+ demo_taps=0
+ demo_near=-1
+ demo_targets=[[540.,"盖镜","hold",1.0],[980.,"收杯","tap",1],[1420.,"避开货架","dodge",1],[1860.,"封窗","tap",3],[2300.,"开门","hold",1.2]]
+ demo_done=[]
+ for _i in demo_targets.size():demo_done.append(false)
+ old_room=""
+ art.room="深夜 · 云景公馆"
+ art.who=""
+ art.npc=0
+ art.covers=[]
+ art.mode=""
+ art.walking=false
+ art.hero=int(demo_hero)
+ art.position.x=0
+ art.lens=0
+ sound.music(false)
+ flash("A / D 移动 · 靠近目标按提示操作")
+
+func demo_complete(i):
+ demo_done[i]=true
+ demo_score+=1
+ demo_press=0.
+ demo_taps=0
+ sound.play()
+ flash("完成  ·  "+str(demo_targets[i][1]))
+ if demo_score>=demo_targets.size():screen="demo_end"
+
+func demo_update(dt):
+ demo_t+=dt
+ var direction=int(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-int(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
+ var speed=760 if Input.is_key_pressed(KEY_SHIFT) else 520
+ if direction:
+  art.walking=true
+  art.face=direction
+  demo_hero=clampf(demo_hero+direction*speed*dt,206,2490)
+  var prev=int(art.motion/PI)
+  art.motion+=dt*speed*.025
+  if int(art.motion/PI)!=prev:sound.play("step")
+ else:art.walking=false
+ demo_near=-1
+ var best=1e9
+ for i in demo_targets.size():
+  if not demo_done[i]:
+   var dd=absf(demo_hero-float(demo_targets[i][0]))
+   if dd<best:
+    best=dd
+    demo_near=i
+ if demo_near>=0 and best<150:
+  var t=demo_targets[demo_near]
+  if t[2]=="hold":
+   if Input.is_key_pressed(KEY_E):
+    demo_press+=dt
+    if demo_press>=float(t[3]):demo_complete(demo_near)
+   else:demo_press=0.
+ else:
+  demo_press=0.
+  demo_taps=0
+ cam=clampf(demo_hero-940,0,732)
+ art.position.x=-cam
+ art.lens=int(cam)
+ art.hero=int(demo_hero)
+
+func demo_key(k,ok):
+ if screen!="demo" or demo_near<0:return
+ var t=demo_targets[demo_near]
+ if t[2]=="tap" and k==KEY_E:
+  demo_taps+=1
+  sound.play()
+  if demo_taps>=int(t[3]):demo_complete(demo_near)
+ elif t[2]=="dodge" and k in [KEY_A,KEY_D,KEY_LEFT,KEY_RIGHT]:
+  demo_complete(demo_near)
+
 func _input(e):
  if e is InputEventMouseMotion:
   mouse=e.position
@@ -418,6 +513,8 @@ func _input(e):
      elif screen=="action" and s.node.mode=="pin":digit(str(idx))
      elif screen=="talk":choose(idx)
      elif screen=="gallery":card=idx
+     elif screen=="demo":demo_key(KEY_D if demo_targets[idx][2]=="dodge" else KEY_E,true)
+     elif screen=="demo_end":handle_menu(idx)
      elif screen=="walk" and idx==-1:
       if abs(hero-s.node.x)<160:begin()
       else:flash("再靠近一些")
@@ -446,6 +543,13 @@ func _input(e):
   if k==KEY_ESCAPE:screen=return_to
   else:card=posmod(card+d,27)
   return
+ if screen=="demo" or screen=="demo_end":
+  if k==KEY_ESCAPE:title()
+  elif menu().size():
+   pick=posmod(pick+d,menu().size())
+   if ok:handle_menu(pick)
+  else:demo_key(k,ok)
+  return
  if k==KEY_ESCAPE:
   if screen in ["settings","days"]:screen=return_to
   elif screen=="confirm":title()
@@ -469,6 +573,10 @@ func _input(e):
   if k in [KEY_W,KEY_ENTER] and abs(hero-s.node.x)<120:begin()
  elif screen=="talk":
   var size=s.node.edges.size() if s.node.mode=="" else 1
+  if k>=KEY_1 and k<=KEY_9:
+   var quick=k-KEY_1
+   if quick<size:choose(quick)
+   return
   pick=posmod(pick+d,size)
   if ok:choose(pick)
  elif screen=="action":action_key(k,ok)
@@ -554,7 +662,9 @@ func _process(delta):
  AudioServer.set_bus_mute(0,s.meta.quiet)
  art.clock=clock if not s.meta.still else floor(clock*4)/4.
  art.walking=false
- if screen in ["walk","action","talk"]:
+ if screen=="demo":
+  demo_update(delta)
+ elif screen in ["walk","action","talk"]:
   elapsed+=delta
   if screen=="walk" or (screen=="action" and s.node.mode in ["seal","rush"]):walk(delta)
   if screen=="action":update_action(delta)
@@ -565,7 +675,7 @@ func _process(delta):
   if s.node.mode=="drag" and screen=="action":
    art.npc=int(hero-216)
   if s.node.mode in ["hold","peek"] and screen=="talk":art.mode=s.node.mode
- art.talkMode=not (screen=="walk" or screen=="action")
+ art.talkMode=not (screen in ["walk","action","talk","demo"])
  art.queue_redraw()
  hud.queue_redraw()
 func walk(dt):
@@ -724,7 +834,7 @@ func logo():
 const INK2=Color("040810")
 func paint():
  hit={}
- art.talkMode=not (screen=="walk" or screen=="action")
+ art.talkMode=not (screen in ["walk","action","talk","demo"])
  if screen=="title":
   logo()
   var items=menu()
@@ -732,6 +842,8 @@ func paint():
  elif screen=="end":paint_result()
  elif screen=="gallery":paint_gallery()
  elif screen=="phone":paint_phone()
+ elif screen=="demo":paint_demo()
+ elif screen=="demo_end":paint_demo_end()
  elif screen in ["days","pause","settings","confirm"]:
   rect(0,0,1920,1080,VEIL)
   rect(150,120,560,900,Color("0a111be8"))
@@ -752,22 +864,21 @@ func paint():
   text_at(n.room,279,69,34)
   text_at("机能  %d     /     画稿  %02d     /     ESC  暂停"%[[100,88,74,60,45,30,15][s.day-1],s.meta.cards.size()],1260,65,26,GREY)
   if screen=="talk":
-   # 左侧：说话者半身立绘（放大、带聚光与身份色）
-   var sp=speaker()
-   hud.draw_circle(Vector2(412,548),446,Color("d5ae72",.035))
-   art.bust(hud,sp,412,610,1.52)
-   # 右侧：文本面板
-   rect(708,150,1126,510,Color("050911e6"))
-   rect(708,150,1126,3,GOLD)
-   rect(708,150,3,510,Color("d5ae72",.4))
-   rect(752,206,6,46,RED)
-   text_at(sp,780,210,36,GOLD)
-   text_at(n.who+"   ·   "+n.room,1120,218,20,GREY,680)
-   para(line_text(),752,272,1030,32)
-   # 选项卡片
-   var labels=n.edges if n.mode=="" else [["进入操作  /  E"]]
-   for i in labels.size():choicebtn(i,labels[i][0],752,686+i*84,1060,72,pick==i)
-   if help_text()!="":text_at("线索  ·  "+help_text(),752,1034,20,GOLD,1050)
+   # 场景内行动：取消大立绘/文本面板，只留一行现场提示 + 底部动作卡。
+   var brief=line_text()
+   if brief.length()>52:brief=brief.substr(0,51)+"…"
+   rect(70,668,1780,98,Color("050910d8"))
+   rect(70,668,6,98,RED)
+   text_at("现场  ·  "+speaker(),96,684,20,GOLD,600)
+   text_at(brief,96,721,26,PAPER,1710)
+   var labels=n.edges if n.mode=="" else [["开始操作  /  E"]]
+   var gap=18
+   var ww=minf(560,(1780-gap*(labels.size()-1))/labels.size())
+   var total=ww*labels.size()+gap*(labels.size()-1)
+   var x0=(1920-total)/2.
+   for i in labels.size():choicebtn(i,labels[i][0],x0+i*(ww+gap),842,ww,80,pick==i)
+   text_at("%d 项行动     1-%d / A D 选择     E 或点击执行"%[labels.size(),labels.size()],70,1039,20,GREY,1100)
+   if help_text()!="":text_at("线索  ·  "+help_text(),1400,1039,20,GOLD,470)
   elif screen=="action":paint_action()
   else:
    objective(n.x,n.item)
@@ -775,6 +886,36 @@ func paint():
  if notice>0:
   rect(560,116,800,52,VEIL)
   text_at(message,560,148,26,GOLD,800,true)
+func paint_demo():
+ rect(0,0,1920,109,Color("050910dd"))
+ text_at("操作试玩",71,69,34,GOLD)
+ text_at("完成  %d / %d      用时  %.1f 秒"%[demo_score,demo_targets.size(),demo_t],430,69,27,PAPER,820)
+ text_at("ESC  返回",1665,69,24,GREY,200)
+ if demo_near>=0 and not demo_done[demo_near]:
+  var t=demo_targets[demo_near]
+  var verb="长按 E  "+str(t[1]) if t[2]=="hold" else ("连按 E  "+str(t[1])+"  %d/%d"%[mini(demo_taps,int(t[3])),int(t[3])] if t[2]=="tap" else "A / D  "+str(t[1]))
+  text_at(verb,650,232,32,GOLD,620,true)
+ for i in demo_targets.size():
+  if demo_done[i]:continue
+  var a=float(demo_targets[i][0])-cam
+  if a<-120 or a>2040:continue
+  var t=demo_targets[i]
+  var lab="长按 E  "+str(t[1]) if t[2]=="hold" else ("连按 E  "+str(t[1]) if t[2]=="tap" else "A / D  "+str(t[1]))
+  rect(a-100,596,200,78,VEIL)
+  rect(a-100,596,5,78,GOLD if i==demo_near else Color("6d8794"))
+  text_at(lab,a-94,635,23,PAPER if i!=demo_near else GOLD,188,true)
+  hud.draw_line(Vector2(a,674),Vector2(a,768),GOLD if i==demo_near else Color("6d8794",.45),2)
+  hud.draw_circle(Vector2(a,774),7,GOLD if i==demo_near else GREY)
+  if i==demo_near and t[2]=="hold":
+   rect(a-92,790,184*clampf(demo_press/float(t[3]),0,1),8,RED)
+  hit[Rect2(a-116,580,232,216)]=i
+ text_at("A / D 移动      SHIFT 快走      E 互动      ESC 返回",70,1029,25,GREY)
+func paint_demo_end():
+ rect(0,0,1920,1080,VEIL)
+ text_at("操作完成",520,292,68,GOLD,880,true)
+ text_at("目标  %d / %d      用时  %.1f 秒"%[demo_score,demo_targets.size(),demo_t],520,404,36,PAPER,880,true)
+ text_at("无对白  ·  全靠走位与即时操作",520,476,27,GREY,880,true)
+ for i in menu().size():btn(i,menu()[i],700,590+i*88,520,72,i==pick)
 func progress():
  var p=0
  for i in range(1,5):
