@@ -103,6 +103,19 @@ func lin_call(): return "linCall" in f
 func mirrors_sealed(): return "sealed" in f
 # Day3 厨房坦诚：kitchen 的"有把握才救。为了家人，我愿舍弃一切"写 frank，林微和解前置。
 func day3_frank(): return "frank" in f
+# —— Day 6 语义判定 ——
+# 避嫌：team 的"带上整个组"写 group，沈曼和解前置；仅带苏棠(suOnly)不算。
+func all_group(): return "group" in f
+func su_only(): return "suOnly" in f
+# 以手镜反击白瑾：collar 的"抓起手镜"写 whiteCracked，撕破完美皮囊的共生裂痕。
+func white_cracked(): return "whiteCracked" in f
+# 母带是否确认：mix 的"保存母带"写 p4，进度 4/4；demo 为仅带走小样。
+func master_done(): return "p4" in f
+func demo_taken(): return "demo" in f
+# 传单风暴中护住周小念照片：flyer 的"护住照片"写 photo。
+func photo_protected(): return "photo" in f
+# 灵魂腐蚀跨过的 25 倍数层级，供表现层在下一安全区闪现【00】光标。
+func corruption_tier(): return int(corruption() / 25)
 func corruption():
  var c=0
  for k in COST:
@@ -115,9 +128,10 @@ func allies():
  if "cat" in f and "xia" in f: a.append("夏小满")
  if ji_amends(): a.append("纪绯")
  if school_help() and "evidence" in f: a.append("许清欢")
- if "p4" in f:
+ if master_done():
   if "cat" in f and "saved" in f and "broken" in f and obsession()<60: a.append("苏棠")
-  if "discreet" in f and "passed" in f: a.append("沈曼")
+  # 沈曼和解必须带全组同行（设计文档 5.1），单独去或只带苏棠都不算避嫌。
+  if shen_discreet() and shen_man_passed() and all_group(): a.append("沈曼")
  # 林微和解严格取设计文档 5.1：Day2 包扎(home) + 护女(protect) + Day3 厨房坦诚(frank)
  # + Day5 厨房来电(linCall) + Day7 还清债务(paid)。此前误用 Day2 尾随的 call 标记。
  if "paid" in f and "home" in f and "protect" in f and day3_frank() and lin_call(): a.append("林微")
@@ -131,8 +145,9 @@ func finish(n):
  # Day 4 死法显式化——10 回食堂(fruit)，11 回泳池(pool)，12 回浴池(wine)，13 回安全门(night)，
  #   24 回醒酒茶(tea)，25 回玄关(foyer)；16 按原因回便签(pink)/图纸(plan)/承诺(night)前，默认回触发节点。
  # Day 5 死法显式化——14 回餐桌(shoot)，15 回取布前(cloth)，与文档 7.3「14 回蒙眼前，15 回取布前」一致。
+ # Day 6 死法显式化——17 回项圈前(collar)，26 回撤资通知前(team)。
  # 未列出的死法回触发节点本身（默认 id）。
- retry={1:"light",2:"car",3:"coffee",4:"tail",5:"bar",20:"coffee",21:"cook",22:"truck",6:"draft",7:"paper",8:"bang",9:"kitchen",23:"door",10:"fruit",11:"pool",12:"wine",13:"night",24:"tea",25:"foyer",14:"shoot",15:"cloth",27:("chair" if allies().size()<2 else id),28:"chair",29:"chair",30:"chair"}.get(n,id)
+ retry={1:"light",2:"car",3:"coffee",4:"tail",5:"bar",20:"coffee",21:"cook",22:"truck",6:"draft",7:"paper",8:"bang",9:"kitchen",23:"door",10:"fruit",11:"pool",12:"wine",13:"night",24:"tea",25:"foyer",14:"shoot",15:"cloth",17:"collar",26:"team",27:("chair" if allies().size()<2 else id),28:"chair",29:"chair",30:"chair"}.get(n,id)
  if n<=27 and not n in meta.cards: meta.cards.append(n)
  if n in LABELS and not n in meta.ends: meta.ends.append(n)
 func choose(i=0):

@@ -193,9 +193,43 @@
 
 **带画面验证**：会议室电锯与三选项、餐桌蒙眼镇定条（HUD DAY05 机能45，金色 20–80 区）、第十席波形对齐（0/1）、纪绯长廊、厨房来电、午夜封镜（计数 3/5）、画室碎镜均渲染正确，无乱码、无文本溢出、无控件重叠。
 
+### Day 6 深化（第六轮）
+
+对照设计文档 4.6 / 5.1 / 5.2 / 7.2 节，对 Day 6 做深，新增 `tests/day6_suite.gd`（46 项断言，全通过）：
+
+**剧情（core/story.gd）**：
+- 补全撤资通知、伊甸纯白套房与宝石丝巾、录音棚《诅咒主题曲》、两副耳机试听、黄昏街口传单风暴文本。
+- `team` 三分支：独自去（死法26）、只带苏棠（`suOnly`，避开26但不算避嫌）、带上整个组（`group`）；`collar` 手镜反击写 `whiteCracked`；`record` 新增第三条小样分支；`flyer` 护住周小念照片写 `photo`。
+
+**核心修复——沈曼和解前置补齐“带全组同行”**：
+- `allies()` 中沈曼条件由 `discreet + passed` 改为 `shen_discreet() + shen_man_passed() + all_group()`，与设计文档 5.1 一致；仅带苏棠不再误判和解。
+
+**状态机（core/state.gd）**：
+- 新增 Day6 语义判定：`all_group()`、`su_only()`、`white_cracked()`、`master_done()`、`demo_taken()`、`photo_protected()`、`corruption_tier()`。
+- 死法 retry 显式化：17→collar（项圈前）、26→team（撤资通知前）。
+
+**表现层（core/game.gd）**：
+- `team` / `collar` / `listen` / `flyer` 条件文本按同行、手镜反击、小样分支与护照片分流。
+- 放弃母带改为**二次确认**（首次仅提示“作品将停在 3/4，再按一次确认”），状态机测试不受影响。
+- 录音 QTE 提示补“错拍保留重试”；灵魂腐蚀每跨过一个 25 倍数，在下一安全区（listen/flyer/move/whisper）闪现一次【00】光标，层级记入 `meta.zeroTier` 跨周目保留。
+
+| Day6 用例组 | 断言数 | 结果 |
+|---|---|---|
+| 主线（避嫌/项圈/母带/试听/传单/跨日） | 11 | ✅ |
+| 死法 26 独自前往 | 3 | ✅ |
+| 死法 17 戴项圈（双重解锁） | 4 | ✅ |
+| 仅带苏棠的同行隔离 | 5 | ✅ |
+| 放弃母带（进度3/4、腐蚀+10、双分支） | 9 | ✅ |
+| 进度门槛 3/4→4/4 | 3 | ✅ |
+| 语义初始态 / retry | 5 | ✅ |
+| 腐蚀 25 层级 | 4 | ✅ |
+| 传单护照片 | 2 | ✅ |
+
+**带画面验证**：撤资三选项、白瑾手镜反击文本、录音棚二次确认横幅、四段波形对齐（0/4）、试听小样分支、【00】光标闪现、传单护照片均渲染正确，HUD DAY06 机能30，无乱码或文本溢出。
+
 ## 四、未验证项
 
-1. **全 27 死法的带画面 QTE 实操**：状态机级已 100% 覆盖，机制映射与 retry 落点已静态核对；14（餐桌镇定条）、15（封镜计数）已截图确认静态画面，但 02/08/14/15/19/27 等 QTE 的**逐帧手感与真人时序**未验证（headless 无法模拟实时输入）。
+1. **全 27 死法的带画面 QTE 实操**：状态机级已 100% 覆盖，机制映射与 retry 落点已静态核对；14（餐桌镇定条）、15（封镜计数）、Day6 四段波形对齐已截图确认静态画面，但 02/08/14/15/19/27 等 QTE 的**逐帧手感与真人时序**未验证（headless 无法模拟实时输入）。
 2. **连续七天完整通关的真人操作**：自动化已验证 Day1 全流程 + 状态机覆盖 Day1-7 全部路线，但未做"真人连续玩七天"的端到端手测。
 3. **音效**：sound.gd 为程序化合成音效，headless 无法播放验证，需真人佩戴耳机核对（心跳、脚步声、死亡音效）。
 
@@ -212,6 +246,7 @@ F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --headless --path . --script tes
 F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --headless --path . --script tests/day3_suite.gd
 F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --headless --path . --script tests/day4_suite.gd
 F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --headless --path . --script tests/day5_suite.gd
+F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --headless --path . --script tests/day6_suite.gd
 
 # 核心自检
 F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --headless --path . -- --check-dd

@@ -27,6 +27,7 @@ var count=0
 var pick=0
 var pin=""
 var tries=0
+var confirm_demo=false  # Day6 放弃母带需二次确认
 var peek_replay=false  # 手机输错两次后，回看 Day1 门缝里的 0414 片段
 var meter=50.
 var held=false
@@ -96,6 +97,7 @@ func enter():
  meter=50
  pin=""
  peek_replay=false
+ confirm_demo=false
  tab=0
  seen=[]
  if s.result:
@@ -123,6 +125,11 @@ func enter():
  if s.id=="light":hero=820
  if s.id=="news":flash("新闻已更新  ·  天桥口事故")
  if s.id=="listen":flash("耳鸣  ·  身体机能 30")
+ # 灵魂腐蚀每跨过一个 25 的倍数，在下一安全区闪现一次【00】光标（设计文档 5.1）
+ if s.id in ["listen","flyer","move","whisper"] and s.corruption_tier()>s.meta.get("zeroTier",0):
+  s.meta["zeroTier"]=s.corruption_tier()
+  if saved:s.save()
+  flash("【00】 光标在屏幕边缘闪了一下")
 func begin():
  screen="talk"
  pick=0
@@ -175,9 +182,18 @@ func line_text():
    if s.shen_discreet():return "我拦住要冲进来的苏棠，替沈曼圆了场。她隔着人群看了我一眼，第一次没有算计。"
   "truck":
    if s.su_tang_saved():return "我把她推向路边，后背撞上车门。手机摔在柏油路上，屏幕碎成蛛网——她没有看手机，只盯着我的伤口。"
+  "team":
+   if s.all_group():return "我让全组一起上车，苏棠抱着画稿坐最前排。沈曼从后视镜里看了我一眼，没说话——避嫌让她暂时站不到我这边。"
+   if s.su_only():return "我只带苏棠去。沈曼留在公司，玻璃门在她身后合上——她没有追出来。"
+  "collar":
+   if s.white_cracked():return "我抓起手镜抵住她。“拿走这张脸，你也只是普通人。”皮囊下，一条极细的血线从眼角爬开。"
   "listen":
+   if s.demo_taken():
+    return "耳机里只有试听小样的沙沙声。苏棠画了门，沈曼把旧照片收回口袋。作品停在 3/4。"
    var t="苏棠交还了眼镜盒。" if "苏棠" in a else "苏棠关上画册。"
    return t+("沈曼递来垫资合同：“没赚回来，就好好活着慢慢还。”" if "沈曼" in a else "沈曼收起创业旧照，只递来一张纸巾。")+"血从鼻尖落下。"
+  "flyer":
+   if s.photo_protected():return "我把照片从泥水里捡起来，护在怀里。传单落满肩头，那三个字被我揉成一团。"
   "saw":
    if s.ji_escaped():return "我把手机反扣在桌上，躲到沈曼身后。隐身小号那句未读像一根刺——她已经看见我了。"
    if s.ji_replied():return "我回了一句“我过去找你”。三秒后她撤回消息，只剩会议室门外越来越近的电锯声。"
@@ -345,6 +361,12 @@ func phone_tab(i):
  sound.play()
 func choose(i):
  sound.play()
+ # 放弃母带需二次确认：第一次只提示作品将停在 3/4，第二次才真正走边。
+ # 状态机测试直接调用 State.choose()，不受表现层确认影响。
+ if s.id=="record" and s.node.edges[i][1]=="listen" and "demo" in s.node.edges[i][2] and not confirm_demo:
+  confirm_demo=true
+  flash("放弃正式母带？作品将停在 3/4，再按一次确认")
+  return
  if s.node.mode=="":advance(i)
  else:mechanic()
 func digit(t):
@@ -667,7 +689,7 @@ func paint_action():
    rect(x+meter*1.7,520+y,5,6,PAPER)
   rect(460+[25,75,35,60][count]*10,618,12,47,GOLD)
   rect(460+meter*10,641,12,36,PAPER)
-  tip="A / D 移动白色标记与金色对齐   ·   E 锁定    %d / %d"%[count,4 if m=="mix" else 1]
+  tip="A / D 移动白色标记与金色对齐   ·   E 锁定    %d / %d%s"%[count,4 if m=="mix" else 1,"   ·   错拍保留重试" if m=="mix" else ""]
  elif m=="voices":tip=voices()[count]+"    [E]"
  elif m=="soul":
   text_at("→" if count%2==0 else "←",600,546,145,RED,720,true)
