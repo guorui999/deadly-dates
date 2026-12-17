@@ -30,6 +30,7 @@ var tries=0
 var confirm_demo=false  # Day6 放弃母带需二次确认
 var peek_replay=false  # 手机输错两次后，回看 Day1 门缝里的 0414 片段
 var meter=50.
+var mix_dir=1.  # 波形游标扫描方向（mix/align QTE）
 var held=false
 var press=0.
 var seen=[]
@@ -148,6 +149,8 @@ func mechanic():
  screen="action"
  art.mode=m
  elapsed=0
+ meter=50.
+ mix_dir=1.
  count=0
  beat=0
  held=false
@@ -530,9 +533,6 @@ func action_key(k,ok):
     sound.play("heart")
     if count>=({"lift":3,"tap":6,"voices":voices().size()}[s.node.mode]):advance()
   "mix","align":
-   if k in [KEY_A,KEY_LEFT]:meter-=5
-   if k in [KEY_D,KEY_RIGHT]:meter+=5
-   meter=clampf(meter,0,100)
    if ok:
     if abs(meter-[25,75,35,60][count])<=5:
      count+=1
@@ -640,6 +640,15 @@ func update_action(dt):
    press=press+dt if meter<20 or meter>80 else 0.
    if press>=2:die(14)
    elif remaining<=0:advance()
+  "mix","align":
+   # 游标以约 55 格/秒往返，±5 格判定窗约 0.18 秒，贴合设计文档“0.2 秒窗口”。
+   meter+=dt*55*mix_dir
+   if meter>=100:
+    meter=100
+    mix_dir=-1
+   elif meter<=0:
+    meter=0
+    mix_dir=1
   "thank","guard","truck":
    if remaining<=0:advance(1)
   _:
@@ -777,7 +786,8 @@ func objective(x,t):
  var label=("E   " if near else ("←  " if hero>x else "→  "))+t
  rect(a-219,260,438,66,VEIL)
  text_at(label,a-216,304,27,GOLD if near else PAPER,432,true)
- rect(a-216,325,432*minf(press/.8,1),5,RED)
+ var hold_dur=1.0 if screen=="action" and s.node.mode=="seal" else 0.8
+ rect(a-216,325,432*minf(press/hold_dur,1),5,RED)
  hud.draw_line(Vector2(a,335),Vector2(a,400),GOLD,2)
  hud.draw_circle(Vector2(a,406),6,GOLD)
  hit[Rect2(a-230,250,460,90)]=-1
@@ -851,7 +861,7 @@ func paint_action():
    rect(x+meter*1.7,520+y,5,6,PAPER)
   rect(460+[25,75,35,60][count]*10,618,12,47,GOLD)
   rect(460+meter*10,641,12,36,PAPER)
-  tip="A / D 移动白色标记与金色对齐   ·   E 锁定    %d / %d%s"%[count,4 if m=="mix" else 1,"   ·   错拍保留重试" if m=="mix" else ""]
+  tip="游标扫过金色刻度时按 E 锁定    %d / %d%s"%[count,4 if m=="mix" else 1,"   ·   错拍保留重试" if m=="mix" else ""]
  elif m=="voices":tip=voices()[count]+"    [E]"
  elif m=="soul":
   text_at("→" if count%2==0 else "←",600,546,145,RED,720,true)
