@@ -326,7 +326,7 @@ func sync_world(hero_x: float,cam: float,dt: float,is_acting:=false,danger_level
 	if body.is_on_floor():body.velocity.y=0
 	var vis=not talkMode
 	actor_hero.visible=vis
-	actor_npc.visible=vis and who!="" and who!="陆沉"
+	actor_npc.visible=vis and who in Rig.FILE and who!="陆沉"
 	# 主角骨架：动作由玩法状态推导
 	var sp=555 if walking and Input.is_key_pressed(KEY_SHIFT) else 337
 	if not walking:sp=0
@@ -391,50 +391,45 @@ func bust(cv,name_,x,y,scale_=1.0):
 	cv.draw_texture_rect_region(t,Rect2(370-w/2,150,w,h),src)
 # ---- 镜面（可交互物，带流动高光与异变黑影） ----
 func mirror(cv,x,y,w,h,closed=false):
-	rc(cv,x-10,y-10,w+20,h+20,Color("4a3b33"))
-	rc(cv,x-5,y-5,w+10,h+10,Color("6d5a4c"))
-	rc(cv,x,y,w,h,INK if closed else hue.lightened(.25))
+	# 暗色玻璃与细金属框：与写实背景同色调，不用亮蓝色块
+	rc(cv,x-9,y-9,w+18,h+18,Color("2a2622",.75))
+	rc(cv,x-4,y-4,w+8,h+8,Color("6b5d4a",.55))
+	rc(cv,x,y,w,h,Color("0b1219",.72) if closed else Color("141d27",.58))
 	if closed:
 		for i in 7:
 			var bx=x+w*i/7.0
-			ln(cv,bx,y,bx+18,y+h,Color("1c242e"),9)
-			ln(cv,bx+4,y,bx+22,y+h,Color("2a3540"),2)
-		ln(cv,x,y+6,x+w,y+6,Color("8a725f"),2)
+			ln(cv,bx,y,bx+18,y+h,Color("1a222c",.55),8)
+		ln(cv,x,y+6,x+w,y+6,Color("8a725f",.6),2)
 	else:
 		var sweep=fmod(clock*.16+x*.0007,1.0)
 		var gx=x+w*clampf(sweep,0.,1.)
-		pg(cv,[gx-38,y+h,gx+38,y+h,gx+96,y,gx+20,y],Color(1,1,1,.10))
-		pg(cv,[x+12,y+h-8,x+w-12,y+h-8,x+w*.72,y+h*.24,x+w*.3,y+h*.24],Color(1,1,1,.05))
+		pg(cv,[gx-30,y+h,gx+30,y+h,gx+78,y,gx+18,y],Color("cfe2e8",.075))
+		pg(cv,[x+12,y+h-8,x+w-12,y+h-8,x+w*.72,y+h*.24,x+w*.3,y+h*.24],Color("cfe2e8",.035))
+		ln(cv,x+7,y+h*.18,x+7,y+h*.92,Color("cfe2e8",.10),2)
 		if sin(clock*.7+x)>.48 or "异化" in room or "镜" in room:
-			# 镜中黑影：头颅、肩线、垂发与一道红痕，随时间浮动
+			# 镜中异影：低对比的柔和人形与一道血痕，不遮挡背景
 			var cx=x+w*.52
-			var cy=y+h*.34+sin(clock*.9+x)*4
-			var rw=w*.15
+			var cy=y+h*.36+sin(clock*.9+x)*4
+			var rw=w*.14
 			var pts=[]
 			for i in 20:
 				var a=TAU*i/20.0
-				pts.append(cx+cos(a)*rw);pts.append(cy+sin(a)*rw*1.25)
-			pg(cv,pts,Color("05070b",.94))
-			pg(cv,[cx-rw*1.5,cy+rw,cx-rw*.8,cy+rw*1.1,cx-rw*2.1,y+h,cx+rw*2.1,y+h,cx+rw*.8,cy+rw*1.1,cx+rw*1.5,cy+rw],Color("05070b",.94))
-			for j in 5:
-				ln(cv,cx-rw+j*rw*.4,cy-rw*.8,cx-rw*.6+j*rw*.36,cy+rw*(1.4+j*.2),Color("0a0d14",.8),3)
-			ln(cv,cx-rw*.55,cy+rw*.1,cx+rw*.55,cy+rw*.16,BLOOD,2.5)
-		arc(cv,x+w*.5,y+h*.5,6,0,TAU,Color("ffffff22"),2)
+				pts.append(cx+cos(a)*rw);pts.append(cy+sin(a)*rw*1.3)
+			pg(cv,pts,Color("05070b",.50))
+			pg(cv,[cx-rw*1.6,cy+rw,cx-rw*.8,cy+rw*1.2,cx-rw*2.0,y+h,cx+rw*2.0,y+h,cx+rw*.8,cy+rw*1.2,cx+rw*1.6,cy+rw],Color("05070b",.42))
+			ln(cv,cx-rw*.55,cy+rw*.1,cx+rw*.55,cy+rw*.16,Color(BLOOD.r,BLOOD.g,BLOOD.b,.6),2)
 # ---- 五层绘制 -------------------------------------------------------------
 func _paint_far():
 	var cv=painters[0]
 	var t=bg_texture()
 	if t!=null:
-		var src=Rect2(0,0,t.get_width(),t.get_height()-70)
-		cv.draw_texture_rect_region(t,Rect2(-360,-360,3400,1600),src)
-	rc(cv,-600,-300,4600,1700,Color("05070c",.42))
-	# 远景楼群剪影与月光栅（随镜头慢速差速）
-	for i in 13:
-		var bx=i*260-180+sin(clock*.13+i)*3
-		var bh=180+absf(sin(i*2.7))*240
-		rc(cv,bx,680-bh,168,bh,Color("0c1420",.55))
-		for k in 4:
-			rc(cv,bx+18+k*36,710-bh+30,12,9,Color("d5ae72",.09+.08*sin(clock*1.4+i+k)))
+		# 保持原插画纵横比铺满世界（裁掉底部水印），不再横向拉伸变形
+		var src=Rect2(0,60,t.get_width(),t.get_height()-130)
+		var world_w=2500.0
+		var world_h=world_w/src.size.x*src.size.y
+		cv.draw_texture_rect_region(t,Rect2(-290,-240,world_w,world_h),src)
+	# 轻调色：让 AI 背景主导画面，只压一点冷调与边缘
+	rc(cv,-600,-300,4600,1700,Color("05070c",.10))
 	glow(cv,1480+sin(clock*.2)*40,220,420,Color("c9d8e6"))
 	# 雨幕：随时间下落
 	if "雨" in room or "暴雨" in room or "雨夜" in room:
@@ -444,34 +439,37 @@ func _paint_far():
 			ln(cv,rx,ry,rx+4,ry+30,Color("badbea",.20))
 func _paint_wall():
 	var cv=painters[1]
-	# 墙面明暗与百叶窗月光栅
-	rc(cv,-400,120,3400,730,Color("111a26",.18))
+	# 墙面氛围调色与百叶窗月光栅（低对比，不盖住背景插画）
+	rc(cv,-400,120,3400,730,Color("111a26",.07))
 	var flick=.82+.18*sin(clock*3.1)
 	for i in 12:
 		var bx=-140+i*236
-		pg(cv,[bx,180,bx+64,180,bx+236,790,bx+150,790],Color("dfe8ef",(.045+.03*sin(clock*1.3+i))*flick))
+		pg(cv,[bx,180,bx+64,180,bx+236,790,bx+150,790],Color("dfe8ef",(.020+.014*sin(clock*1.3+i))*flick))
 	# 扫光带：随时间横移的体积光，保证墙面每帧都在变化
-	var sweep=fmod(clock*.075,1.0)
+	var sweep=fmod(clock*.16,1.0)
 	var sx=-520+sweep*3500
 	for k in 12:
-		rc(cv,sx-k*22,120,22,730,Color("dfe8ef",.052*(1.0-k/12.0)))
+		rc(cv,sx-k*22,120,22,730,Color("dfe8ef",.045*(1.0-k/12.0)))
 	# 第二道反向扫光，保证场景左右两侧都有连续运动
-	var sx2=3200-fmod(clock*.052,1.0)*3500
+	var sx2=3200-fmod(clock*.11,1.0)*3500
 	for k in 8:
-		rc(cv,sx2+k*20,140,20,690,Color("c9d8e6",.034*(1.0-k/8.0)))
-	# 吊灯：摆动
+		rc(cv,sx2+k*20,140,20,690,Color("c9d8e6",.030*(1.0-k/8.0)))
+	# 中央缓移窗光：低对比但覆盖主视区，让场景持续有细腻的光影流动
+	var sx3=560+fmod(clock*.16,1.0)*1000
+	for k in 7:
+		rc(cv,sx3+k*18,130,18,720,Color("c9d8e6",.028*(1.0-k/7.0)))
+	# 吊灯：细线 + 柔和光团，随时间轻摆（去掉硬梯形灯罩）
 	var sw=sin(clock*.8)*.035
 	var cx=960+sin(clock*.8)*22
-	ln(cv,cx,0,cx,210+sw*80,Color("6b5d4c"),3)
-	pg(cv,[cx-72,214+sw*60,cx+72,214+sw*60,cx+46,258+sw*60,cx-46,258+sw*60],Color("3d342c"))
-	glow(cv,cx,268+sw*60,340,Color("ffd9a0"))
-	disc(cv,cx,262+sw*60,26,Color("ffe6bb",.55*flick))
-	# 窗帘：正弦飘动
+	ln(cv,cx,0,cx,214+sw*60,Color("6b5d4c",.55),2)
+	glow(cv,cx,250+sw*60,300,Color("ffd9a0"))
+	disc(cv,cx,250+sw*60,15,Color("ffe6bb",.28*flick))
+	# 窗帘：极淡的边缘飘动
 	for j in 2:
 		var base=180+j*1720
 		for k in 9:
 			var off=sin(clock*.9+k*.6+j)*11
-			pg(cv,[base+k*28,150,base+k*28+24,150,base+k*28+34+off,700,base+k*28+8+off,700],Color("202836",.30))
+			pg(cv,[base+k*28,150,base+k*28+24,150,base+k*28+34+off,700,base+k*28+8+off,700],Color("202836",.10))
 	# 电视雪花 / 水波：确定性伪随机的动态内容
 	if "电视" in obj or "屏" in obj or "电梯" in room:
 		var seed=int(clock*24)
@@ -491,12 +489,13 @@ func _paint_props():
 	# 货车 QTE：真实位移的机制对象
 	if mode in ["truck","dodge"]:
 		var tx=2700-phase*1140
-		rc(cv,tx,592,790,193,Color("080b10"))
-		rc(cv,tx+130,490,465,109,Color("080b10"))
-		rc(cv,tx+143,507,161,79,hue)
-		for k in 4:rc(cv,tx+322+k*66,514,54,64,Color("d8c7a0",.5))
-		disc(cv,tx+138,782,67,Color("080b10"))
-		glow(cv,tx,680,200,SKIN)
+		rc(cv,tx,592,790,193,Color("090d13",.92))
+		rc(cv,tx+130,490,465,109,Color("0b1017",.92))
+		rc(cv,tx+143,507,161,79,Color("1c2b37",.85))
+		for k in 4:rc(cv,tx+322+k*66,514,54,64,Color("d8c7a0",.22))
+		disc(cv,tx+138,782,67,Color("080b10",.9))
+		glow(cv,tx+40,650,220,Color("ffd9a0"))
+		disc(cv,tx+34,690,20,Color("fff0cf",.6))
 	# 镜面与家具
 	if not talkMode:
 		if "电梯" in room:
@@ -506,7 +505,7 @@ func _paint_props():
 		elif "主卧" in room:mirror(cv,1650,264,244,545)
 		elif "旅馆" in room:mirror(cv,1780,250,260,540)
 		elif "清吧" in room:mirror(cv,1720,250,280,520)
-		elif not outdoors:
+		elif mode=="seal" or "镜厅" in room:
 			mirror(cv,331,243,218,565,0 in covers)
 			mirror(cv,1151,361,302,198,2 in covers)
 			mirror(cv,1660,287,197,483,3 in covers)
@@ -522,40 +521,38 @@ func _paint_props():
 		var fy=GROUND-96-sin(clock*2.4+i)*11
 		pg(cv,[x-11,fy,x+11,fy,x,fy+18],Color(GOLD.r,GOLD.g,GOLD.b,.7 if on else .38))
 		glow(cv,x,fy,110,Color(GOLD.r,GOLD.g,GOLD.b))
-	# 场景内可动实体：飘落的纸屑 / 灰烬与摆动的钟摆（不依赖镜头）
-	for j in 20:
+	# 少量飘落纸屑（避免脏画面）
+	for j in 8:
 		var px=fmod(j*173.0+clock*92.0,1900)+180
 		var py=fmod(j*257.0+clock*54.0,620)+150
 		var rot=clock*1.7+j
-		pg(cv,[px+cos(rot)*7,py+sin(rot)*4,px+sin(rot)*8,py-cos(rot)*6,px-cos(rot)*7,py-sin(rot)*4,px-sin(rot)*8,py+cos(rot)*6],Color("d9cbb0",.26))
-	var ang=sin(clock*1.6)*.42
-	var tip=Vector2(1500+sin(ang)*190,190+cos(ang)*190)
-	ln(cv,1500,190,tip.x,tip.y,Color("8b7a60",.75),4)
-	disc(cv,tip.x,tip.y,14,Color(GOLD.r,GOLD.g,GOLD.b,.62))
-	# 家具轻微呼吸（阴影随灯闪）
-	rc(cv,420,GROUND-8,2200,10,Color(0,0,0,.20))
+		pg(cv,[px+cos(rot)*6,py+sin(rot)*3,px+sin(rot)*7,py-cos(rot)*5,px-cos(rot)*6,py-sin(rot)*3,px-sin(rot)*7,py+cos(rot)*5],Color("d9cbb0",.15))
+	# 地面柔和接触阴影（渐变带，不用硬黑条）
+	for j in 4:
+		rc(cv,420,GROUND-6+j*4,2200,4,Color(0,0,0,.10-j*.02))
 func _paint_actors_layer():
 	# 角色由 actor_hero / actor_npc 两个真实节点绘制（见 art/rig.gd）
 	pass
 func _paint_front():
 	var cv=painters[4]
-	# 前景遮挡：门框/餐桌角/雨滴玻璃，随镜头差速
-	for j in 4:
-		var fx=j*983-170-lens*.18
-		rc(cv,fx,0,34,1100,Color(INK.r,INK.g,INK.b,.26))
-	var sway=sin(clock*.55)*6
-	pg(cv,[-40,0,86,0,86+sway,1080,-40,1080],Color("0a0f17",.55))
-	pg(cv,[1840,0,1960,0,1960,1080,1840+sway,1080],Color("0a0f17",.5))
-	# 尘埃 / 纸屑粒子：随时间漂浮
-	for j in 110:
+	# 前景：极淡的边缘暗角与少量悬浮尘埃，不再用竖条纹/大黑块切割画面
+	# 穿过整个画面的极淡体积光带：缓慢横移，让空气本身有流动感
+	for band in 6:
+		var bx=band*430.0+fmod(clock*240.0,430.0)-260.0
+		for k in 7:
+			rc(cv,bx+k*22,-200,22,1500,Color("c9d8e6",.026*(1.0-k/7.0)))
+	var sway=sin(clock*.55)*4
+	pg(cv,[-40,0,52,0,52+sway,1080,-40,1080],Color("0a0f17",.20))
+	pg(cv,[1876,0,1960,0,1960,1080,1876+sway,1080],Color("0a0f17",.18))
+	for j in 78:
 		var px=fmod(j*211.7+clock*(18+j%7*4),2300)-120
 		var py=fmod(j*389.3+clock*(9+j%5*3),1000)+40
-		var a=.14+.26*absf(sin(clock*.8+j))
-		disc(cv,px,py,2.2+j%3*.9,Color("e7dcc4",a))
-	# 边缘晕影
-	for j in 6:
-		rc(cv,-600,-300+j*20,4400,20,Color(0,0,0,.05))
-		rc(cv,-600,1040-j*20,4400,20,Color(0,0,0,.05))
+		var a=.07+.13*absf(sin(clock*.8+j))
+		disc(cv,px,py,1.8+j%3*.7,Color("e7dcc4",a))
+	# 上下柔和晕影
+	for j in 5:
+		rc(cv,-600,-260+j*22,4400,22,Color(0,0,0,.035-j*.005))
+		rc(cv,-600,1040-j*22,4400,22,Color(0,0,0,.035-j*.005))
 func _draw():
 	# 世界内容全部由五层视差绘制器与角色节点承担
 	pass
