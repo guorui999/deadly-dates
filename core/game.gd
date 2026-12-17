@@ -12,7 +12,7 @@ const VEIL=Color("050911e9")
 const SPOTS=[440,856,1302,1750,2225]
 const GOALS=["玄关全身镜","玻璃茶几","黑屏电视","主卧梳妆镜","卫生间镜"]
 const FAIL={"hold":19,"dodge":2,"tap":8,"calm":14,"seal":15,"soul":27,"rush":27}
-const LIMIT={"hold":7.5,"thank":6.,"dodge":1.2,"guard":3.,"tap":5.,"truck":2.,"calm":12.,"seal":90.,"rush":30.}
+const LIMIT={"hold":6.,"thank":6.,"dodge":1.2,"guard":3.,"tap":5.,"truck":2.,"calm":12.,"seal":90.,"rush":30.}
 var s=State.new()
 var art=Stage.new()
 var sound=Sound.new()
@@ -30,7 +30,6 @@ var tries=0
 var confirm_demo=false  # Day6 放弃母带需二次确认
 var peek_replay=false  # 手机输错两次后，回看 Day1 门缝里的 0414 片段
 var meter=50.
-var mix_dir=1.  # 波形游标扫描方向（mix/align QTE）
 var held=false
 var press=0.
 var seen=[]
@@ -60,6 +59,7 @@ var demo_t=0.
 var demo_press=0.
 var demo_taps=0
 var demo_near=-1
+var demo_focus=-1
 var demo_done=[]
 var demo_targets=[]
 func _ready():
@@ -163,7 +163,6 @@ func mechanic():
  art.mode=m
  elapsed=0
  meter=50.
- mix_dir=1.
  count=0
  beat=0
  held=false
@@ -425,6 +424,7 @@ func demo_start():
  demo_press=0.
  demo_taps=0
  demo_near=-1
+ demo_focus=-1
  demo_targets=[[540.,"盖镜","hold",1.0],[980.,"收杯","tap",1],[1420.,"避开货架","dodge",1],[1860.,"封窗","tap",3],[2300.,"开门","hold",1.2]]
  demo_done=[]
  for _i in demo_targets.size():demo_done.append(false)
@@ -439,7 +439,7 @@ func demo_start():
  art.position.x=0
  art.lens=0
  sound.music(false)
- flash("A / D 移动 · 靠近目标按提示操作")
+ flash("A / D 移动 · E 互动 · TAB 切换重叠目标")
 
 func demo_complete(i):
  demo_done[i]=true
@@ -464,12 +464,17 @@ func demo_update(dt):
  else:art.walking=false
  demo_near=-1
  var best=1e9
- for i in demo_targets.size():
-  if not demo_done[i]:
-   var dd=absf(demo_hero-float(demo_targets[i][0]))
-   if dd<best:
-    best=dd
-    demo_near=i
+ if demo_focus>=0 and demo_focus<demo_targets.size() and not demo_done[demo_focus]:
+  demo_near=demo_focus
+  best=absf(demo_hero-float(demo_targets[demo_focus][0]))
+ else:
+  demo_focus=-1
+  for i in demo_targets.size():
+   if not demo_done[i]:
+    var dd=absf(demo_hero-float(demo_targets[i][0]))
+    if dd<best:
+     best=dd
+     demo_near=i
  if demo_near>=0 and best<150:
   var t=demo_targets[demo_near]
   if t[2]=="hold":
@@ -486,7 +491,17 @@ func demo_update(dt):
  art.hero=int(demo_hero)
 
 func demo_key(k,ok):
- if screen!="demo" or demo_near<0:return
+ if screen!="demo":return
+ if k==KEY_TAB:
+  var base=demo_focus if demo_focus>=0 else demo_near
+  for j in range(1,demo_targets.size()+1):
+   var idx=posmod(base+j,demo_targets.size())
+   if not demo_done[idx]:
+    demo_focus=idx
+    flash("目标  ·  "+str(demo_targets[idx][1]))
+    break
+  return
+ if demo_near<0:return
  var t=demo_targets[demo_near]
  if t[2]=="tap" and k==KEY_E:
   demo_taps+=1
@@ -728,16 +743,18 @@ func update_action(dt):
    hero=450+minf(elapsed*91,400)
    if elapsed>5:advance()
   "peek":
+   # 文档 7.2：移动视线对准亮屏，停留 1 秒看完密码。
    meter=clampf(meter+dt*45*(int(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-int(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))),0,100)
    if abs(meter-72)<10:press+=dt
    else:press=0
-   if press>3:advance()
+   if press>=1.:advance()
   "hold":
    if "silent" in s.f:
     if remaining<=0:die(1)
     return
    if held:count=1
-   if int(elapsed/2)>beat:
+   # 文档 7.2：三次心跳共 6 秒，1.5 秒内必须按住。
+   if beat<3 and elapsed>=2.*(beat+1):
     beat+=1
     sound.play("heart")
    if elapsed>1.5 and count==0 or count and not held and not s.meta.assist:die(19)
@@ -751,14 +768,9 @@ func update_action(dt):
    if press>=2:die(14)
    elif remaining<=0:advance()
   "mix","align":
-   # 游标以约 55 格/秒往返，±5 格判定窗约 0.18 秒，贴合设计文档“0.2 秒窗口”。
-   meter+=dt*55*mix_dir
-   if meter>=100:
-    meter=100
-    mix_dir=-1
-   elif meter<=0:
-    meter=0
-    mix_dir=1
+   # 文档 7.2：左右移动波形，偏差进入 ±5 格（约 0.2 秒窗口）时按 E 锁定。
+   var dir=int(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-int(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
+   meter=clampf(meter+dt*60*dir,0,100)
   "thank","guard","truck":
    if remaining<=0:advance(1)
   _:
@@ -909,7 +921,7 @@ func paint_demo():
   if i==demo_near and t[2]=="hold":
    rect(a-92,790,184*clampf(demo_press/float(t[3]),0,1),8,RED)
   hit[Rect2(a-116,580,232,216)]=i
- text_at("A / D 移动      SHIFT 快走      E 互动      ESC 返回",70,1029,25,GREY)
+ text_at("A / D 移动      SHIFT 快走      E 互动      TAB 切目标      ESC 返回",70,1029,25,GREY)
 func paint_demo_end():
  rect(0,0,1920,1080,VEIL)
  text_at("操作完成",520,292,68,GOLD,880,true)
@@ -971,7 +983,7 @@ func paint_action():
   rect(1260,290,235,403,DARK)
   for j in 4:
    rect(1294,312+j*90,164,78,GOLD if press>.4+j*.55 else Color("263948"))
-   if press>.4+j*.55:text_at("0414"[j],1297,372+j*90,48,DARK,152,true)
+   if press>.05+j*.22:text_at("0414"[j],1297,372+j*90,48,DARK,152,true)
   rect(meter*18,230,5,536,PAPER)
   tip="A / D 移动视线，将白线停在屏幕内三秒"
  elif m=="hold":
@@ -1002,7 +1014,7 @@ func paint_action():
    rect(x+meter*1.7,520+y,5,6,PAPER)
   rect(460+[25,75,35,60][count]*10,618,12,47,GOLD)
   rect(460+meter*10,641,12,36,PAPER)
-  tip="游标扫过金色刻度时按 E 锁定    %d / %d%s"%[count,4 if m=="mix" else 1,"   ·   错拍保留重试" if m=="mix" else ""]
+  tip="A / D 左右移动波形，对齐金线后按 E 锁定    %d / %d%s"%[count,4 if m=="mix" else 1,"   ·   错拍保留重试" if m=="mix" else ""]
  elif m=="voices":tip=voices()[count]+"    [E]"
  elif m=="soul":
   text_at("→" if count%2==0 else "←",600,546,145,RED,720,true)

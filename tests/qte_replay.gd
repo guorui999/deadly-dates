@@ -294,8 +294,8 @@ func case_soul():
 func case_mix():
 	enter_mode("mix")
 	for target in [25, 75, 35, 60]:
-		var frames = wait_meter(target)
-		rec("mix_扫描节奏", frames > 0 and frames < 180, "target=%d 扫描 %d 帧；±5 格判定窗约 11 帧" % [target, frames])
+		var frames = move_meter(target)
+		rec("mix_移动对齐", frames > 0 and frames < 180, "target=%d 移动 %d 帧；±5 格约 0.17 秒窗" % [target, frames])
 		tap(KEY_E)
 		if target == 35:
 			await shot("09_mix_wave")
@@ -304,17 +304,21 @@ func case_mix():
 
 func case_align():
 	enter_mode("film")
-	var frames = wait_meter(25)
-	rec("align_扫描节奏", frames > 0 and frames < 180, "扫描 %d 帧；±5 格判定窗约 11 帧" % frames)
+	var frames = move_meter(25)
+	rec("align_移动对齐", frames > 0 and frames < 180, "移动 %d 帧；±5 格约 0.17 秒窗" % frames)
 	await shot("10_align_wave")
 	tap(KEY_E)
 	expect_state("align_单次锁定", "ji")
 
-func wait_meter(target: float) -> int:
+func move_meter(target: float) -> int:
+	var k = KEY_D if g.meter < target else KEY_A
+	key(k, true)
 	var guard = 0
-	while absf(g.meter - target) > 2 and guard < 600:
+	while absf(g.meter - target) > 2 and guard < 180:
 		step(1)
 		guard += 1
+	key(k, false)
+	step(1)
 	return guard
 
 func case_peek():
@@ -325,10 +329,10 @@ func case_peek():
 		step(1)
 		guard += 1
 	key(KEY_D, false)
-	step(60)
+	step(30)
 	await shot("11_peek_digits")
-	step(120)
-	expect_state("peek_对准三秒", "bed")
+	step(60)
+	expect_state("peek_对准一秒", "bed")
 
 func case_voices():
 	enter_mode("chair", ["ji", "school", "evidence"])
