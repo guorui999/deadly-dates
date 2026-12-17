@@ -101,6 +101,33 @@
 
 **带画面验证**：手机密码界面（门缝回看数字格）、工作账号、隐身小号滚动到末页（ Scarlet/清欢/B/【00】全在面板内）均渲染正确，无溢出、无乱码。
 
+### Day 3 深化（第三轮）
+
+对照设计文档 4.3 节，对 Day 3 做深，新增 `tests/day3_suite.gd`（47 项断言，全通过）：
+
+**剧情（core/story.gd）**：
+- 按文档补全工位收稿（进度 2/4）、杂物室连环机关动线（废纸藏彩带利器→扫把远程挑翻货架顺势假摔）、古镜女鬼异变（空白脸长出轮廓）、货车双路线（由杀转囚 vs 眼镜女鬼独立线）、玄关三女对峙、厨房剁肉拷问、医药箱与梳妆镜凝视。
+- rack 节点"公开揭穿"新增 `shenConfronted` 标记（彻底交恶），与"留体面"(`discreet`)、"借机勒索"(`extort`) 形成三分支。
+
+**状态机（core/state.gd）**：
+- 新增 Day3 语义判定：`su_tang_saved()`、`shen_discreet()`、`shen_confronted()`、`extorted()`、`day3_rescue_line()`。
+- Day3 死法 retry 落点显式化：06→draft、07→paper、08→bang、09→kitchen、22→truck、23→door，与文档 7.3「07、08 回各自机关前，22 回货车前」一致。
+
+**表现层（core/game.gd）**：
+- `line_text()` 增加 rack 三分支反馈文本（揭穿/勒索/留体面各异）与 truck 救人文案（后背撞伤、手机摔碎、苏棠由杀转囚）。
+
+| Day3 用例组 | 断言数 | 结果 |
+|---|---|---|
+| 主线（收稿/机关/古镜/救人/玄关/厨房/跨日） | 9 | ✅ |
+| 死法 06/07/08/09/22/23 | 16 | ✅ |
+| rack 三分支语义 | 6 | ✅ |
+| 货车双路线隔离 | 4 | ✅ |
+| Day3 语义判定 | 4 | ✅ |
+| retry 落点 | 7 | ✅ |
+| 执念与腐蚀 | 3 | ✅ |
+
+**带画面验证**：杂物室拍门 QTE（古镜黑影/货架/连续按E 0/6/倒计时5秒/HUD DAY03 机能74）渲染正确；door/truck/rack 条件文本返回值断言正确。
+
 ## 四、未验证项
 
 1. **全 27 死法的带画面 QTE 实操**：状态机级已 100% 覆盖，机制映射与 retry 落点已静态核对，但 02/08/14/15/19/27 等 QTE 的**逐帧画面表现**未逐一截图（headless 无法模拟实时输入时序）。
@@ -117,6 +144,7 @@ F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --path F:/个人资料/恐怖恋
 F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --headless --path . --script tests/suite.gd
 F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --headless --path . --script tests/save_suite.gd
 F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --headless --path . --script tests/day2_suite.gd
+F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --headless --path . --script tests/day3_suite.gd
 
 # 核心自检
 F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --headless --path . -- --check-dd

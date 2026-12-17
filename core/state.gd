@@ -54,6 +54,18 @@ func night_line():
 func zhixia_protected(): return "protect" in f
 # 手机是否已解锁过（用于"已解锁可直接填入"）：由表现层写入 meta。
 func phone_unlocked(): return meta.get("phoneUnlocked",false)
+# —— Day 3 语义判定 ——
+# 货车飞扑救人：truck 的"扑过去"设置 saved，苏棠由杀转囚；袖手旁观/超时走独立眼镜女鬼线。
+func su_tang_saved(): return "saved" in f
+# 杂物室替沈曼留体面：rack 的"拦住苏棠"设置 discreet，大幅缓和沈曼杀机。
+func shen_discreet(): return "discreet" in f
+# 杂物室当众拆穿沈曼：rack 的"公开揭穿"设置 shenConfronted，彻底交恶。
+func shen_confronted(): return "shenConfronted" in f
+# 借机勒索：rack 的"借机勒索"设置 extort，灵魂腐蚀 +20。
+func extorted(): return "extort" in f
+# Day3 货车后走哪条线：救人进玄关/厨房(rescue)，否则进独立眼镜女鬼线(independent)。
+func day3_rescue_line():
+ return "rescue" if "saved" in f else "independent"
 func corruption():
  var c=0
  for k in COST:
@@ -75,8 +87,10 @@ func finish(n):
  if result: return
  result=n
  # retry 落点：Day 2 死法显式化——02/03 回大厅(coffee)，04 回街口/tail 前，05 回清吧(bar)，20 回大厅，21 回包扎前(cook)。
- # 未列出的死法回触发节点本身（默认 id），与设计文档 7.3 一致。
- retry={1:"light",2:"car",3:"coffee",4:"tail",5:"bar",20:"coffee",21:"cook",22:"truck",15:"cloth",27:("chair" if allies().size()<2 else id),28:"chair",29:"chair",30:"chair"}.get(n,id)
+ # Day 3 死法显式化——06 回工位(draft)，07 回废纸堆(paper)，08 回反锁门(bang)，
+ #   09 回厨房(kitchen)，22 回货车前(truck)，23 回玄关(door)。与设计文档 7.3「07、08 回各自机关前，22 回货车前」一致。
+ # 未列出的死法回触发节点本身（默认 id）。
+ retry={1:"light",2:"car",3:"coffee",4:"tail",5:"bar",20:"coffee",21:"cook",22:"truck",6:"draft",7:"paper",8:"bang",9:"kitchen",23:"door",15:"cloth",27:("chair" if allies().size()<2 else id),28:"chair",29:"chair",30:"chair"}.get(n,id)
  if n<=27 and not n in meta.cards: meta.cards.append(n)
  if n in LABELS and not n in meta.ends: meta.ends.append(n)
 func choose(i=0):

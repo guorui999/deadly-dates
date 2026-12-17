@@ -169,6 +169,12 @@ func line_text():
   "whisper":return "林微轻轻躺在地铺另一侧。我替她盖好被角。黑暗里，她低声说：“不是他……”" if "林微" in a else "卧室传来落锁声。23:59，手机黑屏里的纸箱变成一把把空椅。"
   "ward":
    if not "cat" in s.f:return "她看完诊断书，把它塞进枕头下面。“我不会告诉她们。”"
+  "rack":
+   if s.shen_confronted():return "我当众点破货架的机关。沈曼的脸色沉下去——从这一刻起，她再没打算替我留任何余地。"
+   if s.extorted():return "我压低声音开价。她盯着我，像在重新给一个人定价。"
+   if s.shen_discreet():return "我拦住要冲进来的苏棠，替沈曼圆了场。她隔着人群看了我一眼，第一次没有算计。"
+  "truck":
+   if s.su_tang_saved():return "我把她推向路边，后背撞上车门。手机摔在柏油路上，屏幕碎成蛛网——她没有看手机，只盯着我的伤口。"
   "listen":
    var t="苏棠交还了眼镜盒。" if "苏棠" in a else "苏棠关上画册。"
    return t+("沈曼递来垫资合同：“没赚回来，就好好活着慢慢还。”" if "沈曼" in a else "沈曼收起创业旧照，只递来一张纸巾。")+"血从鼻尖落下。"
