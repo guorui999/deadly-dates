@@ -565,6 +565,7 @@ func _process(delta):
   if s.node.mode=="drag" and screen=="action":
    art.npc=int(hero-216)
   if s.node.mode in ["hold","peek"] and screen=="talk":art.mode=s.node.mode
+ art.talkMode=not (screen=="walk" or screen=="action")
  art.queue_redraw()
  hud.queue_redraw()
 func walk(dt):
@@ -695,6 +696,11 @@ func choicebtn(i,label,x,y,w,h,on):
   hud.draw_line(Vector2(x+w-19,y+h*.5+7),Vector2(x+w-12,y+h*.5),GOLD,3)
 func logo():
  rect(0,0,1920,1080,Color("09091447"))
+ # 主角立绘作氛围装饰（右侧，压暗融入背景）
+ hud.draw_set_transform(Vector2(1500,1180),0,Vector2(1.35,1.35))
+ art.bust_raw(hud,"陆沉")
+ hud.draw_set_transform(Vector2.ZERO)
+ rect(0,0,1920,1080,Color("08060a",.62))
  for j in 30:rect(0,0,1070-j*32,1080,Color(INK2,.12))
  # 装饰竖线与角标
  rect(92,150,2,880,Color("d5ae72",.28))
@@ -709,6 +715,7 @@ func logo():
 const INK2=Color("040810")
 func paint():
  hit={}
+ art.talkMode=not (screen=="walk" or screen=="action")
  if screen=="title":
   logo()
   var items=menu()

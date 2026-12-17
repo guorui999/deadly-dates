@@ -43,6 +43,47 @@ var subtitle=""
 var font
 var hue=Color("446377")
 var lens=0.0
+var talkMode=false
+# ---- AI 插画纹理（懒加载 + 缓存），替换原程序化美术 ----
+const PORTRAIT={
+ "林微":"res://art/portraits/linwei.png",
+ "苏棠":"res://art/portraits/sutang.png",
+ "沈曼":"res://art/portraits/shenman.png",
+ "夏小满":"res://art/portraits/xiaoman.png",
+ "知夏":"res://art/portraits/zhixia.png",
+ "安安":"res://art/portraits/anan.png",
+ "许清欢":"res://art/portraits/xuqinghuan.png",
+ "纪绯":"res://art/portraits/jifei.png",
+ "白瑾":"res://art/portraits/baijin.png",
+ "周晚晴":"res://art/portraits/zhouwanqing.png",
+ "裂面怨影":"res://art/portraits/wraith.png",
+ "陆沉":"res://art/portraits/luchen.png",
+}
+const BG={
+ "家":"res://art/bg/rental.png",
+ "旅馆":"res://art/bg/hotel.png",
+ "街":"res://art/bg/school.png",
+ "伊甸":"res://art/bg/eden.png",
+ "录音":"res://art/bg/studio.png",
+ "餐桌":"res://art/bg/banquet.png",
+ "公司":"res://art/bg/office.png",
+ "长廊":"res://art/bg/corridor.png",
+}
+var _tex={}
+func tex(path):
+ if not _tex.has(path):_tex[path]=load(path)
+ return _tex[path]
+func portrait(name_):return tex(PORTRAIT.get(name_,"res://art/portraits/luchen.png"))
+func bg_texture():
+ var key="家"
+ if "旅馆" in room or "旅店" in room:key="旅馆"
+ elif "校园" in room or "街口" in room or "巷" in room or "斑马" in room or "天桥" in room or "雨夜" in room:key="街"
+ elif "伊甸美学" in room or "豪宅" in room or "急诊" in room:key="伊甸"
+ elif "录音" in room or "清吧" in room:key="录音"
+ elif "红玫瑰" in room:key="餐桌"
+ elif "异化" in room or "电梯" in room:key="长廊"
+ elif "星渊" in room or "大堂" in room or "食堂" in room or "杂物" in room:key="公司"
+ return tex(BG[key])
 # ---- 低层绘制（可指定画布，便于在 hud 上画半身立绘） ----
 func rc(cv,x,y,w,h,c): cv.draw_rect(Rect2(x,y,w,h),c)
 func ln(cv,x,y,a,b,c,w=2): cv.draw_line(Vector2(x,y),Vector2(a,b),c,w,true)
@@ -259,225 +300,99 @@ func blinkVal(name_):
  for i in name_.length():seed+=name_.unicode_at(i)*0.7
  var cyc=fmod(clock*0.5+seed,4.2)
  return 1.0 if cyc<0.14 else 0.0
-# 完整人物：供场景调用（保持原签名）
+# 完整人物：用 AI 插画立绘，脚底对齐 y，dir 控制水平翻转。保持原签名。
 func person(x,y,name_,dir,scale_,step=0.,knife=0.):
- body(self,name_,step,knife,Vector2(x,y),Vector2(dir*scale_,scale_))
-# 半身立绘：供对话界面调用，cv 指定画布（hud），scale 放大。
+ var t=portrait(name_)
+ if t==null:return
+ var src=Rect2(0,0,t.get_width(),t.get_height()-70)
+ var h=440.0*scale_
+ var w=h*(src.size.x/src.size.y)
+ draw_set_transform(Vector2(x,y+40),0,Vector2(dir,1))
+ draw_texture_rect_region(t,Rect2(-w/2,-h,w,h),src)
+ draw_set_transform(Vector2.ZERO)
+# 裸立绘：以当前 transform 原点为中心绘制，供标题/结局等自定义布局调用。
+func bust_raw(cv,name_):
+ var t=portrait(name_)
+ if t==null:return
+ var src=Rect2(0,0,t.get_width(),t.get_height()-70)
+ var h=1000.0
+ var w=h*(src.size.x/src.size.y)
+ cv.draw_texture_rect_region(t,Rect2(-w/2,-h/2,w,h),src)
+# 半身立绘：画在 hud（屏幕坐标）左侧固定区域，供对话界面调用。
 func bust(cv,name_,x,y,scale_=1.0):
- var info=CHAR.get(name_,{"c":"354454","hair":"171c26","eye":"4a6472","acc":"suit"})
- var c=Color(info.c)
- var pos=Vector2(x,y)
- var sc=Vector2(scale_,scale_)
- cv.draw_set_transform(pos,0,sc)
- var bob=sin(clock*1.6)*3
- # 肩部与外套
- pg(cv,[-150,224+bob,150,224+bob,120,80+bob,58,40+bob,-58,40+bob,-120,80+bob],c.darkened(.18))
- pg(cv,[-58,40+bob,58,40+bob,44,150+bob,-44,150+bob],c.lightened(.08))
- pg(cv,[-150,224+bob,-58,40+bob,-44,150+bob,-96,224+bob],c.darkened(.3))
- pg(cv,[150,224+bob,58,40+bob,44,150+bob,96,224+bob],c.darkened(.26))
- pg(cv,[-20,44+bob,0,70+bob,20,44+bob,12,20+bob,-12,20+bob],PAPER.darkened(.06))
- pg(cv,[-6,70+bob,8,70+bob,4,164+bob,-4,164+bob],Color("8e2e34"))
- if info.acc=="apron":
-  pg(cv,[-92,120+bob,92,120+bob,104,224+bob,-104,224+bob],Color("d8c8ad"))
- if info.acc=="glass":
-  pg(cv,[-104,60+bob,-46,44+bob,-54,180+bob,-120,200+bob],c.darkened(.24))
- # 颈与头
- rc(cv,-24,-46+bob,48,74,skinShade(name_).darkened(.1))
- cv.draw_set_transform(pos+Vector2(0,-76+bob)*sc,0,sc*1.32)
- head(cv,name_,blinkVal(name_))
- cv.draw_set_transform(Vector2.ZERO)
+ var t=portrait(name_)
+ if t==null:return
+ var src=Rect2(0,0,t.get_width(),t.get_height()-70)
+ var h=930.0
+ var w=h*(src.size.x/src.size.y)
+ cv.draw_texture_rect_region(t,Rect2(370-w/2,150,w,h),src)
 # ---------------------------------------------------------------------------
 # 场景：分层景深 + 房间专属陈设 + 体积光/粒子。
 # ---------------------------------------------------------------------------
+func draw_bg():
+ var t=bg_texture()
+ if t==null:return
+ var src=Rect2(0,0,t.get_width(),t.get_height()-70)
+ draw_texture_rect_region(t,Rect2(-120,-280,3000,1450),src)
+ draw_rect(Rect2(-600,-300,4400,1700),Color("05070c",.36))
 func _draw():
+ draw_bg()
  var outdoors="街" in room or "口" in room or "巷" in room or "斑马" in room or "校园" in room or "网吧" in room or "旅馆" in room or "出租" in room
  var red="异化" in room or "红玫瑰" in room
- var home="云景" in room or "厨房" in room or "出租" in room
- var work="星渊" in room or "录音" in room or "大堂" in room
- var warm=home or "清吧" in room or "急诊" in room
- var cold="清晨" in room or "急诊" in room or "伊甸美学" in room
- var sky_top=Color("0a1018")
- var sky_bot=Color("1a2634")
- if red: sky_top=Color("1c0c12"); sky_bot=Color("3a1620")
- elif outdoors: sky_top=Color("0b1420"); sky_bot=Color("203246")
- elif work: sky_top=Color("0b111a"); sky_bot=Color("1d2c3b")
- elif cold: sky_top=Color("10191c"); sky_bot=Color("2c3b3d")
- hue=Color("79353e") if red else (Color("527991") if outdoors or work else Color("3c5366"))
- # 天空渐变与顶部噪点
- grad(-600,-300,4400,1700,sky_top,sky_bot,18)
- # 月 / 光源
- var moonx=1300+lens*.7
- for i in range(9,0,-1):dot(moonx,230,84+i*30,Color("c5caba",.012))
- dot(moonx,230,80,Color("c9cebe"))
- dot(moonx+18,214,72,sky_top.lerp(sky_bot,.4))
- for j in 5:
-  var r=96+j*26
-  arc(self,moonx,230,r,-.4,3.2,Color(GOLD.r,GOLD.g,GOLD.b,.05),2)
- # 远景楼群（两层视差）
- for layer in 2:
-  var depth=0 if layer==0 else 1
-  var mul=.34 if layer==0 else .6
-  for j in range(-3,26):
-   var x=j*146-lens*mul
-   var y=330+sin(j*8.79+layer*3)*105+layer*36
-   var col=hue.darkened(.62 if layer==0 else .5)
-   box(x,y,140,620,col)
-   box(x+4,y+4,132,8,Color(col.r+.03,col.g+.04,col.b+.05))
-   for k in 5:
-    for m in 8:
-     if sin(k*33+j*67+m*91+layer*11)>.4:
-      var lit=Color("caab78",.30) if sin(j*5+k+m+layer)>.3 else Color("9fc3d6",.16)
-      box(x+k*24+14,y+m*54+26,11,24,lit)
- # 中景：室内墙板 / 街道立面
- if not outdoors:
-  for j in 7:
-   var x=j*500-lens*.2
-   box(x,0,530,142,Color("060a11"))
-   box(x,136,102,730,hue.darkened(.66))
-   box(x,136,515,13,Color("03060a"))
-   box(x+300,146,10,492,Color("03060a"))
-   box(x+100,382,408,12,Color("03060a"))
-   for k in 8:box(x+100,152+k*15,408,5,Color("03060a",.6))
-   box(x,618,514,252,hue.darkened(.72))
-   box(x,618,516,16,Color("03060a"))
-   box(x,808,516,24,Color("03060a"))
-   poly([x+103,151,x+286,151,x+622,845,x+304,845],Color(hue.r,hue.g,hue.b,.08))
- else:
-  # 街面、斑马线、护栏
-  grad(-200,838,3600,420,Color("10151c"),Color("05080d"),6)
-  for j in 9:poly([-160+j*270,842,-40+j*270,842,-200+j*270,1100,-360+j*270,1100],Color("c9c6b7",.035))
-  for j in 20:l(j*121,840,j*148-310,1100,Color(hue.r,hue.g,hue.b,.22))
- # 地面反光
- box(-200,840,3500,400,Color("05080d"))
- for j in 10:box(-150,844+j*j*2,3600,2,Color(hue.r,hue.g,hue.b,.30))
- # 房间专属陈设
- if outdoors:
-  for j in 3:
-   var x=j*980+375
-   l(x,840,x,149,Color("0a0e14"),20)
-   l(x,150,x+126,150,Color("0a0e14"),20)
-   box(x+94,155,94,12,SKIN)
-   glow(self,x+141,187,180,SKIN)
-   poly([x+96,169,x+186,169,x+394,840,x-132,840],Color(SKIN.r,SKIN.g,SKIN.b,.07))
-  if mode in ["truck","dodge"]:
-   var tx=2700-phase*1140
-   box(tx,592,790,193,Color("080b10"))
-   box(tx+130,490,465,109,Color("080b10"))
-   box(tx+143,507,161,79,hue)
-   for k in 4:box(tx+322+k*66,514,54,64,Color("d8c7a0",.5))
-   dot(tx+138,782,67,Color("080b10"))
-   glow(self,tx,680,200,SKIN)
-   poly([tx,666,tx,709,tx-720,862,tx-710,670],Color(SKIN.r,SKIN.g,SKIN.b,.24))
-  if "雨" in room or "暴雨" in room:
-   for j in 260:
-    var rx=fmod(j*137.2+clock*68,2900)
-    var ry=fmod(j*761.1+clock*711,914)
-    l(rx,ry,rx+4,ry+30,Color("badbea",.24))
- elif "电梯" in room:
-  for j in 3:mirror(590+j*424,174,387,643)
-  for j in 4:dot(1740+(j%2)*30,470+(j/2)*40,8,Color("d5ae72",.7))
- elif "杂物" in room or "档案" in room:
-  for j in 4:
-   var sx=400+j*210
-   box(sx,289,18,553,Color("070a0f"))
-   for k in 4:
-    box(sx+4,320+k*127,188,93,Color("594534"))
-    box(sx,414+k*127,214,17,Color("070a0f"))
-    box(sx+8,324+k*127,176,6,Color("806449",.5))
-  mirror(1730,263,310,568)
-  for j in 10:box(1090+j*32,821+sin(j)*18,53,16,Color("aa9989"))
- elif red:
-  for j in 10:
-   var cx=227+j*227
-   l(cx,0,cx+45,641,Color("0a0608"),7)
-   for k in 19:arc(self,cx+3*k,k*31,13,0,TAU,Color("92736a"),3)
-   box(cx,504,150,335,Color("0b0709"))
-   box(cx+10,521,128,140,Color("421622"))
-   box(cx+56,477,33,80,SKIN)
-   dot(cx+72,468,8,Color.ORANGE)
-   glow(self,cx+72,467,90,Color.ORANGE)
-  box(195,627,2260,117,Color("761321"))
-  box(195,627,2260,10,Color("a8363a"))
-  for j in 10:
-   var ch=230+j*225
-   box(ch,520,150,110,Color("3a1420"))
-   l(ch+75,520,ch+75,470,Color("9a7f6a"),3)
-  mirror(2240,197,291,485)
- elif "主卧" in room:
-  box(416,499,223,343,Color("0a0d12"))
-  box(532,656,862,178,Color("51403d"))
-  box(532,624,862,99,Color("8c99a1"))
-  box(560,597,206,61,Color("ccc3b2"))
-  mirror(1650,264,244,545)
- elif work:
-  for j in 4:
-   var dx=258+j*626
-   box(dx,596,495,31,Color("070a0f"))
-   box(dx,620,49,217,Color("070a0f"))
-   box(dx+362,620,96,217,Color("070a0f"))
-   box(dx+135,405,242,165,Color("070a0f"))
-   box(dx+145,415,222,146,hue)
-   for k in 8:box(dx+163,440+12*k,110+sin(k)*48,3,Color("ffffff",.85))
-   box(dx+234,568,28,32,Color("070a0f"))
-   box(dx+168,636,118,8,Color("9aa4a8",.6))
- elif "旅馆" in room:
-  box(500,470,520,34,Color("2a211c"))
-  box(540,504,440,200,Color("3a2f28"))
-  box(560,520,400,60,Color("4c3e33"))
-  box(700,540,180,120,Color("d8cbb0"))
-  l(720,570,860,570,Color("6a5b4a"),2); l(720,600,820,600,Color("6a5b4a"),2)
-  mirror(1780,250,260,540)
- elif "清吧" in room:
-  box(300,560,1320,60,Color("2a1c18"))
-  for j in 6:
-   var gx=360+j*210
-   box(gx,436,44,124,Color("141a1c"))
-   box(gx+6,420,32,18,Color("7a5a3a"))
-   glow(self,gx+22,438,58,Color("d59a55"))
-  mirror(1720,250,280,520)
- else:
-  mirror(331,243,218,565,0 in covers)
-  mirror(1151,361,302,198,2 in covers)
-  mirror(1660,287,197,483,3 in covers)
-  mirror(2104,298,247,468,4 in covers)
-  box(632,589,466,181,Color("413039"))
-  box(611,681,512,128,Color("614451"))
-  box(704,757,346,19,Color("7e9693") if not 1 in covers else Color("080e17"))
-  box(723,775,27,67,Color("080e17"))
-  box(992,775,27,67,Color("080e17"))
-  box(680,600,120,8,Color("ffffff",.07))
- # 吊灯与体积光
- if not outdoors:
-  for j in 3:
-   var lx=710+j*892
-   var light=Color("ffc177") if warm or red else Color("a4dbef")
-   l(lx,0,lx,191,Color("070a0f"),5)
-   poly([lx-28,182,lx+28,182,lx+80,234,lx-80,234],Color("070a0f"))
-   box(lx-58,234,116,6,light)
-   glow(self,lx,249,210,light)
-   poly([lx-57,241,lx+57,241,lx+321,840,lx-331,840],Color(light.r,light.g,light.b,.062))
- # 浮尘
- for j in 70:
-  var dx=fmod(179.1*j+clock*11,2800)
-  var dy=410+sin(j*519+clock*.34)*365
-  dot(dx,dy,1+j%3,Color(1,.9,.7,.16))
- # 前景暗角柱
+ # 货车 QTE（机制保留）
+ if mode in ["truck","dodge"]:
+  var tx=2700-phase*1140
+  box(tx,592,790,193,Color("080b10"))
+  box(tx+130,490,465,109,Color("080b10"))
+  box(tx+143,507,161,79,hue)
+  for k in 4:box(tx+322+k*66,514,54,64,Color("d8c7a0",.5))
+  dot(tx+138,782,67,Color("080b10"))
+  glow(self,tx,680,200,SKIN)
+ # 雨（氛围保留）
+ if "雨" in room or "暴雨" in room:
+  for j in 180:
+   var rx=fmod(j*137.2+clock*68,2900)
+   var ry=fmod(j*761.1+clock*711,914)
+   l(rx,ry,rx+4,ry+30,Color("badbea",.20))
+ # 镜面封印机制（仅非对话页显示；对话页用纯净插画背景）
+ if not talkMode:
+  if "电梯" in room:
+   for j in 3:mirror(590+j*424,174,387,643)
+  elif "杂物" in room or "档案" in room:
+   mirror(1730,263,310,568)
+  elif red and "红玫瑰" in room:
+   mirror(2240,197,291,485)
+  elif "主卧" in room:
+   mirror(1650,264,244,545)
+  elif "旅馆" in room:
+   mirror(1780,250,260,540)
+  elif "清吧" in room:
+   mirror(1720,250,280,520)
+  elif not outdoors:
+   mirror(331,243,218,565,0 in covers)
+   mirror(1151,361,302,198,2 in covers)
+   mirror(1660,287,197,483,3 in covers)
+   mirror(2104,298,247,468,4 in covers)
+   box(632,589,466,181,Color("413039"))
+   box(611,681,512,128,Color("614451"))
+   box(704,757,346,19,Color("7e9693") if not 1 in covers else Color("080e17"))
+ # 前景暗角
  for j in 4:
   var fx=j*983-170-lens*.18
-  box(fx,0,59,1100,Color(INK.r,INK.g,INK.b,.80))
-  for k in 5:l(fx+30,920,fx+sin(k+1)*142,734+sin(k)*110,Color("05070b"),17)
- # 人物
- if who in CHAR and who!="陆沉":
-  person(npc+148,838,who,-1,.66 if who=="安安" else 1.,0.,.51+.49*sin(clock*3.14) if mode=="hold" else 0.)
- if mode in ["drag","hold","peek","thank"]:
-  draw_set_transform(Vector2(hero-131,647),PI/2,Vector2(1,1))
-  box(-51,-404,96,412,Color("293444"))
-  box(-47,-404,20,412,Color("35465a"))
-  dot(0,-417,46,SKIN)
-  box(-47,-467,60,81,Color("111722"))
-  draw_set_transform(Vector2.ZERO)
- else:
-  person(hero,844,"陆沉",face,1.,motion if walking else 0.)
+  box(fx,0,59,1100,Color(INK.r,INK.g,INK.b,.72))
+ # 人物（对话页立绘已占据画面，跳过场景小人避免透出剪影）
+ if not talkMode:
+  if who in CHAR and who!="陆沉":
+   person(npc+148,838,who,-1,.66 if who=="安安" else 1.,0.,.51+.49*sin(clock*3.14) if mode=="hold" else 0.)
+  if mode in ["drag","hold","peek","thank"]:
+   draw_set_transform(Vector2(hero-131,647),PI/2,Vector2(1,1))
+   box(-51,-404,96,412,Color("293444"))
+   box(-47,-404,20,412,Color("35465a"))
+   dot(0,-417,46,SKIN)
+   box(-47,-467,60,81,Color("111722"))
+   draw_set_transform(Vector2.ZERO)
+  else:
+   person(hero,844,"陆沉",face,1.,motion if walking else 0.)
  # 画面边缘晕影
  for j in 6:
   var a=Color(0,0,0,.05)

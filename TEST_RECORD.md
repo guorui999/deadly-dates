@@ -273,6 +273,18 @@
 
 **带画面验证**：8 张升级截图（标题/对话周晚晴/对话白瑾/画册/结局/设置/镇定条 QTE/波形对齐 QTE）确认立绘头颈衔接自然、五官清晰，面板与选项卡片无溢出或截断，文字量显著下降，背景分层细腻，无乱码或几何错位。
 
+### AI 插画版（第九轮，替换程序化美术）
+
+按用户"再出一版 AI 插画风格的人物和背景、直接替换"要求，用 ImageGen 统一暗黑哥特视觉小说厚涂风格生成 20 张素材并接入，**状态机逻辑、节点 ID、room、mode、flag、边标签、结局公式零改动**：
+
+- **12 张角色立绘**（`art/portraits/`，1024×1536）：林微、苏棠、沈曼、夏小满、知夏、安安、许清欢、纪绯、白瑾、周晚晴、裂面怨影、陆沉。五官/发丝/服饰细腻，各有独立配色与气质。
+- **8 张场景背景**（`art/bg/`，1536×1024）：破旧旅馆、老旧出租屋、伊甸美学公馆、录音棚、红玫瑰公馆餐桌、星渊互动办公室、黄昏校园街口、异化伊甸长廊；按 room 关键字映射（`bg_texture()`）。
+- **后处理**：用边缘 flood-fill 把生成时的白底/棋盘格抠为真实 alpha（`_cutout` 逻辑，一次性脚本已清理）；裁掉底部生成水印（`Rect2(...,height-70)`）。
+- **接入**（`art/stage.gd`）：`portrait()/bg_texture/tex()` 懒加载缓存；`bust()` 对话立绘、`bust_raw()` 自定义布局立绘、`person()` 场景人物均改用插画纹理；`_draw()` 用插画铺底。**机制叠加完整保留**：封镜镜面（covers 状态）、货车 QTE、雨幕；新增 `talkMode`——仅 walk/action 页显示场景人物与镜面，对话/标题/结局/手机页用纯净插画背景，避免镜中黑影剪影透出。
+- **标题页**：右下角加主角立绘压暗装饰（`logo()` 调 `bust_raw`）。
+
+**带画面验证**：对话页（周晚晴/白瑾/纪绯/裂面怨影）、walk 探索页、封镜 QTE、货车 QTE、标题页逐张审查——立绘精美完整、边缘干净（重生成了 6 张棋盘底角色并重新抠图），背景通透，面板无白块/剪影溢出，UI 文字清晰。八套测试 0 失败，`--check-dd` PASS，Windows 版重导出（133MB，含内嵌插画）启动自检正常。
+
 ## 四、未验证项
 
 1. **全 27 死法的带画面 QTE 实操**：状态机级已 100% 覆盖，机制映射与 retry 落点已静态核对；14（餐桌镇定条）、15（封镜计数）、Day6 四段波形对齐已截图确认静态画面，但 02/08/14/15/19/27 等 QTE 的**逐帧手感与真人时序**未验证（headless 无法模拟实时输入）。
@@ -295,7 +307,9 @@ F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --headless --path . --script tes
 F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --headless --path . --script tests/day6_suite.gd
 F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --headless --path . --script tests/day7_suite.gd
 
-# 美术升级后无需新增测试脚本，仍运行上述八套即可（表现层不参与状态机断言）
+# 美术升级 / AI 插画版均无需新增测试脚本，仍运行上述八套即可（表现层不参与状态机断言）
+# 若替换了 art/portraits 或 art/bg 下的 PNG，需先让 Godot 重新导入资源：
+F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --headless --path . --editor --quit
 
 # 核心自检
 F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --headless --path . -- --check-dd
