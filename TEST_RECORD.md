@@ -366,6 +366,21 @@
 - **带画面复核修掉的 6 个视觉缺陷**：行走时腿部撕裂成黑缝、夸张姿态手臂撕成黑色横条、脚下白色投影亮斑、无名 NPC 回退成主角贴图导致「两个陆沉」、背景插画横向拉伸、普通房间误画封镜矩形。
 - **回归**：八套状态机/存档 + `SELF-CHECK` 0 失败；motion 25/25、play 5/5、qte 44/44、week 46/46、audio 78/78；Windows 版重导出 157MB，`-- --check-dd` 返回 `testkit missing`（导出排除 tests/，属预期），启动无崩溃。
 
+### 抠图毛边修复（第十六轮，用户反馈“全是毛边”）
+
+问题定位：第十五轮的 `tools/cutout.gd` 只把「与边缘连通的近白像素」置透明，AI 白底的抗锯齿与柔光过渡带（白底与人物色的插值）仍是接近白色的**不透明**像素，叠到暗场景上就是一圈锯齿状白毛刺；底部亮影按亮度逐像素硬清、右下角矩形硬切又留下碎屑与方块缺口。量化诊断（`tools/inspect_cutout.gd`）：轮廓亮边占比 35.2% / 35.5% / 45.5%（陆沉/林微/纪绯），边缘平均亮度 0.47–0.54。
+
+- **`tools/cutout.gd` 重写为 v2 抠图流水线**（12 张源图全部重生成）：
+  1. 严格近白 + 近中性 + 边缘连通 flood-fill 得真背景；
+  2. **连续色调扩散**：沿「色差 ≤84 且浅色中性」向内吃 12 层，把白底柔光渐变、地面亮影、腋下/腿间空隙一并吃掉；色差约束使扩散在人物实体的硬跳变边缘自动停住，不啃白衬衫/银发；
+  3. 背景四层 BFS 距离场，只在轮廓 3px 内做**去白光晕**：按 `(255−当前亮度)/(255−内部实色)` 反解真实覆盖度，并把边缘 RGB 外推替换为邻近内部实色（defringe），白边从颜色层面消失；
+  4. 连通域清理孤立碎片（水印点、发丝白屑、脚下白斑），封闭纸白块按连通块整块清除，不再逐像素按亮度扫；
+  5. 底部地面亮影从「贴着透明区的浅灰像素」起播 flood-fill，不吃进鞋内高光；
+  6. 1px 边界羽化抗锯齿，最后裁到人物边界。
+- **新增 `tools/inspect_cutout.gd`**：逐角色统计 alpha 分布、轮廓亮边比例与平均亮度，输出 `dist/inspect/全体角色_边缘检查.png`（12 角色深色底拼图）与前三名角色 3× 放大图，作为抠图验收工具。
+- **结果**：轮廓亮边占比 35–45% → **4.4%–11.5%**（纪绯/裂面怨影因角色本身带高亮描边偏高），边缘平均亮度 0.47–0.54 → **0.18–0.32**；12 角色拼图复核无白毛边、无块状白残影、无身体被误抠出洞，浅色围裙/灰风衣/白衬衫/银发完整保留。
+- **回归**：八套状态机/存档 + `SELF-CHECK: PASS`；motion 25/25、play 5/5、qte 44/44、week 46/46、audio 78/78；`--headless --editor --quit` 重新导入 12 张图后重导出 Windows 版 163.7MB，导出版 `-- --check-dd` 返回 `testkit missing`（预期），启动无崩溃。
+
 ## 四、未验证项
 
 1. **人耳主观听感**：波形已做客观测量（无削波、无直流、无首尾爆音、循环接缝、响度平衡、五材质可区分），并导出可播放 WAV；但“恐怖氛围是否到位、音色是否好听”需真人佩戴耳机试听 `dist/audio/试听合集.wav`。
@@ -412,6 +427,9 @@ F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --path . --script tests/audio_re
 # 状态机八套不校验表现层；节点架构、动画、QTE 手感与七天节奏由上面五套回放覆盖
 # 重新生成角色透明底插画（需先备好 art/fullbody_raw/<name>.png 白底源图）：
 F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --headless --path . --script tools/cutout.gd
+# 抠图毛边验收（alpha 分布、轮廓亮边比例、12 角色拼图与 3x 放大图）：
+F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --headless --path . --script tools/inspect_cutout.gd
+# 产物：dist/inspect/全体角色_边缘检查.png、dist/inspect/<name>_zoom.png
 
 # 若替换了 art/portraits、art/bg 或 art/fullbody 下的 PNG，需先让 Godot 重新导入资源：
 F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --headless --path . --editor --quit
