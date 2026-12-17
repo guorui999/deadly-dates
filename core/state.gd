@@ -39,6 +39,21 @@ func restore(snap):
  for k in marks.keys():
   if marks[k][2]>day: marks.erase(k)
  go(id)
+# —— Day 2 语义判定 ——
+# 集中定义在 state 层，供剧情文本、表现层与测试共用，避免各场景自行判读 flag。
+# 救猫：必须亲自抱开猫(mop 的 cat 边)才算 catHelped；仅转账安顿(coffee)不算。
+func cat_helped(): return "cat" in f
+# 是否激怒夏小满：coffee 的"怒斥她离开"设置 hostile，夜里在路口结算死法 20。
+func xiaoman_hostile(): return "hostile" in f
+# 夜间分岔走的是哪条线：A=准时回家(cook/home)，B=清吧赴约(bar)，空=尚未分岔。
+func night_line():
+ if "home" in f: return "A"
+ if "bar" in f: return "B"
+ return ""
+# 是否亲自护住陆知夏：guard 的"护住她"设置 protect；叫店员则不设。
+func zhixia_protected(): return "protect" in f
+# 手机是否已解锁过（用于"已解锁可直接填入"）：由表现层写入 meta。
+func phone_unlocked(): return meta.get("phoneUnlocked",false)
 func corruption():
  var c=0
  for k in COST:
@@ -59,7 +74,9 @@ func allies():
 func finish(n):
  if result: return
  result=n
- retry={1:"light",20:"coffee",22:"truck",15:"cloth",27:("chair" if allies().size()<2 else id),28:"chair",29:"chair",30:"chair"}.get(n,id)
+ # retry 落点：Day 2 死法显式化——02/03 回大厅(coffee)，04 回街口/tail 前，05 回清吧(bar)，20 回大厅，21 回包扎前(cook)。
+ # 未列出的死法回触发节点本身（默认 id），与设计文档 7.3 一致。
+ retry={1:"light",2:"car",3:"coffee",4:"tail",5:"bar",20:"coffee",21:"cook",22:"truck",15:"cloth",27:("chair" if allies().size()<2 else id),28:"chair",29:"chair",30:"chair"}.get(n,id)
  if n<=27 and not n in meta.cards: meta.cards.append(n)
  if n in LABELS and not n in meta.ends: meta.ends.append(n)
 func choose(i=0):

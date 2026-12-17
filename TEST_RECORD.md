@@ -72,6 +72,35 @@
 - 导出版本启动 8 秒无崩溃、无资源加载错误
 - 导出版本 `--check-dd` 显示 "testkit missing"（预期：测试代码不在发行版内）
 
+### Day 2 深化（第二轮）
+
+对照设计文档 4.2 / 5.1 / 6.2 节，对 Day 2 做深，新增 `tests/day2_suite.gd`（42 项断言，全通过）：
+
+**剧情（core/story.gd）**：
+- 清晨家中观察、电梯手机解密、街头撞杀、碎镜女鬼、公司立项等节点文本按文档补全细节。
+- 尾随节点新增文档要求的第三解法"停在亮处等她先开口"（`tailSafe` 标记），与"承认过错"并列为安全解；"挑衅她"仍触发死法04。
+
+**状态机（core/state.gd）**：
+- 新增 Day2 语义判定函数：`cat_helped()`、`xiaoman_hostile()`、`night_line()`、`zhixia_protected()`、`phone_unlocked()`，供表现层与测试共用，避免各场景自行判读 flag。
+- Day2 死法 retry 落点显式化：02→car、03→coffee、04→tail、05→bar、20→coffee、21→cook（与原默认行为一致）。
+
+**表现层（core/game.gd）**：
+- 手机三账号聊天记录对齐设计文档 6.2 全文（工作号沈曼、家人号林微/糖霜、隐身小号小满/Scarlet/清欢/B/【00】），临港新闻对齐 6.1。
+- 实现"输错两次回看门缝片段"（01:00 门缝 0414 数字格）与"已解锁直接填入"（`meta.phoneUnlocked` 跨周目保留）。
+- 修复手机长文本溢出面板缺陷：`layout_lines()` 精确排版 + 滚动裁剪，W/S 或鼠标滚轮翻阅（隐身小号需 9 页）。
+
+| Day2 用例组 | 断言数 | 结果 |
+|---|---|---|
+| 主线（立项/救猫/线A/护女/跨日） | 9 | ✅ |
+| 死法 03/04/05/20/21 | 11 | ✅ |
+| 尾随三解法 | 5 | ✅ |
+| 夜间双线状态隔离 | 7 | ✅ |
+| 救猫两步语义 | 2 | ✅ |
+| retry 落点 | 6 | ✅ |
+| 手机解锁跨周目 | 3 | ✅ |
+
+**带画面验证**：手机密码界面（门缝回看数字格）、工作账号、隐身小号滚动到末页（ Scarlet/清欢/B/【00】全在面板内）均渲染正确，无溢出、无乱码。
+
 ## 四、未验证项
 
 1. **全 27 死法的带画面 QTE 实操**：状态机级已 100% 覆盖，机制映射与 retry 落点已静态核对，但 02/08/14/15/19/27 等 QTE 的**逐帧画面表现**未逐一截图（headless 无法模拟实时输入时序）。
@@ -87,6 +116,7 @@ F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --path F:/个人资料/恐怖恋
 # 完整回归测试
 F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --headless --path . --script tests/suite.gd
 F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --headless --path . --script tests/save_suite.gd
+F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --headless --path . --script tests/day2_suite.gd
 
 # 核心自检
 F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --headless --path . -- --check-dd
@@ -99,4 +129,5 @@ dist/DeadlyDates.exe
 
 - A/D 或方向键：左右移动；Shift：快走；长按 E：调查/确认；W/回车：进入互动；P：手机；Esc：暂停/返回
 - 屏息：按住空格或鼠标左键；躲车：←/A；拍门：连按 E；蒙眼：按住空格下降、松开上升；封镜：走到反光面长按 E；录音：A/D 对齐波形 + E 锁定
-- 手机密码：0414
+- 手机密码：0414（输错两次可回看门缝；解锁后按 E/回车可直接填入）
+- 手机界面：↑↓/←→ 切换账号，W/S 或鼠标滚轮翻阅长聊天记录，E 返回

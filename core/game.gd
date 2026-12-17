@@ -27,11 +27,13 @@ var count=0
 var pick=0
 var pin=""
 var tries=0
+var peek_replay=false  # 手机输错两次后，回看 Day1 门缝里的 0414 片段
 var meter=50.
 var held=false
 var press=0.
 var seen=[]
 var tab=0
+var phone_scroll=0  # 手机聊天记录滚动行数（长文本如隐身小号需翻页）
 var moving=0.
 var hero=520.
 var cam=0.
@@ -93,6 +95,7 @@ func enter():
  notice=0
  meter=50
  pin=""
+ peek_replay=false
  tab=0
  seen=[]
  if s.result:
@@ -236,6 +239,10 @@ func handle_menu(i):
     pick=i
     if saved:s.save()
 func _input(e):
+ if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_WHEEL_DOWN and screen=="phone":
+  phone_scroll+=1; return
+ if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_WHEEL_UP and screen=="phone":
+  phone_scroll=maxi(0,phone_scroll-1); return
  if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT:
   held=e.pressed
   if e.pressed:
@@ -256,7 +263,11 @@ func _input(e):
  var ok=k in [KEY_E,KEY_ENTER,KEY_SPACE,KEY_KP_ENTER]
  var d=int(k in [KEY_DOWN,KEY_S,KEY_RIGHT,KEY_D])-int(k in [KEY_UP,KEY_W,KEY_LEFT,KEY_A])
  if screen=="phone":
-  if d:phone_tab(posmod(tab+d,5))
+  # ↑↓/←→ 切换账号，W/S 滚动长文本，Home 回到顶部
+  if k in [KEY_W]:phone_scroll=maxi(0,phone_scroll-1)
+  elif k in [KEY_S]:phone_scroll+=1
+  elif k==KEY_HOME:phone_scroll=0
+  elif d:phone_tab(posmod(tab+d,5))
   if k in [KEY_ESCAPE,KEY_P] or ok:
    if previous=="action":
     if seen.has(0) and seen.has(1) and seen.has(2):advance()
@@ -294,6 +305,7 @@ func _input(e):
   if ok:choose(pick)
  elif screen=="action":action_key(k,ok)
 func phone_tab(i):
+ if i!=tab:phone_scroll=0
  tab=i
  if not i in seen:seen.append(i)
  sound.play()
@@ -305,10 +317,17 @@ func digit(t):
  if pin.length()>=4:pin=""
  pin+=t
  sound.play()
- if pin=="0414":advance()
+ if pin=="0414":
+  s.meta["phoneUnlocked"]=true
+  if saved:s.save()
+  peek_replay=false
+  advance()
  elif pin.length()==4:
   tries+=1
-  flash("密码错误" if tries<2 else "门缝里的光   0  4  1  4")
+  if tries>=2:
+   peek_replay=true  # 回看门缝片段：04:00 她按下的四个数字
+   flash("门缝里的光   0  4  1  4")
+  else:flash("密码错误")
 func action_key(k,ok):
  match s.node.mode:
   "drag":
@@ -319,6 +338,10 @@ func action_key(k,ok):
    if k>=KEY_0 and k<=KEY_9:digit(str(k-KEY_0))
    if k>=KEY_KP_0 and k<=KEY_KP_9:digit(str(k-KEY_KP_0))
    if k==KEY_BACKSPACE:pin=pin.left(-1)
+   # 已解锁过的玩家可直接填入门缝里记住的密码
+   if ok and s.phone_unlocked() and pin=="":
+    flash("已记住门缝里的密码")
+    for ch in "0414":digit(ch)
   "dodge":
    if k in [KEY_A,KEY_LEFT]:advance()
   "truck":
@@ -463,6 +486,17 @@ func para(t,x,y,width,size=32,c=PAPER):
    py+=size+15
   if letter!="\n":line+=letter
  text_at(line,x,py,size,c,width+6)
+# 把文本按 \n 与宽度排版为显示行数组（与 para 的换行规则一致），供手机滚动裁剪用。
+func layout_lines(t,width,size=32):
+ var out=[]
+ var line=""
+ for letter in t:
+  if letter=="\n" or font.get_string_size(line+letter,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x>width:
+   out.append(line)
+   line="" if letter=="\n" else str(letter)
+  else:line+=letter
+ out.append(line)
+ return out
 func btn(i,label,x,y,w,h,on):
  var area=Rect2(x,y,w,h)
  hit[area]=i
@@ -539,7 +573,18 @@ func paint_action():
   text_at("输入四位密码",660,276,42,PAPER,600,true)
   text_at(pin+"·".repeat(4-pin.length()),665,400,57,GOLD,590,true)
   for j in 10:btn(j,str(j),713+((j-1)%3 if j else 1)*178,464+(int((j-1)/3.) if j else 3)*98,144,78,false)
-  text_at("键盘或点击输入   /   退格删除",680,966,25,GREY,560,true)
+  if peek_replay:
+   # 回看 Day1 门缝片段：蓝光下四个数字格依次亮起
+   rect(1080,268,700,300,Color("050910f2"))
+   text_at("回看  ·  01:00 门缝",1104,292,24,GOLD,650)
+   for j in 4:
+    rect(1120+j*158,344,132,150,Color("263948"))
+    if tries>=1:text_at("0414"[j],1124+j*158,372,86,GOLD,124,true)
+   text_at("0  4  1  4",1104,526,30,PAPER,650)
+  if s.phone_unlocked():
+   text_at("已记住门缝密码   /   E 或回车 直接填入",640,912,25,GOLD,780,true)
+  else:
+   text_at("键盘或点击输入   /   退格删除",680,966,25,GREY,560,true)
   return
  if m=="seal":
   objective(SPOTS[near_idx],GOALS[near_idx]+("  ✓" if near_idx in art.covers else ""))
@@ -605,16 +650,32 @@ func paint_phone():
  text_at("陆沉    /    星渊互动   ·   设计组组长",456,177,36)
  var names=["工作账号","家人与同事","隐身小号","临港新闻","相册"]
  for j in 5:btn(j,names[j],461,240+j*100,266,77,j==tab)
- var news="伊甸美学公馆再推抗衰疗程。"
- if s.day>=3:news+="\n"+("天桥口飞扑救人，监控热传。" if "saved" in s.f else ("天桥口事故，女子身亡。" if s.id in ["news","lift"] else "今日路况拥堵。"))
- if s.day>=5:news+="\n红玫瑰公馆五年前悬案再引热议。"
- if s.day>=6 and "evidence" in s.f:news+="\n校园冤案平反，旧校长被带走调查。"
- if s.day>=7:news+="\n气象预警：今夜强雷暴。"
+ var news="临港早报：伊甸美学公馆再推高端抗衰疗程，引发名流圈追捧。"
+ if s.day>=3:news+="\n"+("临港晚报：无名英雄天桥口飞扑救下女子，监控视频全城热传！" if "saved" in s.f else "临港晚报：天桥口货车事故致一名女子身亡，警方寻找目击者。")
+ if s.day>=5:news+="\n热点追踪：红玫瑰废弃艺术公馆五年前悬案再度引发网友热议。"
+ if s.day>=6 and "evidence" in s.f:news+="\n教育速报：多年前校园冤案迎来铁证平反，涉事旧校长已被带走调查。"
+ if s.day>=7:news+="\n突发简讯：气象预警今夜将迎强雷暴天气。"
  var zero="对方正在输入中……"
  if s.meta.day>=5 or s.meta.cards.size()>=3:zero="你为什么在这具躯壳里醒来？"
  if s.meta.day>=7 or s.meta.cards.size()>=8:zero="第十把椅子是留给陆沉自己的。"
- var chats=["沈曼   昨天 18:40\n明早九点必须看到进度。\n\n陆沉   18:42\n明白，曼姐。\n\n其余记录已被手动清空。","林微   昨天 21:00\n饭还热着，少喝点酒。\n陆沉：加班。\n\n糖霜   22:10\n学长，别太难过，你永远是最有才华的设计师。\n陆沉：也就只有你懂我。","小满   我在星渊等你，带了咖啡。\n\nScarlet   "+("你不来，我就去找你。" if s.day>=5 else "历史记录已删除")+"\n\n许老师   你哪句话是真的？\n\nB   不听话的玩具，下场可不好看。\n\n【00】   "+zero,news,"04 / 14    伊甸美学公馆\n\n照片里只有一把空椅子。玻璃上看得见拍照人的袖口，却没有脸。"]
- para(chats[tab],801,294,655,30)
+ # 三大账号对齐设计文档 6.2：工作号(沈曼)、家人同事号(林微/糖霜)、隐身小号(小满/Scarlet/清欢/B/【00】)
+ var chats=[
+  "【工作账号】  陆沉  ·  星渊互动  ·  设计组组长\n\n沈曼（曼姐）  昨天 18:40\n“一套动作方案拖这么久，明早九点必须给我看到进度。”\n陆沉  18:42\n“明白，曼姐。”\n\n线索：所有非公事的敏感聊天记录均已被手动清空。",
+  "【家人与同事号】\n\n林微（妻子）  前天 17:30\n“今晚回来吃饭吗？我炖了汤，安安一直问你。”\n陆沉  19:15\n“临时有个会，不回了。”\n林微  昨天 21:00\n“饭菜还热着，你少喝点酒，早点回来。”\n陆沉  21:03\n“加班。”\n\n糖霜（苏棠）  三天前 22:10\n“学长，被调离《新纪元》别太难过，你永远是最有才华的设计师。”\n陆沉  22:18\n“谢谢糖霜，公司里也就只有你懂我。”",
+  "【隐身小号】\n\n小满（夏小满）  昨天 14:20\n“继父把我赶出家门了，你为什么不回我消息？你一直在骗我吗？”\n今早 07:10\n“我打听到你在星渊互动上班了，今天给你带咖啡。”\n\nScarlet（纪绯）  两周前的记录已被删光\n"+("“你不来找我，那我可就去找你了。”" if s.day>=5 else "（两周前的记录已被手动删除）")+"\n\n清欢（许老师）  三天前\n“陆沉，你连自己孩子都不管，你嘴里到底有哪一句是真的？”\n\nB（白瑾）  四天前\n“别忘了是谁把你捧上来的。不听话的玩具，下场通常不太好看。”\n\n【00】   "+zero,
+  news,
+  "04 / 14    伊甸美学公馆\n\n照片里只有一把空椅子。玻璃上看得见拍照人的袖口，却没有脸。"
+ ]
+ # 长文本滚动：先精确排版成显示行(含自动换行)，再裁剪到面板可视区，避免溢出边界
+ var lines=layout_lines(chats[tab],655,30)
+ var line_h=45
+ var visible=13
+ var max_scroll=maxi(0,lines.size()-visible)
+ phone_scroll=clampi(phone_scroll,0,max_scroll)
+ for i in range(phone_scroll,mini(phone_scroll+visible,lines.size())):
+  text_at(lines[i],801,294+(i-phone_scroll)*line_h,30,PAPER,661)
+ if max_scroll>0:
+  text_at("W / S 或滚轮翻阅  %d/%d" % [mini(phone_scroll+1,max_scroll+1),max_scroll+1],801,884,20,GREY,655)
  text_at("↑ ↓ 切换    /    E 返回    ·    "+("请查看前三个账号" if previous=="action" else "已解锁"),462,911,27,GOLD)
 func sketch(idx):
  rect(165,156,612,745,Color("ceb896"))
