@@ -125,6 +125,7 @@ func enter():
  if s.id=="light":hero=820
  if s.id=="news":flash("新闻已更新  ·  天桥口事故")
  if s.id=="listen":flash("耳鸣  ·  身体机能 30")
+ if s.id=="debt":flash("耳鸣与暗角  ·  身体机能 15")
  # 灵魂腐蚀每跨过一个 25 的倍数，在下一安全区闪现一次【00】光标（设计文档 5.1）
  if s.id in ["listen","flyer","move","whisper"] and s.corruption_tier()>s.meta.get("zeroTier",0):
   s.meta["zeroTier"]=s.corruption_tier()
@@ -173,7 +174,18 @@ func help_text():
 func line_text():
  var a=s.allies()
  match s.id:
-  "whisper":return "林微轻轻躺在地铺另一侧。我替她盖好被角。黑暗里，她低声说：“不是他……”" if "林微" in a else "卧室传来落锁声。23:59，手机黑屏里的纸箱变成一把把空椅。"
+  "debt":
+   if s.bai_exposed():return "我当着周晚晴的面撕下“白医生”的面具，病历上的签名白瑾再也抵赖不掉。随后签下卖房协议，七十二万一次性还清。"
+   if s.debt_paid():return "笔尖落在卖房协议上，云景公馆 1402 易主。七十二万还清，周晚晴把欠条推到我面前，撕成两半。"
+  "move":
+   if s.debt_paid():return "纸箱里是全家仅剩的东西。旧房那边陈凯的庆功宴闹到深夜——照片里，一身红衣的顾青岚坐在他肩上，替我挡下了白瑾的第一波反噬。"
+  "gu":
+   if s.gu_told():return "我握着电话告诉知夏：那天是我不在病房，她去上学没有错。听筒那头，哭笑声慢慢平了下来。"
+   if s.call_avoided():return "我挂断了电话，把那句质问留在黑屏里。耳膜一阵嗡鸣——有些话躲过去，也会在终局被讨回来。"
+  "whisper":
+   if s.call_avoided():return "卧室传来落锁声。23:59，手机黑屏里的纸箱变成一把把空椅，第十席在玻璃深处亮起。"
+   if "林微" in a:return "林微轻轻躺在地铺另一侧。我替她盖好被角。黑暗里，她低声说：“不是他……”"
+   return "卧室传来落锁声。23:59，手机黑屏里的纸箱变成一把把空椅。"
   "ward":
    if not "cat" in s.f:return "她看完诊断书，把它塞进枕头下面。“我不会告诉她们。”"
   "rack":
@@ -228,10 +240,15 @@ func line_text():
 func voices():
  var v=[]
  var texts={"林微":"她缠住锁链，喊到失声：“他不是陆沉！”","苏棠":"碎裂的旧眼镜挡在桌旁。“学长，我把门打开了。”","沈曼":"“我看过你的电脑。那个满脑子名利的陆沉，怎么可能准时回家？”","夏小满":"“那张诊断书，我替你保密到今天。”","许清欢":"她拉开铁门：“去吧，我替知夏等你。”","纪绯":"她放下电锯。“相见时一无所有，分开时亦当如此。”"}
- v.append("周晚晴   /   她撕碎欠条，把纸屑撒向白瑾。")
- if "protect" in s.f and "told" in s.f:v.append("顾青岚   /   “知夏，妈妈从没怪你。”红衣挡住镜中伸出的手。")
+ if s.debt_paid():
+  v.append("周晚晴   /   "+("她把白瑾签名的病历拍在桌上，欠条撕得粉碎。" if s.bai_exposed() else "她撕碎欠条，把纸屑撒向白瑾。"))
+ else:v.append("周晚晴   /   她还攥着欠条，没有站到任何一方。")
+ if s.gu_resolved():v.append("顾青岚   /   “知夏，妈妈从没怪你。”红衣挡住镜中伸出的手。")
  for name_ in ["沈曼","夏小满","苏棠","纪绯","许清欢","林微"]:
-  if name_ in s.allies() and (name_!="林微" or s.allies().size()>=2):v.append(name_+"   /   "+texts[name_])
+  if name_ in s.allies() and (name_!="林微" or s.allies().size()>=2):
+   # 林微未和解时，沈曼的台词止于"你不是他"（设计文档 4.7）。
+   if name_=="沈曼" and "林微" not in s.allies():v.append("沈曼   /   “你不是他。”她没有再说下去。")
+   else:v.append(name_+"   /   "+texts[name_])
  if s.allies().size()<2:v.append("没有人能拉住另一条锁链。")
  return v
 func menu():

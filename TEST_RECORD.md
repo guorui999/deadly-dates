@@ -227,6 +227,42 @@
 
 **带画面验证**：撤资三选项、白瑾手镜反击文本、录音棚二次确认横幅、四段波形对齐（0/4）、试听小样分支、【00】光标闪现、传单护照片均渲染正确，HUD DAY06 机能30，无乱码或文本溢出。
 
+### Day 7 深化（第七轮）
+
+对照设计文档 4.7 / 5.1 / 5.2 / 7.2 / 7.3 节，对 Day 7 做深，新增 `tests/day7_suite.gd`（49 项断言，全通过）：
+
+**剧情（core/story.gd）**：
+- 补全破旧旅馆 72 万欠条、卖房替灾与陈凯庆功宴撞红衣顾青岚、深夜陈凯来电、卧室门第十席、异化伊甸第十把椅子、原主残魂、深渊锁链终局文本。
+- `debt` 三分支：灭口（死法18）、签字卖房还债（`paid`）、当众揭穿白瑾伪装再卖房（`exposed`，同样还清债务）；`gu` 坦承（`told`）/ 回避（`avoid`，腐蚀+20）。
+
+**核心修复——林微和解前置改为债务语义判定**：
+- `allies()` 中林微条件由裸 `"paid" in f` 改为 `debt_paid()`（`paid` 或 `exposed`），使"揭穿白瑾再卖房"分支也能正确达成林微和解，与设计文档 5.1 一致。
+
+**状态机（core/state.gd）**：
+- 新增 Day7 语义判定：`debt_paid()`、`bai_exposed()`、`gu_told()`、`call_avoided()`、`gu_resolved()`（护女+坦承）、`soul_crushed()`、`mirror_shattered()`、`mirror_survived()`。
+- 严格按 5.2 重写 `to=="end"` 结局公式：先判破镜存活（已还债+n≥2+抹杀残魂+碎镜），再按 n 与心结分流——n=6+母带+心结解→30；林微在场+n≥4+母带→29；否则→28；人数不足或操作失败→27。
+- 死法 retry 显式化：18→debt（旅馆决策前）、人数不足27→chair（第十席前）、QTE失败27→soul/rush 本段前、28/29/30→chair（终局前）。
+
+**表现层（core/game.gd）**：
+- `debt`/`move`/`gu`/`whisper` 条件文本按还债、揭穿白瑾、坦承/回避来电分流；`debt` 入场闪现"身体机能 15"。
+- `voices()` 终局觉醒片段：周晚晴依还债结果登场、顾青岚仅心结解时转向白瑾、林微未和解时沈曼台词止于"你不是他"、人数不足显示"没有人能拉住另一条锁链"。
+
+| Day7 用例组 | 断言数 | 结果 |
+|---|---|---|
+| 主线流转与破镜存活 | 12 | ✅ |
+| 灭口与死法18（双重解锁+retry） | 4 | ✅ |
+| 揭穿白瑾分支 | 2 | ✅ |
+| 回避来电（腐蚀+20、失去真结局） | 4 | ✅ |
+| 顾青岚心结双前提 | 3 | ✅ |
+| 真结局心结门槛 | 4 | ✅ |
+| n=4 边界（体面的退场） | 3 | ✅ |
+| 人数不足27（retry回第十席） | 3 | ✅ |
+| 破镜存活四前提 | 3 | ✅ |
+| retry 落点 | 8 | ✅ |
+| 腐蚀压缩灵魂对抗窗口（2.4→2.2→1.4秒） | 3 | ✅ |
+
+**带画面验证**：旅馆还债三选项、出租屋来电、出租屋陈凯庆功宴反噬文本、终局觉醒 voices（沈曼片段）、灵魂对抗 QTE（反向箭头+1/3+倒计时）、冲刺碎镜 QTE（第二段目标+闪避提示+倒计时）、破镜重生结局页均渲染正确，HUD DAY07 机能15，无乱码、无文本溢出、无标点落行首。
+
 ## 四、未验证项
 
 1. **全 27 死法的带画面 QTE 实操**：状态机级已 100% 覆盖，机制映射与 retry 落点已静态核对；14（餐桌镇定条）、15（封镜计数）、Day6 四段波形对齐已截图确认静态画面，但 02/08/14/15/19/27 等 QTE 的**逐帧手感与真人时序**未验证（headless 无法模拟实时输入）。
@@ -247,6 +283,7 @@ F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --headless --path . --script tes
 F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --headless --path . --script tests/day4_suite.gd
 F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --headless --path . --script tests/day5_suite.gd
 F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --headless --path . --script tests/day6_suite.gd
+F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --headless --path . --script tests/day7_suite.gd
 
 # 核心自检
 F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --headless --path . -- --check-dd

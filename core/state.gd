@@ -114,6 +114,23 @@ func master_done(): return "p4" in f
 func demo_taken(): return "demo" in f
 # 传单风暴中护住周小念照片：flyer 的"护住照片"写 photo。
 func photo_protected(): return "photo" in f
+# —— Day 7 语义判定 ——
+# 卖房还清 72 万：debt 的"签字卖房"写 paid，"当面撕下伪装再卖房"写 exposed（两者都还清）。
+func debt_paid(): return "paid" in f or "exposed" in f
+# 当众揭穿白瑾"白医生"伪装（仍还清债务，影响终局周晚晴台词）。
+func bai_exposed(): return "exposed" in f
+# 深夜来电是否向知夏坦承：gu 的"告诉她…"写 told。
+func gu_told(): return "told" in f
+# 深夜来电是否挂断回避：gu 的"挂断，回避"写 avoid，灵魂腐蚀 +20。
+func call_avoided(): return "avoid" in f
+# 顾青岚心结是否解开：Day2 护住知夏 + Day7 坦承来电（设计文档 5.1）。
+func gu_resolved(): return zhixia_protected() and gu_told()
+# 灵魂对抗是否抹杀原主残魂：soul 的"打碎残影"写 crushed。
+func soul_crushed(): return "crushed" in f
+# 是否亲手击碎真相之镜：rush 的"击碎真相之镜"写 shattered。
+func mirror_shattered(): return "shattered" in f
+# 破镜存活（设计文档 5.2）：已还债 + n>=2 + 抹杀残魂 + 击碎真相之镜。
+func mirror_survived(): return debt_paid() and allies().size()>=2 and soul_crushed() and mirror_shattered()
 # 灵魂腐蚀跨过的 25 倍数层级，供表现层在下一安全区闪现【00】光标。
 func corruption_tier(): return int(corruption() / 25)
 func corruption():
@@ -134,7 +151,7 @@ func allies():
   if shen_discreet() and shen_man_passed() and all_group(): a.append("沈曼")
  # 林微和解严格取设计文档 5.1：Day2 包扎(home) + 护女(protect) + Day3 厨房坦诚(frank)
  # + Day5 厨房来电(linCall) + Day7 还清债务(paid)。此前误用 Day2 尾随的 call 标记。
- if "paid" in f and "home" in f and "protect" in f and day3_frank() and lin_call(): a.append("林微")
+ if debt_paid() and "home" in f and "protect" in f and day3_frank() and lin_call(): a.append("林微")
  return a
 func finish(n):
  if result: return
@@ -146,8 +163,10 @@ func finish(n):
  #   24 回醒酒茶(tea)，25 回玄关(foyer)；16 按原因回便签(pink)/图纸(plan)/承诺(night)前，默认回触发节点。
  # Day 5 死法显式化——14 回餐桌(shoot)，15 回取布前(cloth)，与文档 7.3「14 回蒙眼前，15 回取布前」一致。
  # Day 6 死法显式化——17 回项圈前(collar)，26 回撤资通知前(team)。
+ # Day 7 死法显式化——18 回旅馆决策前(debt)；人数不足的 27 回第十席前(chair)，
+ #   终局操作失败的 27 回本段(soul/rush)；普通结局 28/29/30 回终局前(chair)。
  # 未列出的死法回触发节点本身（默认 id）。
- retry={1:"light",2:"car",3:"coffee",4:"tail",5:"bar",20:"coffee",21:"cook",22:"truck",6:"draft",7:"paper",8:"bang",9:"kitchen",23:"door",10:"fruit",11:"pool",12:"wine",13:"night",24:"tea",25:"foyer",14:"shoot",15:"cloth",17:"collar",26:"team",27:("chair" if allies().size()<2 else id),28:"chair",29:"chair",30:"chair"}.get(n,id)
+ retry={1:"light",2:"car",3:"coffee",4:"tail",5:"bar",20:"coffee",21:"cook",22:"truck",6:"draft",7:"paper",8:"bang",9:"kitchen",23:"door",10:"fruit",11:"pool",12:"wine",13:"night",24:"tea",25:"foyer",14:"shoot",15:"cloth",17:"collar",26:"team",18:"debt",27:("chair" if allies().size()<2 else id),28:"chair",29:"chair",30:"chair"}.get(n,id)
  if n<=27 and not n in meta.cards: meta.cards.append(n)
  if n in LABELS and not n in meta.ends: meta.ends.append(n)
 func choose(i=0):
@@ -163,9 +182,16 @@ func choose(i=0):
  if ("checkObsession" in f and id=="pink") or ("night" in f and id=="night"):
   if obsession_critical(): return finish(16)
  if to=="end":
+  # 设计文档 5.2 精确判定：先判破镜存活（还债 + n>=2 + 抹杀残魂 + 碎镜），再按 n 与心结分流。
+  # 人数不足 2 已在 to=="soul" 时结算 27；终局两段操作失败由 game 层 die(27) 处理。
   var a=allies()
-  if a.size()==6 and "told" in f: return finish(30)
-  if "林微" in a and a.size()>=4 and "p4" in f: return finish(29)
+  var n=a.size()
+  if not mirror_survived(): return finish(27)
+  # 真结局：n=6 + 完成母带 + 顾青岚心结解（护女 + 坦承来电）。
+  if n==6 and master_done() and gu_resolved(): return finish(30)
+  # 赎罪结局：破镜存活 + 林微和解 + n>=4 + 完成母带。
+  if "林微" in a and n>=4 and master_done(): return finish(29)
+  # 血色假面之家：破镜存活但林微未和解 / n<4 / 母带未完成。
   return finish(28)
  if to.is_valid_int(): return finish(int(to))
  go(to)
