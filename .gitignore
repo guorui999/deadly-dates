@@ -1,9 +1,0 @@
-node_modules/
-temp/
-library/
-build/
-dist/
-local/
-profiles/
-*.log
-release/
