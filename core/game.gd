@@ -51,6 +51,7 @@ var beat=0
 var near_idx=0
 var test=false
 var autoplay=false
+var mouse=Vector2(-9999,-9999)  # 鼠标位置，用于按钮悬停反馈
 func _ready():
  test="--check-dd" in OS.get_cmdline_user_args()
  if test:s.path="user://verification.dat"
@@ -171,72 +172,163 @@ func help_text():
  var k=hints.get(s.id,0)
  if s.id=="coffee" and 20 in s.meta.cards:k=20
  return CARDS[k-1][2] if k in s.meta.cards else ""
+# 对话说话者（用于立绘）
+func speaker():
+ var w=s.node.who
+ if w in art.CHAR:return w
+ if s.id in ["gap","bed"]:
+  if "安安" in w:return "安安"
+  return "林微"
+ if s.id=="guard" or s.id=="warn" or s.id=="daughter":return "知夏"
+ if s.id=="coffee" or s.id=="cat" or s.id=="xia" or s.id=="ward":return "夏小满"
+ if s.id in ["office","rack","fruit","tea","pool","wine","foyer","stay","film","team","listen","flyer"]:return "沈曼"
+ if s.id in ["car","tail","draft","paper","broom","bang","truck","news","lift","pink","plan","night","cabinet","usb","mix","record"]:return "苏棠"
+ if s.id in ["bar","call"]:return "沈曼"
+ if s.id in ["collar","rush"]:return "白瑾"
+ if s.id in ["ji","saw","shoot"]:return "纪绯"
+ if s.id in ["debt","move"]:return "周晚晴"
+ if s.id in ["school","class","door"]:return "许清欢"
+ if s.id=="mirror" or s.id=="alley":return "裂面怨影"
+ if s.id in ["gu","whisper","studio"]:return "知夏"
+ return "陆沉"
+# 精简旁白：每节点一句短句，取代冗长段落（状态与 flag 逻辑完全不变）
 func line_text():
  var a=s.allies()
  match s.id:
   "debt":
-   if s.bai_exposed():return "我当着周晚晴的面撕下“白医生”的面具，病历上的签名白瑾再也抵赖不掉。随后签下卖房协议，七十二万一次性还清。"
-   if s.debt_paid():return "笔尖落在卖房协议上，云景公馆 1402 易主。七十二万还清，周晚晴把欠条推到我面前，撕成两半。"
+   if s.bai_exposed():return "撕下“白医生”的面具，七十二万，一次还清。"
+   if s.debt_paid():return "签下卖房协议。欠条，撕成两半。"
   "move":
-   if s.debt_paid():return "纸箱里是全家仅剩的东西。旧房那边陈凯的庆功宴闹到深夜——照片里，一身红衣的顾青岚坐在他肩上，替我挡下了白瑾的第一波反噬。"
+   if s.debt_paid():return "红衣的顾青岚伏在陈凯肩上，替我挡下第一波反噬。"
   "gu":
-   if s.gu_told():return "我握着电话告诉知夏：那天是我不在病房，她去上学没有错。听筒那头，哭笑声慢慢平了下来。"
-   if s.call_avoided():return "我挂断了电话，把那句质问留在黑屏里。耳膜一阵嗡鸣——有些话躲过去，也会在终局被讨回来。"
+   if s.gu_told():return "“是我不在病房，你没做错。”哭声慢慢平了。"
+   if s.call_avoided():return "我挂断电话。那句质问，终局会来讨回。"
   "whisper":
-   if s.call_avoided():return "卧室传来落锁声。23:59，手机黑屏里的纸箱变成一把把空椅，第十席在玻璃深处亮起。"
-   if "林微" in a:return "林微轻轻躺在地铺另一侧。我替她盖好被角。黑暗里，她低声说：“不是他……”"
-   return "卧室传来落锁声。23:59，手机黑屏里的纸箱变成一把把空椅。"
+   if s.call_avoided():return "落锁声里，第十席在玻璃深处亮起。"
+   if "林微" in a:return "“不是他……”她替我盖好被角。"
+   return "灯灭了。纸箱变成一把把空椅。"
   "ward":
-   if not "cat" in s.f:return "她看完诊断书，把它塞进枕头下面。“我不会告诉她们。”"
+   if not "cat" in s.f:return "“你的病……还有几天？”她塞回诊断书。"
   "rack":
-   if s.shen_confronted():return "我当众点破货架的机关。沈曼的脸色沉下去——从这一刻起，她再没打算替我留任何余地。"
-   if s.extorted():return "我压低声音开价。她盯着我，像在重新给一个人定价。"
-   if s.shen_discreet():return "我拦住要冲进来的苏棠，替沈曼圆了场。她隔着人群看了我一眼，第一次没有算计。"
+   if s.shen_confronted():return "当众点破机关。她再没打算替我留余地。"
+   if s.extorted():return "我压低声音开价。她像在重新给我定价。"
+   if s.shen_discreet():return "替沈曼圆了场。她第一次没有算计。"
   "truck":
-   if s.su_tang_saved():return "我把她推向路边，后背撞上车门。手机摔在柏油路上，屏幕碎成蛛网——她没有看手机，只盯着我的伤口。"
+   if s.su_tang_saved():return "我把她推开。手机碎成蛛网，她只盯着我的伤口。"
   "team":
-   if s.all_group():return "我让全组一起上车，苏棠抱着画稿坐最前排。沈曼从后视镜里看了我一眼，没说话——避嫌让她暂时站不到我这边。"
-   if s.su_only():return "我只带苏棠去。沈曼留在公司，玻璃门在她身后合上——她没有追出来。"
+   if s.all_group():return "全组上车。避嫌的代价，是她暂时不站我这边。"
+   if s.su_only():return "只带苏棠。玻璃门在沈曼身后合上。"
   "collar":
-   if s.white_cracked():return "我抓起手镜抵住她。“拿走这张脸，你也只是普通人。”皮囊下，一条极细的血线从眼角爬开。"
+   if s.white_cracked():return "“拿走这张脸，你也只是普通人。”眼角裂开血线。"
   "listen":
-   if s.demo_taken():
-    return "耳机里只有试听小样的沙沙声。苏棠画了门，沈曼把旧照片收回口袋。作品停在 3/4。"
-   var t="苏棠交还了眼镜盒。" if "苏棠" in a else "苏棠关上画册。"
-   return t+("沈曼递来垫资合同：“没赚回来，就好好活着慢慢还。”" if "沈曼" in a else "沈曼收起创业旧照，只递来一张纸巾。")+"血从鼻尖落下。"
+   if s.demo_taken():return "只有试听小样的沙沙声。作品停在 3/4。"
+   var t="苏棠还了眼镜盒。" if "苏棠" in a else "苏棠合上画册。"
+   return t+("沈曼递来垫资合同。" if "沈曼" in a else "沈曼收起旧照。")+"血从鼻尖落下。"
   "flyer":
-   if s.photo_protected():return "我把照片从泥水里捡起来，护在怀里。传单落满肩头，那三个字被我揉成一团。"
+   if s.photo_protected():return "我把照片从泥水里捡起。那三个字揉成一团。"
   "saw":
-   if s.ji_escaped():return "我把手机反扣在桌上，躲到沈曼身后。隐身小号那句未读像一根刺——她已经看见我了。"
-   if s.ji_replied():return "我回了一句“我过去找你”。三秒后她撤回消息，只剩会议室门外越来越近的电锯声。"
+   if s.ji_escaped():return "躲到沈曼身后。那句未读，像一根刺。"
+   if s.ji_replied():return "“我过去找你。”她撤回消息，只剩电锯声。"
   "film":
-   if s.film_saved():return "成片存盘，进度 3/4。倒放画面里，第十席那只手与我腕上的旧伤贴在同一寸皮肤上。"
+   if s.film_saved():return "成片 3/4。那只手，与我腕上的旧伤贴在同一寸。"
   "ji":
-   if s.ji_amends():return "我把凭证推回去，在赔偿承诺上签了字。她卸下妆，用本名签收——这一次，她没有看镜头。"
-   if s.ji_escaped():return "我转身跑了。身后电锯没有追上来，却在我心里一直响到终局那一夜。"
-   if s.ji_replied():return "她听见我回过那句消息，冷笑一声：“原来你还记得。”"
+   if s.ji_amends():return "签下赔偿承诺。她用本名签收，没有看镜头。"
+   if s.ji_escaped():return "我转身跑了。电锯声一直响到终局。"
+   if s.ji_replied():return "“原来你还记得。”她冷笑。"
   "class":
-   if "evidence" in s.f:return "复查通过了。许老师把教案翻到画满窗户的那一页：“知夏以前总说，总得有人能出去。”"
-   if s.school_help():return "没有平反通知，许老师仍把霸凌记录递给我：“我爸的事以后再说，知夏的事不能再等。”"
+   if "evidence" in s.f:return "“知夏总说，总得有人能出去。”"
+   if s.school_help():return "她把霸凌记录递给我：“知夏的事不能再等。”"
   "wings":
-   if s.lin_call():return "“我手上有油，你帮我接一下。”她把锅铲交给我，接起电话时肩膀慢慢松下来——记者在表扬我协助破案。她把修好的全家福摆回桌上，给我留了一把椅子。"
-   return "我自己接起电话。她站在灶台前，始终没有回头。"
+   if s.lin_call():return "“你帮我接一下。”她肩膀慢慢松下来。"
+   return "我自己接起电话。她始终没有回头。"
   "seal":
-   if s.mirrors_sealed():return "五处反光面已经盖严，计数停在 5/5。楼上的钟敲了一声，黑水从门缝里退了回去。"
+   if s.mirrors_sealed():return "五面盖严，5/5。黑水从门缝退了回去。"
   "studio":
-   if s.mirrors_sealed():return "“五面都盖上了？那它已经认得你了。”她用沾血的闹钟砸碎画室里第六面镜子。"
+   if s.mirrors_sealed():return "“五面都盖上？它已经认得你了。”钟砸碎第六面镜。"
   "plan":
-   if s.dungeon_broken():return "我合上图纸，当面告诉她：这间没有门的房间，我不会进去。她的笔停住了。"
+   if s.dungeon_broken():return "“这间没有门的房间，我不会进去。”"
   "night":
-   if s.promise_made():return "“永远。”我说出口的瞬间，安全门开了——门外的夜色却比屋里更冷。"
-   if s.line_b_night():return "“只谈作品。”我隔着门说完，灯一点点亮回来。她没有靠近，但也没有离开。"
+   if s.promise_made():return "“永远。”门开了，夜色却比屋里更冷。"
+   if s.line_b_night():return "“只谈作品。”灯一点点亮回来。"
   "stay":
-   if s.shen_man_passed():return "我鞠了一躬。她没有挽留，只低声说了句白瑾的旧事——那是我第一次看见她像个普通人。"
+   if s.shen_man_passed():return "她说了句白瑾的旧事。第一次像普通人。"
   "usb":
-   if s.evidence_found():return "她在路灯下接过 U 盘，把伞塞回我手里：“你女儿还在等你。”雨点落在她肩上。"
+   if s.evidence_found():return "“你女儿还在等你。”伞塞回我手里。"
   "pink":
-   if s.obsession_critical():return "咖啡的苦味在舌尖散不开。屏幕里的铅笔线，又比我的心跳快了半拍——有什么正在逼近。"
- return s.node.line
+   if s.obsession_critical():return "铅笔线，又比我的心跳快了半拍。"
+ return BRIEF.get(s.id,s.node.line)
+# 一句话旁白表（保留全部边标签与 flag 逻辑不动）
+const BRIEF={
+ "start":"碎瓷与冷汤。她拖我进卧室，手一直抖。",
+ "light":"“下次别喝这么多了。听得见吗？”",
+ "gap":"门缝蓝光一闪。看清她按下的四个数字。",
+ "bed":"刀刃举起，又放下。她在等我先动。",
+ "breakfast":"她把温水推来，又给二楼送了一碗饭。",
+ "bowl":"画上我的脸被擦穿。“今晚……回来吃饭吗？”",
+ "phone":"三面钢壁折出几个倒影，没有一张像我。",
+ "accounts":"三个账号，三副面孔。我答应过多少个明天？",
+ "car":"右侧引擎轰鸣，挡风玻璃后眼镜反光。",
+ "alley":"碎镜里，无脸女人做了个噤声手势。",
+ "office":"“迟到。你拿什么救这个项目？”",
+ "coffee":"“你说等我毕业接我出来。现在我连家都没了。”",
+ "cat":"纸杯滚下台阶。猫凑近那滩深褐色的水洼。",
+ "mop":"画里的尸体旁，多了一只舔手掌的小猫。",
+ "tail":"整条街，她背着鼓鼓的背包跟在后面。",
+ "call":"“老地方。关于伊甸，你不想知道点什么？”",
+ "cook":"楼上砸门。她打碎盘子，手伸向水果刀。",
+ "bar":"“伊甸的金主叫白瑾。你倒是喝啊。”",
+ "daughter":"她跪在泥里，死死护住同学的遗照。",
+ "guard":"“别碰那张照片！”",
+ "warn":"“你身后站着一个没有脸的女人。”",
+ "draft":"七张死法画稿，摊得像在交作业。",
+ "paper":"废纸下压着彩带，拴着倾斜的重货架。",
+ "broom":"扫把能挑开彩带，再顺势假摔。",
+ "rack":"货架轰然倒下。她怎么知道我会在这一秒倒下？",
+ "mirror":"古镜里，空白的脸上缓缓长出轮廓。门反锁了。",
+ "bang":"“里面还有人吗？”门缝透进最后一线夕阳。",
+ "truck":"货车冲来。她站在车灯正中，像不打算躲。",
+ "news":"黑屏电视里，多出一副染血的眼镜。",
+ "lift":"楼层跳回 14、14、14。倒影里多了一个人。",
+ "door":"两只背包，被同时拉开拉链。",
+ "kitchen":"“你救她的时候，是不是没犹豫过？”",
+ "medicine":"她替我上药。镜中的她，却没有低头。",
+ "pink":"“谢谢”便签下压着图纸：卧室没有门。",
+ "plan":"《地下室改造图纸》。桌历圈着四月十四。",
+ "fruit":"“皱巴巴太老了。”她咬着苹果笑盈盈地说。",
+ "tea":"“喝了它，醒醒酒。”杯底沉着一层东西。",
+ "pool":"湿脚印通向露台，池水里浮着幽蓝的光。",
+ "wine":"指尖停在纽扣上。浴池门缝闪过蓝光。",
+ "foyer":"“创业时只有一副耳机。你为什么卖掉我的方案？”",
+ "stay":"“今天留下，我们还能回到那时候吗？”",
+ "night":"“如果我把门打开，你还会回来吗？”",
+ "school":"“最后一张借阅卡上写着 414。”",
+ "cabinet":"锁孔上，还沾着新的锈。",
+ "usb":"“伞留给你女儿吧。”",
+ "rain":"“我只想等你自己告诉我。”",
+ "xia":"碎玻璃从掌心滑落。她高烧得站不起来。",
+ "saw":"“你不来找我，那我就去找你了。”",
+ "shoot":"黑布蒙眼。刃口贴着衣襟，电锯轰鸣绕桌。",
+ "film":"沈曼报出全员身份，唯独空下第十席。",
+ "ji":"“你说帮我离开伊甸，却拿走了我的全部积蓄。”",
+ "class":"“知夏以前总在课桌上画窗户。”",
+ "wings":"锅铲一抖。她下意识想躲开那个电话。",
+ "cloth":"门缝渗出黑水。五处反光面，午夜前遮严。",
+ "seal":"黑布还攥在手里，钟声将响。",
+ "studio":"她用沾血的闹钟，砸碎画纸里长出的镜面。",
+ "team":"“白瑾抽走了钱。你打算一个人去见她？”",
+ "collar":"“跪下，当我的猎犬。”白瑾甩下宝石丝巾。",
+ "record":"把七天的呼吸接进调音台，至少有人会知道。",
+ "mix":"四段呼吸，停在 25、75、35、60。",
+ "listen":"她画了一扇能从里面打开的门。血从鼻尖落下。",
+ "flyer":"“私生女”三个字下面，是个抱画本的小女孩。",
+ "debt":"七十二万，是小念一辈子的药钱。",
+ "move":"一家人围着纸箱吃饭。旧房那边开了庆功宴。",
+ "gu":"“那天我要是不去学校，妈妈是不是就不会死？”",
+ "whisper":"灯一盏盏灭了。第十席在玻璃深处亮起。",
+ "chair":"第七道刻痕熄灭。镜子拿走记忆，留下羞愧的我。",
+ "soul":"“没有我的记忆，你凭什么拿走我的人生？”",
+ "rush":"“你救得了谁？”黑链从餐桌四周缠来。",
+}
 func voices():
  var v=[]
  var texts={"林微":"她缠住锁链，喊到失声：“他不是陆沉！”","苏棠":"碎裂的旧眼镜挡在桌旁。“学长，我把门打开了。”","沈曼":"“我看过你的电脑。那个满脑子名利的陆沉，怎么可能准时回家？”","夏小满":"“那张诊断书，我替你保密到今天。”","许清欢":"她拉开铁门：“去吧，我替知夏等你。”","纪绯":"她放下电锯。“相见时一无所有，分开时亦当如此。”"}
@@ -306,6 +398,9 @@ func handle_menu(i):
     pick=i
     if saved:s.save()
 func _input(e):
+ if e is InputEventMouseMotion:
+  mouse=e.position
+  return
  if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_WHEEL_DOWN and screen=="phone":
   phone_scroll+=1; return
  if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_WHEEL_UP and screen=="phone":
@@ -320,6 +415,9 @@ func _input(e):
      elif screen=="action" and s.node.mode=="pin":digit(str(idx))
      elif screen=="talk":choose(idx)
      elif screen=="gallery":card=idx
+     elif screen=="walk" and idx==-1:
+      if abs(hero-s.node.x)<160:begin()
+      else:flash("再靠近一些")
      elif idx<menu().size():handle_menu(idx)
      return
   return
@@ -573,17 +671,41 @@ func layout_lines(t,width,size=32):
 func btn(i,label,x,y,w,h,on):
  var area=Rect2(x,y,w,h)
  hit[area]=i
- rect(x,y,w,h,Color("743331") if on else Color("14202af5"))
- rect(x,y,5,h,GOLD if on else Color("3c4951"))
+ var hover=area.has_point(mouse)
+ var bg=Color("743331") if on else (Color("233544") if hover else Color("14202af5"))
+ rect(x,y,w,h,bg)
+ rect(x,y,5,h,GOLD if on else (Color("6d8794") if hover else Color("3c4951")))
+ rect(x,y+h-2,w,2,Color("d5ae72",.5) if on else Color("ffffff10"))
  text_at(label,x+25,y+h*.69,28 if label.length()<29 else 24,PAPER,w-32)
+# 对话选项：序号徽章 + 视觉卡片 + 悬停反馈
+func choicebtn(i,label,x,y,w,h,on):
+ var area=Rect2(x,y,w,h)
+ hit[area]=i
+ var hover=area.has_point(mouse)
+ rect(x,y,w,h,Color("743331") if on else (Color("223442") if hover else Color("0e1822f2")))
+ rect(x,y,6,h,GOLD if on else (Color("7d97a4") if hover else Color("374750")))
+ rect(x+12,y+12,52,h-24,Color("0a1018aa"))
+ text_at("%02d"%(i+1),x+14,y+h*.68,26,GOLD,48,true)
+ var shown=label
+ if shown.length()>30:shown=shown.substr(0,29)+"…"
+ text_at(shown,x+78,y+h*.68,27 if shown.length()<24 else 23,PAPER,w-96)
+ if on or hover:
+  hud.draw_line(Vector2(x+w-26,y+h*.5),Vector2(x+w-12,y+h*.5),GOLD,3)
+  hud.draw_line(Vector2(x+w-19,y+h*.5-7),Vector2(x+w-12,y+h*.5),GOLD,3)
+  hud.draw_line(Vector2(x+w-19,y+h*.5+7),Vector2(x+w-12,y+h*.5),GOLD,3)
 func logo():
  rect(0,0,1920,1080,Color("09091447"))
  for j in 30:rect(0,0,1070-j*32,1080,Color(INK2,.12))
+ # 装饰竖线与角标
+ rect(92,150,2,880,Color("d5ae72",.28))
+ rect(88,150,10,10,GOLD); rect(88,1028,10,10,GOLD)
  text_at("D E A D L Y    D A T E S    /    0 7",136,161,26,GOLD)
  text_at("七日情债",116,341,148)
  rect(130,378,88,4,RED)
  text_at("27 种 完 美 死 法",249,397,34,RED)
- text_at("↑ ↓   选择     /     ENTER   确认",133,1004,22,GREY)
+ rect(136,470,360,2,Color("d5ae72",.3))
+ text_at("七天 · 七个她 · 二十七种死法",136,500,22,GREY,440)
+ text_at("↑ ↓  选择     /     ENTER  确认",133,1004,22,GREY)
 const INK2=Color("040810")
 func paint():
  hit={}
@@ -596,11 +718,15 @@ func paint():
  elif screen=="phone":paint_phone()
  elif screen in ["days","pause","settings","confirm"]:
   rect(0,0,1920,1080,VEIL)
-  text_at({"days":"回溯  /  此后的本轮进度将撤销","pause":"暂停","settings":"设置与操作","confirm":"覆盖当前轮回？永久画册会保留。"}[screen],217,194,48)
+  rect(150,120,560,900,Color("0a111be8"))
+  rect(150,120,560,3,GOLD)
+  rect(150,120,3,900,Color("d5ae72",.35))
+  text_at({"days":"回溯  /  此后的本轮进度将撤销","pause":"暂停","settings":"设置与操作","confirm":"覆盖当前轮回？永久画册会保留。"}[screen],217,194,44)
+  rect(217,258,420,2,Color("d5ae72",.3))
   var items=menu()
-  for i in items.size():btn(i,items[i],219,265+i*85,548,68,i==pick)
+  for i in items.size():btn(i,items[i],219,282+i*85,548,68,i==pick)
   if screen=="settings":
-   para("A / D 或方向键　左右移动\nShift　快走　　　长按 E　调查\nW 或回车　快速进入互动\n方向键选择，空格或回车确认\nP　手机　　　　Esc　暂停 / 返回\n\n操作辅助延长下一次限时窗口，拍门可按住空格。\n减弱动态降低环境动画频率。",892,302,800,30)
+   para("A / D　左右移动\nShift　快走　　长按 E　调查\nW / 回车　进入互动\n方向键选择　空格确认\nP　手机　　Esc　暂停\n\n操作辅助延长限时窗口\n减弱动态降低环境动画",892,302,760,30)
   if screen=="pause":
    para("第 %d 日　·　%s\n\n已和解　%d / 6\n%s\n\n作品　%d / 4　　侵蚀　%d\n执念　%d　　画稿　%d / 27"%[s.day,s.node.room,s.allies().size(),"　".join(s.allies()),progress(),s.corruption(),s.obsession(),s.meta.cards.size()],894,302,809,32)
  else:
@@ -610,20 +736,29 @@ func paint():
   text_at(n.room,279,69,34)
   text_at("机能  %d     /     画稿  %02d     /     ESC  暂停"%[[100,88,74,60,45,30,15][s.day-1],s.meta.cards.size()],1260,65,26,GREY)
   if screen=="talk":
-   rect(0,694,1920,386,VEIL)
-   rect(94,730,7,40,RED)
-   text_at(n.who,125,766,34,GOLD)
-   para(line_text(),105,827,820,32)
-   var labels=n.edges if n.mode=="" else [["进入操作   /   E"]]
-   for i in labels.size():btn(i,labels[i][0],1000,754+i*88,838,69,pick==i)
-   text_at(help_text(),105,1042,22,GOLD)
+   # 左侧：说话者半身立绘（放大、带聚光与身份色）
+   var sp=speaker()
+   hud.draw_circle(Vector2(412,548),446,Color("d5ae72",.035))
+   art.bust(hud,sp,412,610,1.52)
+   # 右侧：文本面板
+   rect(708,150,1126,510,Color("050911e6"))
+   rect(708,150,1126,3,GOLD)
+   rect(708,150,3,510,Color("d5ae72",.4))
+   rect(752,206,6,46,RED)
+   text_at(sp,780,210,36,GOLD)
+   text_at(n.who+"   ·   "+n.room,1120,218,20,GREY,680)
+   para(line_text(),752,272,1030,32)
+   # 选项卡片
+   var labels=n.edges if n.mode=="" else [["进入操作  /  E"]]
+   for i in labels.size():choicebtn(i,labels[i][0],752,686+i*84,1060,72,pick==i)
+   if help_text()!="":text_at("线索  ·  "+help_text(),752,1034,20,GOLD,1050)
   elif screen=="action":paint_action()
   else:
    objective(n.x,n.item)
    text_at("A / D   移动       SHIFT   快走       长按 E   调查       P   手机",70,1029,25,GREY)
  if notice>0:
-  rect(510,130,900,70,VEIL)
-  text_at(message,510,176,28,GOLD,900,true)
+  rect(560,116,800,52,VEIL)
+  text_at(message,560,148,26,GOLD,800,true)
 func progress():
  var p=0
  for i in range(1,5):
@@ -638,6 +773,9 @@ func objective(x,t):
  rect(a-216,325,432*minf(press/.8,1),5,RED)
  hud.draw_line(Vector2(a,335),Vector2(a,400),GOLD,2)
  hud.draw_circle(Vector2(a,406),6,GOLD)
+ hit[Rect2(a-230,250,460,90)]=-1
+ if Rect2(a-230,250,460,90).has_point(mouse):
+  hud.draw_circle(Vector2(a,406),11,Color("d5ae72",.25))
 func paint_action():
  var m=s.node.mode
  var tip=""
@@ -712,7 +850,9 @@ func paint_action():
   text_at("→" if count%2==0 else "←",600,546,145,RED,720,true)
   tip="按镜像的反方向键   /   抵抗夺舍    %d / 3"%count
  rect(0,883,1920,197,VEIL)
- text_at(tip,55,976,30,PAPER,1810,true)
+ rect(0,883,1920,2,Color("d5ae72",.35))
+ rect(55,930,6,84,GOLD)
+ text_at(tip,81,976,29,PAPER,1760,true)
  if remaining>0:
   var total=window_time() if m=="soul" else LIMIT.get(m,1)*(1.5 if s.meta.assist else 1.)
   rect(265,1011,1390*clampf(remaining/total,0,1),6,RED)
@@ -720,6 +860,8 @@ func paint_action():
 func paint_phone():
  rect(0,0,1920,1080,Color("03040bd9"))
  rect(378,78,1164,918,Color("16232d"))
+ rect(378,78,1164,3,GOLD)
+ rect(378,78,3,918,Color("d5ae72",.4))
  text_at("陆沉    /    星渊互动   ·   设计组组长",456,177,36)
  var names=["工作账号","家人与同事","隐身小号","临港新闻","相册"]
  for j in 5:btn(j,names[j],461,240+j*100,266,77,j==tab)
