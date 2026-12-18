@@ -47,11 +47,16 @@ var _villa_step: int = 0
 var _mirror_boss_phase: int = 0
 var _mirror_hp: int = 3
 var _stage_locked: bool = false
+const _ExpData = preload("res://scripts/data/ExplorationData.gd")
 var _cam_shake_t: float = 0.0
 var _cam_shake_amp: float = 0.0
 var _decay_hallucination_cd: float = 18.0
 var _uv_secret_found_in_stage: bool = false
 var _m_key_held: bool = false
+var _r_key_held: bool = false
+var _stage_seq: int = 0
+var _proximity_hb_cd: float = 0.0
+var _cam_zoom_tween: Tween = null
 
 # 致命交互点既视感映射：interact_id -> [primary_death_id, secondary_death_id]
 const LETHAL_INTERACTABLE_MAP := {
@@ -93,11 +98,20 @@ func _ready() -> void:
 		if not cutscene_ui.is_playing and not death_screen.visible and not ending_screen.visible and not city_map_ui.is_open:
 			phone_ui.toggle_phone()
 	)
+	hud.phone_ping_clicked.connect(func(contact_name: String):
+		if not cutscene_ui.is_playing and not death_screen.visible and not ending_screen.visible and not city_map_ui.is_open:
+			phone_ui.open_wechat_contact(contact_name)
+	)
+	hud.evidence_button_pressed.connect(_on_evidence_counter)
 	hud.map_button_pressed.connect(_toggle_city_map)
 	city_map_ui.map_closed.connect(func():
 		if not _stage_locked and not cutscene_ui.is_playing:
 			player.can_move = true
 	)
+	phone_ui.phone_reply_feedback.connect(func(heroine: String, text: String, positive: bool):
+		hud.show_relation_feedback(heroine, text, positive)
+	)
+	cutscene_ui.mood_changed.connect(_on_cutscene_mood_changed)
 	phone_ui.chapter_jump_requested.connect(_on_chapter_jump)
 	phone_ui.stage_jump_requested.connect(_on_stage_jump)
 	death_screen.retry_day_requested.connect(_on_retry_day)
@@ -344,7 +358,11 @@ func _play_entry_polish(walk_in: bool) -> void:
 # ============================================================================
 func _load_stage(stage_id: String) -> void:
 	_clear_world()
+	_stage_seq += 1
 	_stage_id = stage_id
+	hud.close_inspect_panel()
+	if camera:
+		camera.zoom = Vector2.ONE
 	var st_info: Dictionary = STAGE_TRANSITIONS.get(stage_id, {})
 	if st_info.has("loc"):
 		GameState.unlock_location(str(st_info["loc"]))
@@ -478,7 +496,7 @@ func _load_stage(stage_id: String) -> void:
 			darkness_overlay.color = Color(0.01, 0.015, 0.02, 0.78)
 			AudioManager.set_atmosphere(40.0, 0.0, 0.65)
 			GameState.set_day_meta(3, "14:20", "星渊互动 · 闹鬼杂物室", "打开手电（PC按 F）！先拿扫把远距离拆解废纸堆机关，再清扫深处古镜")
-			hud.show_subtitle("杂物室伸手不见五指。点【手电】照亮地面废纸堆（PC按 F），绝不要直接踩上去！", 5.5)
+			hud.show_subtitle("杂物室伸手不见五指，空气里弥漫着发霉的纸张味……", 4.5)
 			hud.show_deja_vu(7)
 			_spawn_interactable("d3_take_broom", 345, "拾取墙边的长柄扫把")
 			_spawn_interactable("d3_disarm_shelf", 620, "用扫把远远挑翻重货架并顺势假摔", "直接往前踩进废纸堆", true)
@@ -554,7 +572,7 @@ func _load_stage(stage_id: String) -> void:
 			darkness_overlay.color = Color(0.01, 0.015, 0.025, 0.80)
 			AudioManager.set_atmosphere(42.0, 0.85, 0.55)
 			GameState.set_day_meta(4, "01:40", "暴雨校园旧楼档案室", "打开手电（PC按 F）翻找铁皮档案柜找回平反 U 盘，再赴网吧与急诊")
-			hud.show_subtitle("暴雨停电的旧教学楼。点【手电】（PC按 F）逐个搜查铁皮柜，找回许老师父亲的冤案旧档！", 5.5)
+			hud.show_subtitle("暴雨停电的旧教学楼，黑暗中立着几排生锈的铁皮档案柜。", 4.5)
 			_spawn_interactable("d4_cab_1", 380, "翻查 1 号铁皮柜")
 			_spawn_interactable("d4_cab_2", 620, "翻查 2 号铁皮柜")
 			_spawn_interactable("d4_cab_3", 900, "翻查 3 号铁皮柜")
@@ -678,6 +696,85 @@ func _load_stage(stage_id: String) -> void:
 			_spawn_npc("faceless_ghost", "裂面女鬼", 1310, -1, true)
 			_run_day7_abyss_intro()
 
+	_spawn_stage_clues(stage_id)
+	_schedule_stage_phone_ping(stage_id, _stage_seq)
+
+func _on_cutscene_mood_changed(mood: String) -> void:
+	if camera == null or DisplayServer.get_name() == "headless":
+		return
+	var target_z := Vector2.ONE
+	match mood:
+		"yandere":
+			target_z = Vector2(1.09, 1.09)
+			trigger_camera_shake(4.5, 0.20)
+		"broken":
+			target_z = Vector2(1.04, 1.04)
+	if _cam_zoom_tween and _cam_zoom_tween.is_valid():
+		_cam_zoom_tween.kill()
+	_cam_zoom_tween = create_tween()
+	_cam_zoom_tween.tween_property(camera, "zoom", target_z, 0.32).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+func _spawn_stage_clues(stage_id: String) -> void:
+	var clues: Array = _ExpData.STAGE_CLUES.get(stage_id, [])
+	for c in clues:
+		var cid: String = str(c["id"])
+		var prefix: String = "重看：" if GameState.has_clue(cid) else "调查："
+		var it := _spawn_interactable(cid, float(c["x"]), prefix + str(c["prompt"]), "", false, Color(0.76, 0.88, 0.98))
+		it.interact_radius = 96.0
+	# 死后轮回残影：只有真正死过对应死法后，重来该场景才会刷出淡紫色记忆残影！
+	var echo: Dictionary = _ExpData.DEATH_ECHOES.get(stage_id, {})
+	if not echo.is_empty() and GameState.discovered_deaths.has(str(echo["death_id"])):
+		var eit := _spawn_interactable(str(echo["id"]), float(echo["x"]), str(echo["prompt"]), "", false, Color(0.76, 0.58, 0.98))
+		eit.interact_radius = 100.0
+
+func _schedule_stage_phone_ping(stage_id: String, seq: int) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var ping: Dictionary = _ExpData.STAGE_PHONE_PINGS.get(stage_id, {})
+	if ping.is_empty():
+		return
+	var delay_s: float = float(ping.get("delay", 1.8))
+	await get_tree().create_timer(delay_s).timeout
+	while is_inside_tree() and _stage_seq == seq and cutscene_ui.is_playing:
+		await get_tree().create_timer(0.35).timeout
+	if not is_inside_tree() or _stage_seq != seq or death_screen.visible or ending_screen.visible:
+		return
+	hud.show_phone_ping(str(ping["sender"]), str(ping["preview"]), str(ping.get("contact", "")))
+
+func _handle_clue_interact(clue_id: String) -> void:
+	var clues: Array = _ExpData.STAGE_CLUES.get(_stage_id, [])
+	for c in clues:
+		if str(c["id"]) == clue_id:
+			var is_new: bool = GameState.add_clue(clue_id, int(c["day"]), str(c["title"]), str(c["detail"]), str(c["heroine"]))
+			AudioManager.play_sfx("interact")
+			for it in _interactables:
+				if it.interact_id == clue_id:
+					it.prompt_primary = "重看：" + str(c["prompt"])
+					break
+			hud.show_inspect_panel(str(c["title"]), str(c["detail"]), str(c["heroine"]), is_new)
+			return
+
+func _handle_echo_interact(echo_id: String) -> void:
+	var echo: Dictionary = _ExpData.DEATH_ECHOES.get(_stage_id, {})
+	if not echo.is_empty() and str(echo["id"]) == echo_id:
+		AudioManager.play_sfx("heartbeat", 0.55)
+		trigger_camera_shake(4.0, 0.18)
+		hud.show_inspect_panel(str(echo["title"]), str(echo["detail"]), str(echo["heroine"]), false)
+
+func _on_evidence_counter(interact_id: String) -> void:
+	if _stage_locked:
+		return
+	var counter: Dictionary = _ExpData.get_unlocked_counter(interact_id, GameState.discovered_clues)
+	if counter.is_empty():
+		return
+	GameState.record_breakthrough(interact_id)
+	AudioManager.play_sfx("relation_up")
+	var hero: String = str(counter["heroine"])
+	hud.show_relation_feedback(hero, str(counter["feedback"]), true)
+	hud.show_subtitle("【线索破局】%s：“%s”" % [str(counter["speaker"]), str(counter["line"])], 4.2, Color(0.76, 0.94, 0.84))
+	# 触发该对峙点的最优安全破局分支
+	_on_interact(interact_id, false)
+
 # ============================================================================
 # 实操交互核心路由
 # ============================================================================
@@ -686,6 +783,12 @@ func _on_interact(id: String, is_sec: bool) -> void:
 		return
 	_focused_interactable = null
 	hud.set_focused_interactable(null)
+	if id.begins_with("clue_"):
+		_handle_clue_interact(id)
+		return
+	if id.begins_with("echo_"):
+		_handle_echo_interact(id)
+		return
 
 	match id:
 		# ---- DAY 1 ----
@@ -722,14 +825,14 @@ func _on_interact(id: String, is_sec: bool) -> void:
 			player.sprite.facing = -1
 			player.can_move = true
 			_stage_locked = false
-			hud.show_subtitle("卧室门已合上，客厅隐约传来低泣。向左下床走到主卧门缝处偷看。", 4.8)
+			hud.show_subtitle("卧室门轻轻合上，客厅里隐约传来压抑的低泣声……", 4.5)
 			_spawn_interactable("d1_door_crack", 1160, "透过主卧门缝窥探客厅沙发")
 
 		"d1_door_crack":
 			GameState.saw_password_door_crack = true
 			_disable_interactable("d1_door_crack")
 			await DayCutscenes.play_day1_door_crack_0414(self)
-			hud.show_subtitle("记住密码 0414！现在退回主卧大床装睡（凌晨 02:00 将至）。", 4.5, Color(0.98, 0.84, 0.45))
+			hud.show_subtitle("密码是 0414……趁凌晨 02:00 还没到，不妨去客厅看看地上的碎瓷片与茶几，再回床上躺好。", 5.2, Color(0.95, 0.88, 0.72))
 			_spawn_interactable("d1_bed_stealth", 1345, "退回床上装睡（凌晨 02:00 将至）")
 
 		"d1_bed_stealth":
@@ -889,7 +992,7 @@ func _on_interact(id: String, is_sec: bool) -> void:
 			_has_broom = true
 			room_art.extra_state["has_broom"] = true
 			_disable_interactable("d3_take_broom")
-			hud.show_subtitle("已拾取长柄扫把！现在走到废纸堆前安全距离，点击交互按钮挑翻重货架。", 4.0)
+			hud.show_subtitle("拾起了墙角的长柄扫把。", 3.5)
 
 		"d3_disarm_shelf":
 			if is_sec or not _has_broom:
@@ -1087,7 +1190,7 @@ func _on_interact(id: String, is_sec: bool) -> void:
 				GameState.linwei_answered_phone = true
 				hud.show_subtitle("林微接听电话后，把修好的全家福摆回桌上！现在午夜将至——快在 45 秒内封严全部 5 处反光面！", 5.5, Color(0.98, 0.82, 0.45))
 			else:
-				hud.show_subtitle("午夜将至！快在 45 秒内跑遍全屋，用黑布遮严全部 5 处反光面！", 5.0, Color(0.98, 0.55, 0.45))
+				hud.show_subtitle("午夜将至，用黑布遮严屋里的 5 处反光面。", 5.0, Color(0.95, 0.88, 0.72))
 			_start_midnight_mirror_sealing()
 
 		"seal_mirror_foyer", "seal_mirror_table", "seal_mirror_tv", "seal_mirror_bath", "seal_mirror_vanity":
@@ -1190,7 +1293,7 @@ func _on_interact(id: String, is_sec: bool) -> void:
 			GameState.clue_0414_audio = true
 			GameState.save_meta()
 			player.can_move = false
-			hud.show_subtitle("播放 04/14 原声！镜中陆沉扑来夺舍——在游标进入红金区瞬间按下【精准反击】击溃原主残魂！", 5.0, Color(0.98, 0.50, 0.45))
+			hud.show_subtitle("04/14 原声回荡，镜中残影扑面而来！", 4.5, Color(0.95, 0.88, 0.72))
 			qte_ui.start_timing_strike("精准反击 · 抹杀镜中原主陆沉残魂！", 3, 1.15, 0.14)
 			var win1: bool = await qte_ui.finished
 			player.can_move = true
@@ -1199,13 +1302,13 @@ func _on_interact(id: String, is_sec: bool) -> void:
 				_npcs["mirror_luchen"].visible = false
 				trigger_camera_shake(14.0, 0.4)
 				SceneManager.flash_screen(Color(1.0, 0.90, 0.65, 0.6), 0.45)
-				hud.show_subtitle("原主残魂灰飞烟灭！在觉醒众人的掩护下，冲到最右侧连击 3 次击碎真相之镜！", 5.0, Color(0.98, 0.86, 0.48))
+				hud.show_subtitle("原主残魂消散，右侧的真相之镜露出了裂痕！", 4.5, Color(0.95, 0.88, 0.72))
 			else:
 				GameState.trigger_death(27)
 
 		"d7_shatter_truth_mirror":
 			if _mirror_boss_phase < 2:
-				hud.show_subtitle("先击溃身前的镜中陆沉残魂，才能突破到真相之镜前！", 3.5, Color(0.98, 0.48, 0.45))
+				hud.show_subtitle("镜中残影挡在身前，无法靠近真相之镜。", 3.5, Color(0.95, 0.88, 0.72))
 				return
 			_mirror_hp -= 1
 			room_art.extra_state["truth_mirror_hp"] = _mirror_hp
@@ -1275,6 +1378,7 @@ func _on_death_triggered(death_id: int) -> void:
 	player.can_move = false
 	city_map_ui.visible = false
 	city_map_ui.is_open = false
+	hud.close_inspect_panel()
 	AudioManager.set_heartbeat(0.0)
 	trigger_camera_shake(12.0, 0.32)
 	death_screen.show_death(death_id, GameState.last_death_was_new)
@@ -1282,6 +1386,7 @@ func _on_death_triggered(death_id: int) -> void:
 func _on_ending_triggered(ending_id: String) -> void:
 	_stage_locked = true
 	player.can_move = false
+	hud.close_inspect_panel()
 	AudioManager.set_heartbeat(0.0)
 	ending_screen.show_ending(ending_id)
 
@@ -1354,9 +1459,28 @@ func _process(delta: float) -> void:
 	camera.position.y = 360.0
 
 	hud.set_stamina(player.stamina)
-	var modal_open: bool = cutscene_ui.is_playing or city_map_ui.is_open or phone_ui.visible or audio_minigame.visible or computer_ui.visible or death_screen.visible or ending_screen.visible or breath_ui.visible or qte_ui.visible
+	var modal_open: bool = cutscene_ui.is_playing or city_map_ui.is_open or hud.is_inspect_open() or phone_ui.visible or audio_minigame.visible or computer_ui.visible or death_screen.visible or ending_screen.visible or breath_ui.visible or qte_ui.visible
 	player.input_blocked = modal_open
 	hud.set_touch_controls_allowed(not modal_open)
+
+	# 靠近黑化女主/怨灵时的近距离心跳与呼吸暗角氛围
+	if not modal_open and _stage_id != "day7_abyss_boss":
+		var min_dark_dist := 9999.0
+		for npc_val in _npcs.values():
+			if is_instance_valid(npc_val) and npc_val is CharacterSprite:
+				var npc: CharacterSprite = npc_val
+				if npc.visible and npc.dark_mode:
+					min_dark_dist = minf(min_dark_dist, absf(npc.position.x - player.position.x))
+		if min_dark_dist < 240.0:
+			var closeness := 1.0 - (min_dark_dist / 240.0)
+			_blood_pulse = maxf(_blood_pulse, closeness * 0.22)
+			_proximity_hb_cd -= delta
+			if _proximity_hb_cd <= 0.0:
+				AudioManager.play_sfx("heartbeat", 0.30 + closeness * 0.35)
+				_proximity_hb_cd = lerpf(1.35, 0.68, closeness)
+		else:
+			_blood_pulse = maxf(0.0, _blood_pulse - delta * 0.35)
+			_proximity_hb_cd = 0.0
 
 	# 后处理 Shader 动态联动
 	var mat := post_fx.material as ShaderMaterial
@@ -1370,17 +1494,17 @@ func _process(delta: float) -> void:
 		return
 
 	# 手机热键
-	if Input.is_action_just_pressed("toggle_phone") and not death_screen.visible and not ending_screen.visible and not city_map_ui.is_open:
+	if Input.is_action_just_pressed("toggle_phone") and not death_screen.visible and not ending_screen.visible and not city_map_ui.is_open and not hud.is_inspect_open():
 		phone_ui.toggle_phone()
 
 	# 城市场景地图热键 [M]
-	if Input.is_physical_key_pressed(KEY_M) and not _m_key_held and not death_screen.visible and not ending_screen.visible:
+	if Input.is_physical_key_pressed(KEY_M) and not _m_key_held and not death_screen.visible and not ending_screen.visible and not hud.is_inspect_open():
 		_m_key_held = true
 		_toggle_city_map()
 	elif not Input.is_physical_key_pressed(KEY_M):
 		_m_key_held = false
 
-	if _stage_locked or city_map_ui.is_open or phone_ui.visible or audio_minigame.visible or computer_ui.visible:
+	if _stage_locked or city_map_ui.is_open or hud.is_inspect_open() or phone_ui.visible or audio_minigame.visible or computer_ui.visible:
 		if _focused_interactable != null:
 			_focused_interactable = null
 		hud.set_focused_interactable(null)
@@ -1495,3 +1619,10 @@ func _process(delta: float) -> void:
 			_focused_interactable.fire(false)
 		elif Input.is_action_just_pressed("secondary_action"):
 			_focused_interactable.fire(true)
+		elif Input.is_physical_key_pressed(KEY_R) and not _r_key_held:
+			_r_key_held = true
+			var c_hit: Dictionary = _ExpData.get_unlocked_counter(_focused_interactable.interact_id, GameState.discovered_clues)
+			if not c_hit.is_empty():
+				_on_evidence_counter(_focused_interactable.interact_id)
+	if not Input.is_physical_key_pressed(KEY_R):
+		_r_key_held = false

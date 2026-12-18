@@ -62,44 +62,44 @@ func _build_ui() -> void:
 	_panel = PanelContainer.new()
 	_panel.theme = GameState.ui_theme
 	_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_panel.offset_left = -255
-	_panel.offset_right = 255
-	_panel.offset_top = -232
-	_panel.offset_bottom = -74
+	_panel.offset_left = -240
+	_panel.offset_right = 240
+	_panel.offset_top = -134
+	_panel.offset_bottom = -16
 	var p_sb := StyleBoxFlat.new()
-	p_sb.bg_color = Color(0.06, 0.065, 0.095, 0.94)
-	p_sb.border_color = Color(0.96, 0.78, 0.44, 0.75)
+	p_sb.bg_color = Color(0.05, 0.06, 0.09, 0.58)
+	p_sb.border_color = Color(0.96, 0.78, 0.44, 0.62)
 	p_sb.border_width_top = 2
 	p_sb.border_width_left = 1
 	p_sb.border_width_right = 1
 	p_sb.border_width_bottom = 1
-	p_sb.set_corner_radius_all(16)
-	p_sb.shadow_color = Color(0, 0, 0, 0.65)
-	p_sb.shadow_size = 20
-	p_sb.content_margin_left = 20
-	p_sb.content_margin_right = 20
-	p_sb.content_margin_top = 14
-	p_sb.content_margin_bottom = 14
+	p_sb.set_corner_radius_all(12)
+	p_sb.shadow_color = Color(0, 0, 0, 0.35)
+	p_sb.shadow_size = 10
+	p_sb.content_margin_left = 16
+	p_sb.content_margin_right = 16
+	p_sb.content_margin_top = 8
+	p_sb.content_margin_bottom = 8
 	_panel.add_theme_stylebox_override("panel", p_sb)
 	add_child(_panel)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 10)
+	vbox.add_theme_constant_override("separation", 6)
 	_panel.add_child(vbox)
 
 	_lbl_title = Label.new()
 	_lbl_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_lbl_title.add_theme_font_size_override("font_size", 20)
+	_lbl_title.add_theme_font_size_override("font_size", 15)
 	_lbl_title.add_theme_color_override("font_color", Color(0.98, 0.82, 0.48))
 	vbox.add_child(_lbl_title)
 
 	_bar = ProgressBar.new()
 	_bar.max_value = 100.0
-	_bar.custom_minimum_size = Vector2(0, 26)
+	_bar.custom_minimum_size = Vector2(0, 16)
 	vbox.add_child(_bar)
 
 	_timing_view = TimingStrikeView.new()
-	_timing_view.custom_minimum_size = Vector2(0, 32)
+	_timing_view.custom_minimum_size = Vector2(0, 24)
 	_timing_view.visible = false
 	vbox.add_child(_timing_view)
 

@@ -223,16 +223,28 @@ func _build_ui() -> void:
 		lock_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		thumb_box.add_child(lock_veil)
 
+		var badge_bg := PanelContainer.new()
+		badge_bg.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		badge_bg.offset_left = -104
+		badge_bg.offset_right = -6
+		badge_bg.offset_top = 6
+		badge_bg.offset_bottom = 28
+		badge_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var b_sb := StyleBoxFlat.new()
+		b_sb.bg_color = Color(0.04, 0.05, 0.08, 0.82)
+		b_sb.set_corner_radius_all(6)
+		b_sb.content_margin_left = 6
+		b_sb.content_margin_right = 6
+		b_sb.content_margin_top = 2
+		b_sb.content_margin_bottom = 2
+		badge_bg.add_theme_stylebox_override("panel", b_sb)
+		thumb_box.add_child(badge_bg)
+
 		var badge := Label.new()
-		badge.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-		badge.offset_left = -126
-		badge.offset_right = -6
-		badge.offset_top = 6
-		badge.offset_bottom = 28
-		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		badge.add_theme_font_size_override("font_size", 12)
+		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		badge.add_theme_font_size_override("font_size", 11)
 		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		thumb_box.add_child(badge)
+		badge_bg.add_child(badge)
 
 		var info_h := HBoxContainer.new()
 		info_h.mouse_filter = Control.MOUSE_FILTER_IGNORE

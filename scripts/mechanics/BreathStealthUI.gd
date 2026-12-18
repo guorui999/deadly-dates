@@ -25,8 +25,8 @@ var _bar_oxy: ProgressBar
 var _bar_exp: ProgressBar
 var _lbl_wave: Label
 var _touch_holding: bool = false
-var _base_panel_left: float = -260.0
-var _base_panel_right: float = 260.0
+var _base_panel_left: float = -290.0
+var _base_panel_right: float = 290.0
 
 class BreathVignette extends Control:
 	var suffocation: float = 0.0 # 0..1 (氧气越低越高)
@@ -74,79 +74,109 @@ func _build_ui() -> void:
 
 	_panel = PanelContainer.new()
 	_panel.theme = GameState.ui_theme
-	_panel.custom_minimum_size = Vector2(520, 236)
+	_panel.custom_minimum_size = Vector2(580, 108)
 	_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_panel.offset_left = _base_panel_left
 	_panel.offset_right = _base_panel_right
-	_panel.offset_top = -274
-	_panel.offset_bottom = -38
+	_panel.offset_top = -126
+	_panel.offset_bottom = -14
 	var p_sb := StyleBoxFlat.new()
-	p_sb.bg_color = Color(0.05, 0.06, 0.09, 0.92)
-	p_sb.border_color = Color(0.88, 0.32, 0.34, 0.65)
+	p_sb.bg_color = Color(0.04, 0.05, 0.08, 0.56)
+	p_sb.border_color = Color(0.88, 0.76, 0.52, 0.52)
 	p_sb.border_width_top = 2
 	p_sb.border_width_left = 1
 	p_sb.border_width_right = 1
 	p_sb.border_width_bottom = 1
-	p_sb.set_corner_radius_all(16)
-	p_sb.shadow_color = Color(0, 0, 0, 0.65)
-	p_sb.shadow_size = 20
-	p_sb.content_margin_left = 22
-	p_sb.content_margin_right = 22
-	p_sb.content_margin_top = 14
-	p_sb.content_margin_bottom = 14
+	p_sb.set_corner_radius_all(12)
+	p_sb.shadow_color = Color(0, 0, 0, 0.35)
+	p_sb.shadow_size = 10
+	p_sb.content_margin_left = 16
+	p_sb.content_margin_right = 16
+	p_sb.content_margin_top = 8
+	p_sb.content_margin_bottom = 8
 	_panel.add_theme_stylebox_override("panel", p_sb)
 	add_child(_panel)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 8)
+	vbox.add_theme_constant_override("separation", 5)
 	_panel.add_child(vbox)
 
+	var top_row := HBoxContainer.new()
+	top_row.add_theme_constant_override("separation", 10)
+	vbox.add_child(top_row)
+
 	_lbl_title = Label.new()
-	_lbl_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_lbl_title.add_theme_font_size_override("font_size", 20)
+	_lbl_title.add_theme_font_size_override("font_size", 14)
 	_lbl_title.add_theme_color_override("font_color", Color(0.96, 0.88, 0.72))
-	vbox.add_child(_lbl_title)
+	top_row.add_child(_lbl_title)
 
 	_lbl_wave = Label.new()
-	_lbl_wave.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_lbl_wave.add_theme_color_override("font_color", Color(0.75, 0.78, 0.82))
-	vbox.add_child(_lbl_wave)
+	_lbl_wave.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_lbl_wave.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_lbl_wave.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_lbl_wave.add_theme_font_size_override("font_size", 12)
+	_lbl_wave.add_theme_color_override("font_color", Color(0.82, 0.85, 0.90, 0.88))
+	top_row.add_child(_lbl_wave)
 
 	_lbl_state = Label.new()
 	_lbl_state.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_lbl_state.add_theme_font_size_override("font_size", 21)
+	_lbl_state.add_theme_font_size_override("font_size", 15)
 	vbox.add_child(_lbl_state)
 
+	var ctrl_row := HBoxContainer.new()
+	ctrl_row.add_theme_constant_override("separation", 12)
+	vbox.add_child(ctrl_row)
+
+	var oxy_box := VBoxContainer.new()
+	oxy_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	oxy_box.add_theme_constant_override("separation", 2)
+	ctrl_row.add_child(oxy_box)
 	var l1 := Label.new()
-	l1.text = "气息（过低会窒息）"
-	l1.add_theme_font_size_override("font_size", 12)
-	vbox.add_child(l1)
+	l1.text = "气息"
+	l1.add_theme_font_size_override("font_size", 11)
+	l1.add_theme_color_override("font_color", Color(0.82, 0.88, 0.94, 0.90))
+	oxy_box.add_child(l1)
 	_bar_oxy = ProgressBar.new()
 	_bar_oxy.max_value = 100.0
 	_bar_oxy.value = 100.0
 	_bar_oxy.show_percentage = false
-	_bar_oxy.custom_minimum_size = Vector2(0, 14)
-	vbox.add_child(_bar_oxy)
+	_bar_oxy.custom_minimum_size = Vector2(0, 9)
+	oxy_box.add_child(_bar_oxy)
 
+	var exp_box := VBoxContainer.new()
+	exp_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	exp_box.add_theme_constant_override("separation", 2)
+	ctrl_row.add_child(exp_box)
 	var l2 := Label.new()
-	l2.text = "暴露（危险时未屏息会飙升）"
-	l2.add_theme_font_size_override("font_size", 12)
-	vbox.add_child(l2)
+	l2.text = "暴露"
+	l2.add_theme_font_size_override("font_size", 11)
+	l2.add_theme_color_override("font_color", Color(0.92, 0.82, 0.82, 0.90))
+	exp_box.add_child(l2)
 	_bar_exp = ProgressBar.new()
 	_bar_exp.max_value = 100.0
 	_bar_exp.value = 0.0
 	_bar_exp.show_percentage = false
-	_bar_exp.custom_minimum_size = Vector2(0, 14)
-	vbox.add_child(_bar_exp)
+	_bar_exp.custom_minimum_size = Vector2(0, 9)
+	exp_box.add_child(_bar_exp)
 
 	var btn_hold := Button.new()
-	btn_hold.text = "按住屏息（PC 按住空格）"
+	btn_hold.text = "按住屏息 [空格]"
 	btn_hold.focus_mode = Control.FOCUS_NONE
-	btn_hold.custom_minimum_size = Vector2(0, 44)
-	btn_hold.add_theme_font_size_override("font_size", 16)
+	btn_hold.custom_minimum_size = Vector2(150, 32)
+	btn_hold.add_theme_font_size_override("font_size", 13)
+	var b_sb := StyleBoxFlat.new()
+	b_sb.bg_color = Color(0.10, 0.13, 0.18, 0.72)
+	b_sb.border_color = Color(0.90, 0.78, 0.52, 0.75)
+	b_sb.set_border_width_all(1)
+	b_sb.set_corner_radius_all(8)
+	btn_hold.add_theme_stylebox_override("normal", b_sb)
+	var b_sb_h := b_sb.duplicate() as StyleBoxFlat
+	b_sb_h.bg_color = Color(0.18, 0.22, 0.30, 0.88)
+	btn_hold.add_theme_stylebox_override("hover", b_sb_h)
+	btn_hold.add_theme_stylebox_override("pressed", b_sb_h)
 	btn_hold.button_down.connect(func(): _touch_holding = true)
 	btn_hold.button_up.connect(func(): _touch_holding = false)
-	vbox.add_child(btn_hold)
+	ctrl_row.add_child(btn_hold)
 
 func start_challenge(title: String, hint: String, waves: int = 3, danger_sec: float = 2.6, safe_sec: float = 1.9) -> void:
 	_title = title

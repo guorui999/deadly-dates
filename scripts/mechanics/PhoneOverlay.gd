@@ -4,6 +4,7 @@ extends Control
 signal phone_unlocked_now
 signal chapter_jump_requested(day: int)
 signal stage_jump_requested(stage_id: String, day: int)
+signal phone_reply_feedback(heroine: String, text: String, positive: bool)
 
 # 2026 旗舰全面屏仿真手机 UI
 # 架构：真实手机锁屏 -> 手机桌面（天气组件 + 矢量应用图标 + 毛玻璃 Dock）-> 独立仿真 App（微信4栏+双层聊天 / 相册 / 资讯 / 死法画册 / 时间回溯）
@@ -127,6 +128,11 @@ class AppVectorIcon extends Control:
 				for li: int in range(3):
 					var ly: float = r2.position.y + h2 * (0.44 + float(li) * 0.19)
 					draw_line(Vector2(r2.position.x + 4, ly), Vector2(r2.end.x - 4, ly), Color(0.76, 0.74, 0.70), 1.4)
+			"clues":
+				# 侦探线索板（放大镜 + 金色图钉）
+				draw_arc(c + Vector2(-s * 0.05, -s * 0.05), s * 0.20, 0.0, TAU, 24, Color(0.95, 0.84, 0.54), 2.4, true)
+				draw_line(c + Vector2(s * 0.09, s * 0.09), c + Vector2(s * 0.24, s * 0.24), Color(0.95, 0.84, 0.54), 3.0, true)
+				draw_circle(c + Vector2(-s * 0.05, -s * 0.05), s * 0.06, Color(0.46, 0.90, 0.66))
 			"loop":
 				# 时间回溯表盘
 				draw_arc(c, s * 0.27, 0.0, TAU, 28, Color(0.95, 0.80, 0.46, 0.95), 2.2, true)
@@ -571,6 +577,7 @@ func _rebuild_desktop() -> void:
 		["album", "相册", Color(0.97, 0.97, 0.98), ""],
 		["news", "资讯", Color(0.92, 0.27, 0.28), str(unread_news) if unread_news > 0 else ""],
 		["deaths", "死法画册", Color(0.96, 0.95, 0.92), str(GameState.get_death_count()) if GameState.get_death_count() > 0 else ""],
+		["clues", "线索板", Color(0.13, 0.16, 0.23), str(GameState.get_clue_count()) if GameState.get_clue_count() > 0 else ""],
 		["loop", "时间回溯", Color(0.11, 0.13, 0.18), ""],
 		["lock", "锁屏", Color(0.18, 0.21, 0.27), ""]
 	]
@@ -892,6 +899,23 @@ func toggle_phone() -> void:
 		tw.tween_property(_phone_root, "offset_top", -342.0, 0.20).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		tw.tween_property(_phone_root, "offset_bottom", 342.0, 0.20).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
+func open_wechat_contact(contact_name: String) -> void:
+	if not visible:
+		toggle_phone()
+	if not GameState.phone_unlocked:
+		return
+	_active_app = "wechat"
+	_wechat_tab = "chats"
+	_selected_chat = {}
+	for grp in StoryData.PHONE_CHATS.values():
+		for entry: Dictionary in grp:
+			if str(entry.get("contact", "")) == contact_name:
+				_selected_chat = entry
+				break
+		if not _selected_chat.is_empty():
+			break
+	_refresh_view()
+
 func _on_home_indicator_pressed() -> void:
 	AudioManager.play_sfx("interact")
 	if not GameState.phone_unlocked:
@@ -1065,6 +1089,13 @@ func _render_active_app() -> void:
 		"deaths":
 			_lbl_header.text = "死法画册 (%d/27)" % GameState.get_death_count()
 			_render_deaths()
+		"clues":
+			var exp_data = preload("res://scripts/data/ExplorationData.gd")
+			_lbl_header.text = "线索板 (%d/%d)" % [GameState.get_clue_count(), exp_data.get_total_clues()]
+			_render_clues()
+		"moments":
+			_lbl_header.text = "朋友圈 · 时间线比对"
+			_render_moments()
 		"loop":
 			_lbl_header.text = "七日回溯"
 			_render_loop()
@@ -1327,8 +1358,10 @@ func _render_wechat_contacts() -> void:
 			h.add_child(lb)
 
 func _render_wechat_discover() -> void:
+	_add_wechat_menu_item("朋友圈 · 矛盾比对", "已戳穿 %d / 3 处时间线矛盾" % GameState.exposed_contradictions.size(), func(): _open_app("moments"))
 	_add_wechat_menu_item("江城本地资讯", "查看今日新闻推送", func(): _open_app("news"))
 	_add_wechat_menu_item("手机相册线索", "检视 04/14 镜面原图", func(): _open_app("album"))
+	_add_wechat_menu_item("线索板档案", "已收录 %d 条真相线索" % GameState.get_clue_count(), func(): _open_app("clues"))
 	_add_wechat_menu_item("死法画册档案", "已记录 %d / 27" % GameState.get_death_count(), func(): _open_app("deaths"))
 	_add_wechat_menu_item("七日时间回溯", "跳转任意章节重新推理", func(): _open_app("loop"))
 
@@ -1477,6 +1510,199 @@ func _render_chat_detail(entry: Dictionary) -> void:
 		else:
 			row.add_child(_make_avatar(cname, 36, false))
 			row.add_child(bub)
+
+	# 实时查岗来信与可交互回复分支（选择不同回复会立刻改变女主态度！）
+	var exp_data = preload("res://scripts/data/ExplorationData.gd")
+	var pings: Array = exp_data.get_pings_for_contact(cname, GameState.current_day)
+	for ping: Dictionary in pings:
+		var pid: String = str(ping["id"])
+		var t_live := Label.new()
+		t_live.text = "DAY %d · 实时查岗" % int(ping.get("day", 1))
+		t_live.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		t_live.add_theme_font_size_override("font_size", 11)
+		t_live.add_theme_color_override("font_color", Color(0.50, 0.86, 0.68))
+		cv.add_child(t_live)
+
+		_append_chat_bubble(cv, cname, str(ping["preview"]), false)
+
+		var choices: Array = ping.get("choices", [])
+		if GameState.has_phone_reply(pid):
+			var idx: int = clampi(GameState.get_phone_reply(pid), 0, choices.size() - 1)
+			var ch: Dictionary = choices[idx]
+			_append_chat_bubble(cv, "陆沉", str(ch["player_text"]), true)
+			_append_chat_bubble(cv, cname, str(ch["npc_reply"]), false)
+		else:
+			var reply_box := PanelContainer.new()
+			var rsb := StyleBoxFlat.new()
+			rsb.bg_color = Color(0.09, 0.11, 0.15, 0.96)
+			rsb.border_color = Color(0.88, 0.76, 0.50, 0.55)
+			rsb.set_border_width_all(1)
+			rsb.set_corner_radius_all(10)
+			rsb.content_margin_left = 10
+			rsb.content_margin_right = 10
+			rsb.content_margin_top = 8
+			rsb.content_margin_bottom = 8
+			reply_box.add_theme_stylebox_override("panel", rsb)
+			cv.add_child(reply_box)
+
+			var rv := VBoxContainer.new()
+			rv.add_theme_constant_override("separation", 6)
+			reply_box.add_child(rv)
+
+			var rh := Label.new()
+			rh.text = "选择如何回复她："
+			rh.add_theme_font_size_override("font_size", 11)
+			rh.add_theme_color_override("font_color", Color(0.92, 0.84, 0.60))
+			rv.add_child(rh)
+
+			for ci: int in range(choices.size()):
+				var ch_d: Dictionary = choices[ci]
+				var rb := Button.new()
+				rb.text = str(ch_d["label"])
+				rb.focus_mode = Control.FOCUS_NONE
+				rb.alignment = HORIZONTAL_ALIGNMENT_LEFT
+				rb.autowrap_mode = TextServer.AUTOWRAP_WORD
+				rb.add_theme_font_size_override("font_size", 12)
+				rb.add_theme_color_override("font_color", Color(0.94, 0.95, 0.98))
+				var bsb := StyleBoxFlat.new()
+				bsb.bg_color = Color(0.14, 0.17, 0.22, 1.0)
+				bsb.border_color = Color(0.76, 0.80, 0.88, 0.35)
+				bsb.set_border_width_all(1)
+				bsb.set_corner_radius_all(8)
+				bsb.content_margin_left = 10
+				bsb.content_margin_right = 10
+				bsb.content_margin_top = 7
+				bsb.content_margin_bottom = 7
+				rb.add_theme_stylebox_override("normal", bsb)
+				var bsb_h := bsb.duplicate() as StyleBoxFlat
+				bsb_h.bg_color = Color(0.20, 0.24, 0.32, 1.0)
+				bsb_h.border_color = Color(0.94, 0.84, 0.56, 0.85)
+				rb.add_theme_stylebox_override("hover", bsb_h)
+				var cap_pid: String = pid
+				var cap_idx: int = ci
+				var cap_sender: String = str(ping["sender"])
+				var cap_fb: String = str(ch_d["feedback"])
+				var cap_pos: bool = bool(ch_d["positive"])
+				rb.pressed.connect(func():
+					AudioManager.play_sfx("interact")
+					GameState.record_phone_reply(cap_pid, cap_idx)
+					phone_reply_feedback.emit(cap_sender, cap_fb, cap_pos)
+					_render_active_app()
+				)
+				rv.add_child(rb)
+
+func _append_chat_bubble(parent: VBoxContainer, avatar_name: String, txt: String, is_me: bool) -> void:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_END if is_me else BoxContainer.ALIGNMENT_BEGIN
+	row.add_theme_constant_override("separation", 8)
+	parent.add_child(row)
+	var bub := PanelContainer.new()
+	var b_sb := StyleBoxFlat.new()
+	b_sb.bg_color = Color(0.17, 0.65, 0.35, 1.0) if is_me else Color(0.175, 0.178, 0.195, 1.0)
+	b_sb.set_corner_radius_all(8)
+	b_sb.content_margin_left = 11
+	b_sb.content_margin_right = 11
+	b_sb.content_margin_top = 8
+	b_sb.content_margin_bottom = 8
+	bub.add_theme_stylebox_override("panel", b_sb)
+	var ml := Label.new()
+	ml.text = txt
+	ml.autowrap_mode = TextServer.AUTOWRAP_WORD
+	ml.custom_minimum_size = Vector2(minf(216.0, maxf(44.0, float(txt.length()) * 14.0)), 0)
+	ml.add_theme_font_size_override("font_size", 13)
+	ml.add_theme_color_override("font_color", Color(0.05, 0.11, 0.07) if is_me else Color(0.93, 0.94, 0.97))
+	bub.add_child(ml)
+	if is_me:
+		row.add_child(bub)
+		row.add_child(_make_avatar("陆沉", 36, false))
+	else:
+		row.add_child(_make_avatar(avatar_name, 36, false))
+		row.add_child(bub)
+
+func _render_moments() -> void:
+	var exp_data = preload("res://scripts/data/ExplorationData.gd")
+	var m := MarginContainer.new()
+	m.add_theme_constant_override("margin_left", 12)
+	m.add_theme_constant_override("margin_right", 12)
+	m.add_theme_constant_override("margin_top", 10)
+	m.add_theme_constant_override("margin_bottom", 14)
+	_tab_content.add_child(m)
+	var mv := VBoxContainer.new()
+	mv.add_theme_constant_override("separation", 12)
+	m.add_child(mv)
+
+	_add_app_card(mv, "朋友圈 · 交叉时间线", "对照两位女主在同一时间发出的动态，戳穿其中的谎言即可直接录入「线索板」。", Color(0.94, 0.84, 0.56))
+
+	for item: Dictionary in exp_data.MOMENTS_CONTRADICTIONS:
+		var cid: String = str(item["id"])
+		var exposed: bool = GameState.has_contradiction(cid)
+		var card := PanelContainer.new()
+		var csb := StyleBoxFlat.new()
+		csb.bg_color = Color(0.10, 0.11, 0.14, 0.98)
+		csb.border_color = Color(0.45, 0.90, 0.65, 0.65) if exposed else Color(0.86, 0.74, 0.48, 0.35)
+		csb.set_border_width_all(1)
+		csb.set_corner_radius_all(12)
+		csb.content_margin_left = 12
+		csb.content_margin_right = 12
+		csb.content_margin_top = 10
+		csb.content_margin_bottom = 10
+		card.add_theme_stylebox_override("panel", csb)
+		mv.add_child(card)
+
+		var cv2 := VBoxContainer.new()
+		cv2.add_theme_constant_override("separation", 6)
+		card.add_child(cv2)
+
+		var lt := Label.new()
+		lt.text = ("✓ " if exposed else "● ") + str(item["title"])
+		lt.add_theme_font_size_override("font_size", 14)
+		lt.add_theme_color_override("font_color", Color(0.48, 0.92, 0.68) if exposed else Color(0.95, 0.86, 0.62))
+		cv2.add_child(lt)
+
+		var la := Label.new()
+		la.text = "%s (%s)：%s" % [str(item["post_a_author"]), str(item["post_a_time"]), str(item["post_a_text"])]
+		la.autowrap_mode = TextServer.AUTOWRAP_WORD
+		la.add_theme_font_size_override("font_size", 12)
+		la.add_theme_color_override("font_color", Color(0.84, 0.86, 0.90))
+		cv2.add_child(la)
+
+		var lb := Label.new()
+		lb.text = "%s (%s)：%s" % [str(item["post_b_author"]), str(item["post_b_time"]), str(item["post_b_text"])]
+		lb.autowrap_mode = TextServer.AUTOWRAP_WORD
+		lb.add_theme_font_size_override("font_size", 12)
+		lb.add_theme_color_override("font_color", Color(0.84, 0.86, 0.90))
+		cv2.add_child(lb)
+
+		if exposed:
+			var ld := Label.new()
+			ld.text = "【已戳穿】" + str(item["deduction"])
+			ld.autowrap_mode = TextServer.AUTOWRAP_WORD
+			ld.add_theme_font_size_override("font_size", 12)
+			ld.add_theme_color_override("font_color", Color(0.56, 0.92, 0.72))
+			cv2.add_child(ld)
+		else:
+			var btn := Button.new()
+			btn.text = "戳穿时间线矛盾 → 录入线索板"
+			btn.focus_mode = Control.FOCUS_NONE
+			btn.add_theme_font_size_override("font_size", 12)
+			btn.add_theme_color_override("font_color", Color(0.96, 0.90, 0.72))
+			var bsb := StyleBoxFlat.new()
+			bsb.bg_color = Color(0.15, 0.18, 0.24, 1.0)
+			bsb.border_color = Color(0.90, 0.78, 0.50, 0.70)
+			bsb.set_border_width_all(1)
+			bsb.set_corner_radius_all(8)
+			bsb.content_margin_top = 6
+			bsb.content_margin_bottom = 6
+			btn.add_theme_stylebox_override("normal", bsb)
+			var cap_item: Dictionary = item
+			btn.pressed.connect(func():
+				AudioManager.play_sfx("relation_up")
+				GameState.expose_contradiction(str(cap_item["id"]))
+				GameState.add_clue(str(cap_item["id"]), int(cap_item["day"]), "【矛盾推理】" + str(cap_item["title"]), str(cap_item["deduction"]), str(cap_item["heroine"]))
+				phone_reply_feedback.emit(str(cap_item["heroine"]), "戳穿朋友圈时间线矛盾，新线索已录入", true)
+				_render_active_app()
+			)
+			cv2.add_child(btn)
 
 # ==================== 2. 相册 APP ====================
 func _render_album() -> void:
@@ -1703,6 +1929,39 @@ func _render_loop() -> void:
 				stage_jump_requested.emit(st_id, day_n)
 			)
 			st_grid.add_child(b)
+
+func _render_clues() -> void:
+	var exp_data = preload("res://scripts/data/ExplorationData.gd")
+	var total_clues: int = exp_data.get_total_clues()
+	var found_count: int = GameState.get_clue_count()
+	var m := MarginContainer.new()
+	m.add_theme_constant_override("margin_left", 12)
+	m.add_theme_constant_override("margin_right", 12)
+	m.add_theme_constant_override("margin_top", 10)
+	m.add_theme_constant_override("margin_bottom", 14)
+	_tab_content.add_child(m)
+	var cv := VBoxContainer.new()
+	cv.add_theme_constant_override("separation", 10)
+	m.add_child(cv)
+
+	_add_app_card(cv, "环境调查进度：%d / %d" % [found_count, total_clues], "在各日场景中自由靠近并调查可疑物件，即可自动收录于此。这些细节往往藏着女主真正的软肋与生路。", Color(0.95, 0.85, 0.56))
+
+	if found_count == 0:
+		_add_app_card(cv, "暂无线索记录", "在客厅、办公室、暗巷与山庄里多走动几步，靠近发微光的物件按 [E] 或点击底部选项调查。", Color(0.72, 0.78, 0.88))
+		return
+
+	var items: Array = []
+	for cid: String in GameState.discovered_clues.keys():
+		var entry: Dictionary = GameState.discovered_clues[cid]
+		items.append(entry)
+	items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a.get("day", 1)) < int(b.get("day", 1))
+	)
+	for entry: Dictionary in items:
+		var d_num: int = int(entry.get("day", 1))
+		var hero: String = str(entry.get("heroine", "未知"))
+		var ttl: String = "DAY %d · [%s] %s" % [d_num, hero, str(entry.get("title", ""))]
+		_add_app_card(cv, ttl, str(entry.get("detail", "")), Color(0.56, 0.90, 0.72))
 
 func _add_app_card(parent: VBoxContainer, title_txt: String, body_txt: String, accent: Color) -> void:
 	var p := PanelContainer.new()

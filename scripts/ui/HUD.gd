@@ -2,7 +2,9 @@ class_name HUD
 extends Control
 
 signal phone_button_pressed
+signal phone_ping_clicked(contact_name: String)
 signal map_button_pressed
+signal evidence_button_pressed(interact_id: String)
 
 var _lbl_meta: Label
 var _lbl_obj: Label
@@ -18,10 +20,26 @@ var _rel_title: Label
 var _rel_desc: Label
 var _rel_timer: float = 0.0
 
-# 现代可点击/可触屏交互选项浮条（彻底解决手机无法按 E/Q、电脑也可直接鼠标点选！）
-var _interact_bar: HBoxContainer
+# 实时手机查岗/来信弹窗（右上角可点击直达对应女主微信聊天页）
+var _ping_btn: Button
+var _ping_sender: Label
+var _ping_preview: Label
+var _ping_contact: String = ""
+var _ping_timer: float = 0.0
+
+# 环境线索特写调查面板
+var _inspect_layer: Control
+var _inspect_badge: Label
+var _inspect_tag: Label
+var _inspect_title: Label
+var _inspect_body: Label
+var _inspect_open: bool = false
+
+# 现代可点击/可触屏交互选项浮条（含动态解锁的 [R] 出示线索破局按钮，双行居中防超宽）
+var _interact_bar: VBoxContainer
 var _btn_primary: Button
 var _btn_secondary: Button
+var _btn_evidence: Button
 var _current_interactable: Interactable = null
 
 # 手机/触屏端自动启用的极简半透明虚拟按键层（电脑端自动隐藏）
@@ -234,17 +252,36 @@ func _build_ui() -> void:
 	_lbl_deja.visible = false
 	add_child(_lbl_deja)
 
-	# 底部中央：直接可点击 / 可触屏的现代交互选项胶囊条（手机点按 & 电脑键鼠双支持！）
-	_interact_bar = HBoxContainer.new()
+	# 底部中央：双行居中交互选项胶囊条（[R] 线索破局置顶独立一行，彻底避免三按钮挤出屏幕）
+	_interact_bar = VBoxContainer.new()
 	_interact_bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_interact_bar.offset_left = -300
-	_interact_bar.offset_right = 300
-	_interact_bar.offset_top = -142
-	_interact_bar.offset_bottom = -96
-	_interact_bar.alignment = BoxContainer.ALIGNMENT_CENTER
-	_interact_bar.add_theme_constant_override("separation", 14)
+	_interact_bar.offset_left = -460
+	_interact_bar.offset_right = 460
+	_interact_bar.offset_top = -188
+	_interact_bar.offset_bottom = -92
+	_interact_bar.alignment = BoxContainer.ALIGNMENT_END
+	_interact_bar.add_theme_constant_override("separation", 8)
 	_interact_bar.visible = false
 	add_child(_interact_bar)
+
+	var ev_row := HBoxContainer.new()
+	ev_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_interact_bar.add_child(ev_row)
+
+	_btn_evidence = _make_choice_pill(Color(0.54, 0.90, 0.72), Color(0.09, 0.14, 0.14, 0.94))
+	_btn_evidence.visible = false
+	_btn_evidence.pressed.connect(func():
+		if _current_interactable != null and is_instance_valid(_current_interactable):
+			var target_id: String = _current_interactable.interact_id
+			set_focused_interactable(null)
+			evidence_button_pressed.emit(target_id)
+	)
+	ev_row.add_child(_btn_evidence)
+
+	var main_row := HBoxContainer.new()
+	main_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	main_row.add_theme_constant_override("separation", 14)
+	_interact_bar.add_child(main_row)
 
 	_btn_primary = _make_choice_pill(Color(0.90, 0.78, 0.52), Color(0.11, 0.12, 0.15, 0.90))
 	_btn_primary.pressed.connect(func():
@@ -253,7 +290,7 @@ func _build_ui() -> void:
 			set_focused_interactable(null)
 			target.fire(false)
 	)
-	_interact_bar.add_child(_btn_primary)
+	main_row.add_child(_btn_primary)
 
 	_btn_secondary = _make_choice_pill(Color(0.90, 0.78, 0.52), Color(0.11, 0.12, 0.15, 0.90))
 	_btn_secondary.pressed.connect(func():
@@ -262,7 +299,7 @@ func _build_ui() -> void:
 			set_focused_interactable(null)
 			target.fire(true)
 	)
-	_interact_bar.add_child(_btn_secondary)
+	main_row.add_child(_btn_secondary)
 
 	# 底部电影字幕
 	_lbl_sub = Label.new()
@@ -277,6 +314,155 @@ func _build_ui() -> void:
 	_lbl_sub.add_theme_font_size_override("font_size", 17)
 	_lbl_sub.add_theme_color_override("font_color", Color(0.96, 0.94, 0.90))
 	add_child(_lbl_sub)
+
+	_build_phone_ping_banner()
+	_build_inspect_panel()
+
+func _build_phone_ping_banner() -> void:
+	_ping_btn = Button.new()
+	_ping_btn.focus_mode = Control.FOCUS_NONE
+	_ping_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_ping_btn.offset_left = -346
+	_ping_btn.offset_right = -18
+	_ping_btn.offset_top = 74
+	_ping_btn.offset_bottom = 138
+	_ping_btn.visible = false
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.06, 0.08, 0.11, 0.92)
+	sb.border_color = Color(0.38, 0.86, 0.62, 0.85)
+	sb.border_width_left = 3
+	sb.border_width_top = 1
+	sb.border_width_right = 1
+	sb.border_width_bottom = 1
+	sb.set_corner_radius_all(12)
+	sb.shadow_color = Color(0, 0, 0, 0.45)
+	sb.shadow_size = 10
+	var sb_h := sb.duplicate() as StyleBoxFlat
+	sb_h.bg_color = Color(0.10, 0.14, 0.19, 0.96)
+	sb_h.border_color = Color(0.94, 0.84, 0.56, 0.95)
+	_ping_btn.add_theme_stylebox_override("normal", sb)
+	_ping_btn.add_theme_stylebox_override("hover", sb_h)
+	_ping_btn.add_theme_stylebox_override("pressed", sb_h)
+	_ping_btn.pressed.connect(func():
+		_ping_btn.visible = false
+		_ping_timer = 0.0
+		if _ping_contact != "":
+			phone_ping_clicked.emit(_ping_contact)
+		else:
+			phone_button_pressed.emit()
+	)
+	add_child(_ping_btn)
+
+	var m := MarginContainer.new()
+	m.set_anchors_preset(Control.PRESET_FULL_RECT)
+	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	m.add_theme_constant_override("margin_left", 14)
+	m.add_theme_constant_override("margin_right", 14)
+	m.add_theme_constant_override("margin_top", 8)
+	m.add_theme_constant_override("margin_bottom", 8)
+	_ping_btn.add_child(m)
+
+	var vb := VBoxContainer.new()
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_theme_constant_override("separation", 3)
+	m.add_child(vb)
+
+	_ping_sender = Label.new()
+	_ping_sender.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ping_sender.add_theme_font_size_override("font_size", 12)
+	_ping_sender.add_theme_color_override("font_color", Color(0.48, 0.92, 0.68))
+	vb.add_child(_ping_sender)
+
+	_ping_preview = Label.new()
+	_ping_preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ping_preview.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_ping_preview.add_theme_font_size_override("font_size", 13)
+	_ping_preview.add_theme_color_override("font_color", Color(0.94, 0.95, 0.97))
+	vb.add_child(_ping_preview)
+
+func _build_inspect_panel() -> void:
+	_inspect_layer = Control.new()
+	_inspect_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_inspect_layer.visible = false
+	add_child(_inspect_layer)
+
+	var bg := Button.new()
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.focus_mode = Control.FOCUS_NONE
+	var bg_sb := StyleBoxFlat.new()
+	bg_sb.bg_color = Color(0.02, 0.025, 0.04, 0.62)
+	bg.add_theme_stylebox_override("normal", bg_sb)
+	bg.add_theme_stylebox_override("hover", bg_sb)
+	bg.add_theme_stylebox_override("pressed", bg_sb)
+	bg.pressed.connect(close_inspect_panel)
+	_inspect_layer.add_child(bg)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_inspect_layer.add_child(center)
+
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(560, 0)
+	var csb := StyleBoxFlat.new()
+	csb.bg_color = Color(0.06, 0.07, 0.10, 0.96)
+	csb.border_color = Color(0.90, 0.78, 0.50, 0.88)
+	csb.set_border_width_all(1)
+	csb.border_width_top = 3
+	csb.set_corner_radius_all(14)
+	csb.content_margin_left = 26
+	csb.content_margin_right = 26
+	csb.content_margin_top = 20
+	csb.content_margin_bottom = 20
+	csb.shadow_color = Color(0, 0, 0, 0.60)
+	csb.shadow_size = 18
+	card.add_theme_stylebox_override("panel", csb)
+	center.add_child(card)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 12)
+	card.add_child(vb)
+
+	var top_row := HBoxContainer.new()
+	top_row.add_theme_constant_override("separation", 10)
+	vb.add_child(top_row)
+
+	_inspect_badge = Label.new()
+	_inspect_badge.add_theme_font_size_override("font_size", 12)
+	_inspect_badge.add_theme_color_override("font_color", Color(0.48, 0.92, 0.68))
+	top_row.add_child(_inspect_badge)
+
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_row.add_child(sp)
+
+	_inspect_tag = Label.new()
+	_inspect_tag.add_theme_font_size_override("font_size", 12)
+	_inspect_tag.add_theme_color_override("font_color", Color(0.76, 0.80, 0.88))
+	top_row.add_child(_inspect_tag)
+
+	_inspect_title = Label.new()
+	_inspect_title.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_inspect_title.add_theme_font_size_override("font_size", 20)
+	_inspect_title.add_theme_color_override("font_color", Color(0.96, 0.87, 0.64))
+	vb.add_child(_inspect_title)
+
+	_inspect_body = Label.new()
+	_inspect_body.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_inspect_body.custom_minimum_size = Vector2(500, 0)
+	_inspect_body.add_theme_font_size_override("font_size", 15)
+	_inspect_body.add_theme_color_override("font_color", Color(0.92, 0.91, 0.88))
+	vb.add_child(_inspect_body)
+
+	var foot := HBoxContainer.new()
+	foot.alignment = BoxContainer.ALIGNMENT_END
+	vb.add_child(foot)
+
+	var btn_ok := _make_choice_pill(Color(0.90, 0.78, 0.52), Color(0.12, 0.14, 0.19, 0.94))
+	btn_ok.text = "收起线索 [E / Esc]"
+	btn_ok.custom_minimum_size = Vector2(168, 38)
+	btn_ok.pressed.connect(close_inspect_panel)
+	foot.add_child(btn_ok)
 
 func _make_choice_pill(border_col: Color, bg_col: Color) -> Button:
 	var b := Button.new()
@@ -328,6 +514,15 @@ func set_focused_interactable(it: Interactable) -> void:
 		_btn_secondary.add_theme_stylebox_override("normal", sb)
 	else:
 		_btn_secondary.visible = false
+
+	var exp_data = preload("res://scripts/data/ExplorationData.gd")
+	var counter: Dictionary = exp_data.get_unlocked_counter(it.interact_id, GameState.discovered_clues)
+	if not counter.is_empty():
+		var prefix_r: String = "" if _touch_enabled else "[R] "
+		_btn_evidence.text = prefix_r + str(counter["prompt"])
+		_btn_evidence.visible = true
+	else:
+		_btn_evidence.visible = false
 
 	_interact_bar.visible = true
 
@@ -460,6 +655,51 @@ func set_countdown(text: String) -> void:
 		_lbl_timer.text = text
 		_lbl_timer.visible = true
 
+func show_phone_ping(sender: String, preview: String, contact_name: String = "") -> void:
+	if _ping_btn == null:
+		return
+	_ping_contact = contact_name
+	_ping_sender.text = "微信查岗 · %s  (点击立即回复)" % sender
+	_ping_preview.text = preview
+	var top_y: float = 142.0 if _rel_card.visible else 74.0
+	_ping_btn.offset_top = top_y
+	_ping_btn.offset_bottom = top_y + 64.0
+	_ping_btn.modulate.a = 1.0
+	_ping_btn.visible = true
+	_ping_timer = 5.6
+	AudioManager.play_sfx("phone_vibrate", 0.72)
+
+func show_inspect_panel(title: String, body: String, heroine_tag: String, is_new_clue: bool) -> void:
+	if _inspect_layer == null:
+		return
+	_inspect_title.text = title
+	_inspect_body.text = body
+	_inspect_tag.text = "关联人物：" + heroine_tag
+	if is_new_clue:
+		_inspect_badge.text = "★ 新线索已收入手机 · 线索板"
+		_inspect_badge.add_theme_color_override("font_color", Color(0.48, 0.92, 0.68))
+	else:
+		_inspect_badge.text = "● 已收录环境线索"
+		_inspect_badge.add_theme_color_override("font_color", Color(0.88, 0.78, 0.52))
+	_inspect_open = true
+	_inspect_layer.visible = true
+	set_focused_interactable(null)
+
+func close_inspect_panel() -> void:
+	_inspect_open = false
+	if _inspect_layer:
+		_inspect_layer.visible = false
+
+func is_inspect_open() -> bool:
+	return _inspect_open
+
+func _input(event: InputEvent) -> void:
+	if not _inspect_open:
+		return
+	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
+		close_inspect_panel()
+		get_viewport().set_input_as_handled()
+
 func _process(delta: float) -> void:
 	if _sub_timer > 0.0:
 		_sub_timer -= delta
@@ -475,3 +715,9 @@ func _process(delta: float) -> void:
 			_rel_card.modulate.a = maxf(0.0, _rel_timer / 0.6)
 		if _rel_timer <= 0.0:
 			_rel_card.visible = false
+	if _ping_timer > 0.0:
+		_ping_timer -= delta
+		if _ping_timer < 0.6:
+			_ping_btn.modulate.a = maxf(0.0, _ping_timer / 0.6)
+		if _ping_timer <= 0.0:
+			_ping_btn.visible = false

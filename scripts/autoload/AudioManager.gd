@@ -177,6 +177,27 @@ func set_atmosphere(drone_hz: float = 52.0, rain: float = 0.0, tension: float = 
 func set_heartbeat(bpm: float) -> void:
 	_heartbeat_rate = bpm
 
+func duck_bgm(duration: float = 0.55) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var targets: Array[AudioStreamPlayer] = []
+	var orig_dbs: Array[float] = []
+	for p in [_bgm_player, _custom_bgm_player, _ambient_player]:
+		if p != null and is_instance_valid(p) and p.playing:
+			targets.append(p)
+			orig_dbs.append(p.volume_db)
+			p.volume_db = -50.0
+	if targets.is_empty():
+		return
+	await get_tree().create_timer(duration).timeout
+	if not is_inside_tree():
+		return
+	var tw := create_tween()
+	tw.set_parallel(true)
+	for i in range(targets.size()):
+		if is_instance_valid(targets[i]):
+			tw.tween_property(targets[i], "volume_db", orig_dbs[i], 0.45)
+
 func _play_pooled_wav(wav: AudioStreamWAV, pitch: float = 1.0, vol_db: float = -5.5) -> void:
 	if wav == null or _sfx_pool.is_empty():
 		return

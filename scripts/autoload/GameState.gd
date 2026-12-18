@@ -13,6 +13,10 @@ var max_day_reached: int = 1
 var discovered_deaths: Dictionary = {} # String(id) -> true
 var discovered_endings: Dictionary = {} # ending_id -> true
 var unlocked_locations: Dictionary = {"apartment_1402": true} # loc_id -> true
+var discovered_clues: Dictionary = {} # clue_id -> {day, title, detail, heroine}
+var phone_replies: Dictionary = {} # ping_id -> choice_idx
+var exposed_contradictions: Dictionary = {} # contra_id -> true
+var clue_breakthroughs: Dictionary = {} # interact_id -> true
 var phone_unlocked_ever: bool = false
 
 # 隐藏真相线索（跨轮回保留）
@@ -163,6 +167,23 @@ func unlock_location(loc_id: String) -> bool:
 func is_location_unlocked(loc_id: String) -> bool:
 	return unlocked_locations.has(loc_id)
 
+func add_clue(clue_id: String, day: int, title: String, detail: String, heroine: String = "") -> bool:
+	if clue_id == "":
+		return false
+	var is_new: bool = not discovered_clues.has(clue_id)
+	discovered_clues[clue_id] = {"day": day, "title": title, "detail": detail, "heroine": heroine}
+	if is_new:
+		save_meta()
+		clue_unlocked.emit(title)
+		state_changed.emit()
+	return is_new
+
+func has_clue(clue_id: String) -> bool:
+	return discovered_clues.has(clue_id)
+
+func get_clue_count() -> int:
+	return discovered_clues.size()
+
 func _seed_unlocked_locations_for_day(day: int) -> void:
 	unlocked_locations["apartment_1402"] = true
 	if day >= 2:
@@ -279,6 +300,39 @@ func resolve_final_ending(survived_boss: bool) -> String:
 		return "good_end"
 	return "twisted_linwei"
 
+func record_phone_reply(ping_id: String, choice_idx: int) -> void:
+	phone_replies[ping_id] = choice_idx
+	save_meta()
+	state_changed.emit()
+
+func has_phone_reply(ping_id: String) -> bool:
+	return phone_replies.has(ping_id)
+
+func get_phone_reply(ping_id: String) -> int:
+	return int(phone_replies.get(ping_id, -1))
+
+func expose_contradiction(cid: String) -> bool:
+	var is_new := not exposed_contradictions.has(cid)
+	exposed_contradictions[cid] = true
+	if is_new:
+		save_meta()
+		state_changed.emit()
+	return is_new
+
+func has_contradiction(cid: String) -> bool:
+	return exposed_contradictions.has(cid)
+
+func record_breakthrough(interact_id: String) -> bool:
+	var is_new := not clue_breakthroughs.has(interact_id)
+	clue_breakthroughs[interact_id] = true
+	if is_new:
+		save_meta()
+		state_changed.emit()
+	return is_new
+
+func has_breakthrough(interact_id: String) -> bool:
+	return clue_breakthroughs.has(interact_id)
+
 func get_death_count() -> int:
 	return discovered_deaths.size()
 
@@ -294,6 +348,10 @@ func save_meta() -> void:
 		"discovered_deaths": discovered_deaths,
 		"discovered_endings": discovered_endings,
 		"unlocked_locations": unlocked_locations,
+		"discovered_clues": discovered_clues,
+		"phone_replies": phone_replies,
+		"exposed_contradictions": exposed_contradictions,
+		"clue_breakthroughs": clue_breakthroughs,
 		"phone_unlocked_ever": phone_unlocked_ever,
 		"clue_0414_photo": clue_0414_photo,
 		"clue_monitor_pencil": clue_monitor_pencil,
@@ -322,6 +380,10 @@ func load_meta() -> void:
 	unlocked_locations = parsed.get("unlocked_locations", {"apartment_1402": true})
 	if not unlocked_locations.has("apartment_1402"):
 		unlocked_locations["apartment_1402"] = true
+	discovered_clues = parsed.get("discovered_clues", {})
+	phone_replies = parsed.get("phone_replies", {})
+	exposed_contradictions = parsed.get("exposed_contradictions", {})
+	clue_breakthroughs = parsed.get("clue_breakthroughs", {})
 	phone_unlocked_ever = bool(parsed.get("phone_unlocked_ever", false))
 	clue_0414_photo = bool(parsed.get("clue_0414_photo", false))
 	clue_monitor_pencil = bool(parsed.get("clue_monitor_pencil", false))

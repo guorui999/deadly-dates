@@ -1,0 +1,60 @@
+SHOT: 01_title_screen.jpg
+SHOT: 02_day1_prologue_dialog.jpg
+[PASS] Day 1 prologue dialog appeared
+SHOT: 03_day1_after_skip.jpg
+[PASS] Skip button hid dialog immediately
+SHOT: 04_day1_bed_choice.jpg
+[PASS] Day 1 23:45 choice pills appeared
+[PASS] Luchen lying in bed at 23:45
+SHOT: 05_day1_2frames_after_choice.jpg
+[PASS] Choice bar vanished immediately (2 frames) after click
+[PASS] Choice bar stayed hidden (12 frames) after click
+[PASS] Player unlocked movement after Linwei closed bedroom door
+[PASS] Door crack interactable focused when walking near
+[PASS] Door crack prompt vanished immediately on click
+[PASS] Bed stealth interactable focused
+SHOT: 06_day1_0200_knife_breath.jpg
+[PASS] Day 1 02:00 BreathStealthUI started cleanly
+[PASS] Player input blocked during BreathStealthUI
+[PASS] Choice bar hidden during BreathStealthUI
+SHOT: 07_day1_post_knife_lying.jpg
+[PASS] Luchen stayed lying in bed 3 frames after surviving knife
+SHOT: 08_day1_linwei_exiting.jpg
+[PASS] Luchen stayed lying in bed while Linwei walked out
+SHOT: 10_day2_elevator.jpg
+[PASS] Transitioned cleanly into Day 2 elevator
+[PASS] Luchen standing normally in Day 2 elevator
+[PASS] Stage day2_street background loaded (street_zebra)
+[PASS] Stage day2_office background loaded (office_starabyss)
+[PASS] Stage day2_hotel_alley background loaded (hotel_alley)
+SHOT: 11_day2_hotel_alley.jpg
+[PASS] Stage day2_night_choice background loaded (apartment_1402)
+[PASS] Stage day2_midnight_alley background loaded (street_zebra)
+[PASS] Stage day3_office background loaded (office_starabyss)
+[PASS] Stage day3_storage background loaded (storage_room)
+SHOT: 12_day3_storage.jpg
+[PASS] Stage day3_overpass background loaded (street_zebra)
+[PASS] Stage day3_home_standoff background loaded (apartment_1402)
+[PASS] Stage day4_office background loaded (office_starabyss)
+[PASS] Stage day4_villa background loaded (shenman_villa)
+[PASS] Stage day4_rainy_school background loaded (rainy_school)
+[PASS] Stage day5_manor background loaded (red_rose_manor)
+SHOT: 13_day5_manor.jpg
+[PASS] Stage day5_midnight_mirrors background loaded (apartment_1402)
+[PASS] Stage day6_office background loaded (office_starabyss)
+[PASS] Stage day6_eden_vip background loaded (eden_aesthetics)
+[PASS] Stage day6_studio background loaded (office_starabyss)
+[PASS] Stage day7_hotel background loaded (shabby_hotel)
+[PASS] Stage day7_rental background loaded (old_rental)
+[PASS] Stage day7_abyss_boss background loaded (eden_abyss)
+SHOT: 14_day7_abyss_boss.jpg
+[PASS] CityMap opens and blocks movement
+SHOT: 15_city_map_free.jpg
+[PASS] Phone opens and blocks movement
+SHOT: 16_phone_overlay.jpg
+[PASS] ComputerHack opens and blocks movement
+SHOT: 17_computer_hack.jpg
+[PASS] AudioSync opens and blocks movement
+SHOT: 18_audio_sync.jpg
+[PASS] DeathScreen opens and blocks movement
+SHOT: 19_death_screen.jpg
