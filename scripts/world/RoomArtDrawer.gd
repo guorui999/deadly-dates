@@ -257,10 +257,15 @@ func _draw_dynamic_overlays() -> void:
 		if not bool(extra_state.get("tripwire_cut", false)):
 			draw_line(Vector2(room_width * 0.42, floor_y - 18), Vector2(room_width * 0.58, floor_y - 18), Color(0.95, 0.28, 0.30, 0.72), 1.8)
 		if bool(extra_state.get("shelf_fallen", false)):
-			# 倒塌木箱与碎屑阻塞视觉
-			draw_rect(Rect2(590, floor_y - 34, 88, 34), Color(0.28, 0.20, 0.14, 0.92))
-			draw_rect(Rect2(640, floor_y - 54, 62, 26), Color(0.36, 0.26, 0.18, 0.92))
-			draw_line(Vector2(580, floor_y - 6), Vector2(730, floor_y - 28), Color(0.52, 0.42, 0.30, 0.88), 5.0, true)
+			var shelf_tex: Texture2D = GameAssets.get_prop("fallen_shelf")
+			if shelf_tex != null:
+				var sw: float = 220.0
+				var sh: float = sw * float(shelf_tex.get_height()) / maxf(1.0, float(shelf_tex.get_width()))
+				_draw_ellipse(Vector2(665.0, floor_y + 2.0), Vector2(102.0, 12.0), Color(0.0, 0.0, 0.0, 0.42))
+				draw_texture_rect(shelf_tex, Rect2(555.0, floor_y - sh + 12.0, sw, sh), false)
+			else:
+				draw_rect(Rect2(590, floor_y - 34, 88, 34), Color(0.28, 0.20, 0.14, 0.92))
+				draw_rect(Rect2(640, floor_y - 54, 62, 26), Color(0.36, 0.26, 0.18, 0.92))
 		if bool(extra_state.get("mirror_uncovered", false)):
 			# 古镜泛红波纹与暗影倒影
 			var mx: float = 1120.0
@@ -321,12 +326,19 @@ func _draw_dynamic_overlays() -> void:
 					var ang: float = float(ray_i) / 8.0 * TAU + _time * 0.6
 					draw_line(m_pos, m_pos + Vector2(cos(ang), sin(ang)) * 175.0, Color(1.0, 0.94, 0.72, 0.88), 3.4, true)
 
-	# Day 7 老出租屋雷闪瞬间：纸箱异化为暗红宴会椅剪影
+	# Day 7 老出租屋雷闪瞬间：纸箱异化为暗红宴会椅
 	elif room_id == "old_rental" and bool(extra_state.get("chairs_morphed", false)):
-		draw_rect(Rect2(0, -40, room_width, floor_y + 200), Color(0.56, 0.08, 0.12, 0.24))
+		draw_rect(Rect2(0, -40, room_width, floor_y + 200), Color(0.56, 0.08, 0.12, 0.22))
+		var chair_tex: Texture2D = GameAssets.get_prop("red_chair")
 		for cx_i: int in [260, 420, 920, 1080]:
-			draw_rect(Rect2(cx_i - 22, floor_y - 104, 44, 64), Color(0.42, 0.08, 0.12, 0.85))
-			draw_rect(Rect2(cx_i - 26, floor_y - 40, 52, 10), Color(0.52, 0.12, 0.16, 0.90))
+			if chair_tex != null:
+				var ch: float = 165.0
+				var cw: float = ch * float(chair_tex.get_width()) / maxf(1.0, float(chair_tex.get_height()))
+				_draw_ellipse(Vector2(float(cx_i), floor_y + 2.0), Vector2(36.0, 8.0), Color(0.0, 0.0, 0.0, 0.44))
+				draw_texture_rect(chair_tex, Rect2(float(cx_i) - cw * 0.5, floor_y - ch + 4.0, cw, ch), false)
+			else:
+				draw_rect(Rect2(cx_i - 22, floor_y - 104, 44, 64), Color(0.42, 0.08, 0.12, 0.85))
+				draw_rect(Rect2(cx_i - 26, floor_y - 40, 52, 10), Color(0.52, 0.12, 0.16, 0.90))
 
 func _draw_ellipse(center: Vector2, radii: Vector2, col: Color) -> void:
 	var pts := PackedVector2Array()

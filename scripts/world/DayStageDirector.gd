@@ -182,16 +182,23 @@ class VehicleSprite extends Node2D:
 		_wheel_rot -= delta * 18.0
 		queue_redraw()
 	func _draw() -> void:
+		var tex: Texture2D = GameAssets.get_prop("truck" if is_truck else "sedan")
+		if tex != null:
+			var target_h: float = 165.0 if is_truck else 98.0
+			var sc: float = target_h / maxf(1.0, float(tex.get_height()))
+			var tw: float = float(tex.get_width()) * sc
+			var bounce: float = sin(_wheel_rot * 1.4) * 1.2
+			# 柔和接地阴影
+			draw_rect(Rect2(-tw * 0.44, -6.0, tw * 0.88, 10.0), Color(0.0, 0.0, 0.0, 0.38))
+			draw_texture_rect(tex, Rect2(-tw * 0.5, -target_h + 2.0 + bounce, tw, target_h), false)
+			return
 		var ink := Color(0.08, 0.09, 0.12, 0.95)
 		if is_truck:
-			# 货柜厢 + 驾驶室
 			draw_rect(Rect2(-60, -118, 175, 96), Color(0.46, 0.18, 0.16))
 			draw_rect(Rect2(-60, -118, 175, 96), ink, false, 2.0)
 			draw_colored_polygon(PackedVector2Array([Vector2(-128, -22), Vector2(-128, -72), Vector2(-104, -104), Vector2(-60, -104), Vector2(-60, -22)]), Color(0.32, 0.35, 0.42))
-			draw_colored_polygon(PackedVector2Array([Vector2(-122, -70), Vector2(-102, -98), Vector2(-70, -98), Vector2(-70, -70)]), Color(0.16, 0.24, 0.34))
 			draw_circle(Vector2(-124, -42), 6.0, Color(1.0, 0.96, 0.78))
 		else:
-			# 精致流线型轿车（车身 + 车窗 + 车灯 + 尾灯）
 			var body := PackedVector2Array([
 				Vector2(-98, -18), Vector2(-94, -46), Vector2(-60, -52),
 				Vector2(-28, -76), Vector2(40, -76), Vector2(68, -50),
@@ -199,14 +206,7 @@ class VehicleSprite extends Node2D:
 			])
 			draw_colored_polygon(body, Color(0.20, 0.25, 0.34))
 			draw_polyline(body, ink, 2.0, true)
-			# 车窗玻璃与反光
-			var glass := PackedVector2Array([Vector2(-52, -52), Vector2(-26, -71), Vector2(36, -71), Vector2(58, -52)])
-			draw_colored_polygon(glass, Color(0.14, 0.22, 0.32))
-			draw_line(Vector2(2, -71), Vector2(4, -52), ink, 2.5)
-			# 前大灯与红尾灯
 			draw_circle(Vector2(-92, -34), 5.5, Color(1.0, 0.96, 0.78))
-			draw_rect(Rect2(90, -40, 7, 10), Color(0.92, 0.16, 0.18))
-		# 旋转车轮与轮毂
 		for wx: float in ([-88.0, 48.0, 92.0] if is_truck else [-58.0, 56.0]):
 			var wc := Vector2(wx, -16.0)
 			draw_circle(wc, 16.0, Color(0.10, 0.11, 0.14))

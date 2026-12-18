@@ -147,3 +147,6 @@ func get_ui(name: String) -> Texture2D:
 
 func get_bg(room_id: String) -> Texture2D:
 	return _load_tex("backgrounds/%s.jpg" % room_id, true)
+
+func get_prop(prop_name: String) -> Texture2D:
+	return _load_tex("props/%s.png" % prop_name, false)
