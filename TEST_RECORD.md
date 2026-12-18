@@ -395,6 +395,20 @@
 - **回归**：八套状态机/存档 0 失败、`SELF-CHECK: PASS`；motion 25/25、play 5/5、qte 44/44、week 46/46、audio 78/78（逐帧像素差、五层视差、12 角色待机动画、六种关键动作、七天连续节奏全部仍通过）。Windows 版重导出 163.7MB，导出版 `-- --check-dd` 返回 `testkit missing`（预期），启动无崩溃。
 - 说明：`art/fullbody/*.png` 与 `tools/cutout.gd`/`inspect_cutout.gd` 保留供画册、近景接口与抠图验收使用，但**场景人物已不再使用贴图切块**。
 
+### 美术资源重做：Art Bible 驱动的资源管线（第十八轮，用户反馈“别人的 2D 人物背景那么好看，先把美术资源做好”）
+
+方向校准：第十七轮的矢量剪影人物与写实油画背景画风打架，且“好看”问题本质是**资源组织**而非代码画法。参照 Ludo Atlas 的 Art Bible 最小集（色板 / 明度层级 / 规格表）、Spiritfarer 的**角色与背景分离管线**（角色骨骼动画 + 手绘背景，角色独立材质不吃环境光）、Disco Elysium 的**手绘底图 + 实时对象叠加**、以及 2D 视差分层的职责规范，改为「先把资源做好、运行时只加载」。
+
+- **新增 `tools/make_art.gd` 资源加工管线**，产出 76 个真实资源文件：
+  - `art/actors/<name>.png`（12）：统一基线 `FOOT=752`、统一规格 `320×780`（与游戏内 600px 显示高约 1.3× 超采样，避免大幅缩小采样发糊）、alpha 加权双线性重采样、统一色板分级（冷蓝灰中间调、压缩高光、暗部统一）、**冷色轮廓光**、脚下纸白地影按连通块清除、角色独立补光（+7%）保证暗场景五官与衣料可读；超宽角色按宽度约束等比缩放，不裁裙摆。
+  - `art/parts/<name>_{head,torso,legL,legR}.png`（48）：**互补软遮罩**分层（相邻层 alpha 和恒为 1），重叠带吸收关节位移，避免半透明脖带与硬切直线。
+  - `art/scenes/<name>.png`（8）：统一分级（降饱和 12%、冷调 8%、暗部抬起、高光压缩去噪、上方暖金焦点光、地面压暗一档），右下角 AI 水印用邻域纹理填充去除。
+  - `art/scenes/<name>_fg.png`（8）：屏幕空间边缘暗角资源，供前景遮挡层。
+- **`art/rig.gd` 改回插画资源分层骨架**：不再把整张插画切成 11 个矩形块分别旋转采样（糊与毛边的根源），改为 4 个大部件层的小角度 FK 变换，主要动作由整体变换（起伏/倾斜/呼吸/转身挤压/落地压缩）承担；保留 `setup/pose/tick/joint_signature/texture`、`_compute_pose` 与全部关节变量，stage / game / 回放断言零改动。角色放大至 `BODY_H=600`。
+- **`art/stage.gd` 按分层职责重排**：远景只交代氛围，三份**镜像平铺**铺满整个世界（修掉镜头右移后露出的灰棕空白底板，接缝内容连续）；墙面层去掉百叶窗硬多边形与竖条纹扫光，只留宽而淡的流动光带；道具层柔化货车/镜面矩形、去掉地面透视分格、接入跟随镜头的暗角资源；前景层去掉固定硬遮挡条。清掉吊灯亮圆在角色头顶形成的白色尖刺。
+- **带画面复核修掉的缺陷**：右侧大片灰棕空白底板、背景重复硬接缝、头顶白尖刺、脖颈/髋部半透明带、脚下白影、角色过小过暗。
+- **回归**：八套状态机/存档 0 失败、`SELF-CHECK: PASS`；motion 25/25、play 5/5、qte 44/44、week 46/46、audio 78/78；`--headless --editor --quit` 重新导入全部资源后重导出 Windows 版，导出版 `-- --check-dd` 返回 `testkit missing`（预期），启动无崩溃。
+
 ## 四、未验证项
 
 1. **人耳主观听感**：波形已做客观测量（无削波、无直流、无首尾爆音、循环接缝、响度平衡、五材质可区分），并导出可播放 WAV；但“恐怖氛围是否到位、音色是否好听”需真人佩戴耳机试听 `dist/audio/试听合集.wav`。
@@ -441,11 +455,14 @@ F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --path . --script tests/audio_re
 # 状态机八套不校验表现层；节点架构、动画、QTE 手感与七天节奏由上面五套回放覆盖
 # 重新生成角色透明底插画（需先备好 art/fullbody_raw/<name>.png 白底源图）：
 F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --headless --path . --script tools/cutout.gd
+# 美术资源加工（统一色板/规格/轮廓光、分部件软遮罩、场景分级、前景暗角）：
+F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --headless --path . --script tools/make_art.gd
+# 产物：art/actors/*.png、art/parts/*.png、art/scenes/*.png（含 *_fg.png）
 # 抠图毛边验收（alpha 分布、轮廓亮边比例、12 角色拼图与 3x 放大图）：
 F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --headless --path . --script tools/inspect_cutout.gd
 # 产物：dist/inspect/全体角色_边缘检查.png、dist/inspect/<name>_zoom.png
 
-# 若替换了 art/portraits、art/bg 或 art/fullbody 下的 PNG，需先让 Godot 重新导入资源：
+# 若替换了 art/portraits、art/bg、art/fullbody、art/actors、art/parts、art/scenes 下的 PNG，需先让 Godot 重新导入资源：
 F:/AI/Godot/Godot_v4.8-stable_win64_console.exe --headless --path . --editor --quit
 
 # 核心自检

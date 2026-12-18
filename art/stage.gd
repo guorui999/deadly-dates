@@ -33,15 +33,16 @@ const PORTRAIT={
  "裂面怨影":"res://art/portraits/wraith.png",
  "陆沉":"res://art/portraits/luchen.png",
 }
+# 统一分级后的场景资源（tools/make_art.gd 按 Art Bible 产出）
 const BG={
- "家":"res://art/bg/rental.png",
- "旅馆":"res://art/bg/hotel.png",
- "街":"res://art/bg/school.png",
- "伊甸":"res://art/bg/eden.png",
- "录音":"res://art/bg/studio.png",
- "餐桌":"res://art/bg/banquet.png",
- "公司":"res://art/bg/office.png",
- "长廊":"res://art/bg/corridor.png",
+ "家":"res://art/scenes/rental.png",
+ "旅馆":"res://art/scenes/hotel.png",
+ "街":"res://art/scenes/school.png",
+ "伊甸":"res://art/scenes/eden.png",
+ "录音":"res://art/scenes/studio.png",
+ "餐桌":"res://art/scenes/banquet.png",
+ "公司":"res://art/scenes/office.png",
+ "长廊":"res://art/scenes/corridor.png",
 }
 const PARALLAX=[0.15,0.5,1.0,1.0,1.3]   # 五层视差系数（文档 7.1）
 var room=""
@@ -94,16 +95,21 @@ func tex(path):
 	if not _tex.has(path):_tex[path]=load(path)
 	return _tex[path]
 func portrait(name_):return tex(PORTRAIT.get(name_,"res://art/portraits/luchen.png"))
-func bg_texture():
-	var key="家"
-	if "旅馆" in room or "旅店" in room:key="旅馆"
-	elif "校园" in room or "街口" in room or "巷" in room or "斑马" in room or "天桥" in room or "雨夜" in room:key="街"
-	elif "伊甸美学" in room or "豪宅" in room or "急诊" in room:key="伊甸"
-	elif "录音" in room or "清吧" in room:key="录音"
-	elif "红玫瑰" in room:key="餐桌"
-	elif "异化" in room or "电梯" in room:key="长廊"
-	elif "星渊" in room or "大堂" in room or "食堂" in room or "杂物" in room:key="公司"
-	return tex(BG[key])
+func scene_key():
+	if "旅馆" in room or "旅店" in room:return "旅馆"
+	if "校园" in room or "街口" in room or "巷" in room or "斑马" in room or "天桥" in room or "雨夜" in room:return "街"
+	if "伊甸美学" in room or "豪宅" in room or "急诊" in room:return "伊甸"
+	if "录音" in room or "清吧" in room:return "录音"
+	if "红玫瑰" in room:return "餐桌"
+	if "异化" in room or "电梯" in room:return "长廊"
+	if "星渊" in room or "大堂" in room or "食堂" in room or "杂物" in room:return "公司"
+	return "家"
+func scene_file():
+	var k=scene_key()
+	return {"旅馆":"hotel","街":"school","伊甸":"eden","录音":"studio",
+		"餐桌":"banquet","长廊":"corridor","公司":"office"}.get(k,"rental")
+func bg_texture():return tex(BG[scene_key()])
+func fg_texture():return tex("res://art/scenes/%s_fg.png"%scene_file())
 # ---- 低层绘制（cv 可指定画布，供各视差层复用） ----
 func rc(cv,x,y,w,h,c):cv.draw_rect(Rect2(x,y,w,h),c)
 func ln(cv,x,y,a,b,c,w=2):cv.draw_line(Vector2(x,y),Vector2(a,b),c,w,true)
@@ -422,15 +428,20 @@ func mirror(cv,x,y,w,h,closed=false):
 func _paint_far():
 	var cv=painters[0]
 	var t=bg_texture()
-	if t!=null:
-		# 保持原插画纵横比铺满世界（裁掉底部水印），不再横向拉伸变形
-		var src=Rect2(0,60,t.get_width(),t.get_height()-130)
-		var world_w=2500.0
-		var world_h=world_w/src.size.x*src.size.y
-		cv.draw_texture_rect_region(t,Rect2(-290,-240,world_w,world_h),src)
-	# 轻调色：压低写实插画的对比与细节密度，统一到暗调风格化角色所在的冷色空间
-	rc(cv,-600,-300,4600,1700,Color("05070c",.19))
-	rc(cv,-600,-300,4600,1700,Color("101f2c",.10))
+	# 保持原插画纵横比铺满世界，不再横向拉伸变形
+	var src=Rect2(0,0,t.get_width(),t.get_height())
+	var world_w=2500.0
+	var world_h=world_w/src.size.x*src.size.y
+	# 远景层职责：只交代氛围与地平线；铺满整个可移动世界，镜头右移不露底
+	for k in [-1,0,1]:
+		var rx=-290+k*world_w
+		# 相邻份水平镜像，接缝处内容连续，不出现硬重复边
+		if k!=0:
+			cv.draw_set_transform_matrix(Transform2D(0.0,Vector2(-1,1),0.0,Vector2(2.0*(rx+world_w/2.0),0)))
+		cv.draw_texture_rect_region(t,Rect2(rx,-240,world_w,world_h),src)
+		cv.draw_set_transform_matrix(Transform2D.IDENTITY)
+	# 资源已统一分级，仅保留极轻的环境冷调（角色层不吃这层环境光）
+	rc(cv,-4000,-300,12000,1700,Color("05070c",.07))
 	glow(cv,1480+sin(clock*.2)*40,220,420,Color("c9d8e6"))
 	# 雨幕：随时间下落
 	if "雨" in room or "暴雨" in room or "雨夜" in room:
@@ -440,37 +451,28 @@ func _paint_far():
 			ln(cv,rx,ry,rx+4,ry+30,Color("badbea",.20))
 func _paint_wall():
 	var cv=painters[1]
-	# 墙面氛围调色与百叶窗月光栅（低对比，不盖住背景插画）
-	rc(cv,-400,120,3400,730,Color("111a26",.07))
+	# 墙面层职责：只做柔和流动的空气光，不画硬边几何栅格
 	var flick=.82+.18*sin(clock*3.1)
-	for i in 12:
-		var bx=-140+i*236
-		pg(cv,[bx,180,bx+64,180,bx+236,790,bx+150,790],Color("dfe8ef",(.020+.014*sin(clock*1.3+i))*flick))
-	# 扫光带：随时间横移的体积光，保证墙面每帧都在变化
+	# 缓慢横移的体积光带：宽而淡，避免竖条纹廉价感
 	var sweep=fmod(clock*.16,1.0)
 	var sx=-520+sweep*3500
-	for k in 12:
-		rc(cv,sx-k*22,120,22,730,Color("dfe8ef",.045*(1.0-k/12.0)))
-	# 第二道反向扫光，保证场景左右两侧都有连续运动
-	var sx2=3200-fmod(clock*.11,1.0)*3500
 	for k in 8:
-		rc(cv,sx2+k*20,140,20,690,Color("c9d8e6",.030*(1.0-k/8.0)))
-	# 中央缓移窗光：低对比但覆盖主视区，让场景持续有细腻的光影流动
-	var sx3=560+fmod(clock*.16,1.0)*1000
-	for k in 7:
-		rc(cv,sx3+k*18,130,18,720,Color("c9d8e6",.028*(1.0-k/7.0)))
+		rc(cv,sx-k*46,120,46,730,Color("dfe8ef",.016*(1.0-k/8.0)))
+	var sx2=3200-fmod(clock*.11,1.0)*3500
+	for k in 6:
+		rc(cv,sx2+k*40,140,40,690,Color("c9d8e6",.012*(1.0-k/6.0)))
 	# 吊灯：细线 + 柔和光团，随时间轻摆（去掉硬梯形灯罩）
 	var sw=sin(clock*.8)*.035
 	var cx=960+sin(clock*.8)*22
 	ln(cv,cx,0,cx,214+sw*60,Color("6b5d4c",.55),2)
-	glow(cv,cx,250+sw*60,300,Color("ffd9a0"))
-	disc(cv,cx,250+sw*60,15,Color("ffe6bb",.28*flick))
+	# 只留柔和光晕：原先的亮圆会在角色头顶形成一根白色尖刺
+	glow(cv,cx,250+sw*60,210,Color("ffd9a0"))
 	# 窗帘：极淡的边缘飘动
 	for j in 2:
 		var base=180+j*1720
 		for k in 9:
 			var off=sin(clock*.9+k*.6+j)*11
-			pg(cv,[base+k*28,150,base+k*28+24,150,base+k*28+34+off,700,base+k*28+8+off,700],Color("202836",.10))
+			pg(cv,[base+k*28,150,base+k*28+24,150,base+k*28+34+off,700,base+k*28+8+off,700],Color("202836",.045))
 	# 电视雪花 / 水波：确定性伪随机的动态内容
 	if "电视" in obj or "屏" in obj or "电梯" in room:
 		var seed=int(clock*24)
@@ -490,10 +492,10 @@ func _paint_props():
 	# 货车 QTE：真实位移的机制对象
 	if mode in ["truck","dodge"]:
 		var tx=2700-phase*1140
-		rc(cv,tx,592,790,193,Color("090d13",.92))
-		rc(cv,tx+130,490,465,109,Color("0b1017",.92))
-		rc(cv,tx+143,507,161,79,Color("1c2b37",.85))
-		for k in 4:rc(cv,tx+322+k*66,514,54,64,Color("d8c7a0",.22))
+		rc(cv,tx,592,790,193,Color("090d13",.80))
+		rc(cv,tx+130,490,465,109,Color("0b1017",.76))
+		rc(cv,tx+143,507,161,79,Color("1c2b37",.62))
+		for k in 4:ln(cv,tx+322+k*66,514,tx+322+k*66,578,Color("d8c7a0",.14),2)
 		disc(cv,tx+138,782,67,Color("080b10",.9))
 		glow(cv,tx+40,650,220,Color("ffd9a0"))
 		disc(cv,tx+34,690,20,Color("fff0cf",.6))
@@ -528,14 +530,13 @@ func _paint_props():
 		var py=fmod(j*257.0+clock*54.0,620)+150
 		var rot=clock*1.7+j
 		pg(cv,[px+cos(rot)*6,py+sin(rot)*3,px+sin(rot)*7,py-cos(rot)*5,px-cos(rot)*6,py-sin(rot)*3,px-sin(rot)*7,py+cos(rot)*5],Color("d9cbb0",.15))
-	# 清晰几何结构：踢脚线与地面透视分格，给写实背景一个锐利的视觉参照
-	ln(cv,-200,GROUND-3,2600,GROUND-3,Color("9fb6c4",.20),2)
-	for k in 9:
-		var gx=-100+k*320
-		ln(cv,gx,GROUND,gx-84,1080,Color("9fb6c4",.055),1)
-	# 地面柔和接触阴影（渐变带，不用硬黑条）
+	# 地面接触带：极淡，只给角色一个落点参照，不切碎写实插画
+	ln(cv,-200,GROUND-3,2600,GROUND-3,Color("9fb6c4",.10),2)
 	for j in 4:
-		rc(cv,420,GROUND-6+j*4,2200,4,Color(0,0,0,.10-j*.02))
+		rc(cv,420,GROUND-6+j*4,2200,4,Color(0,0,0,.07-j*.014))
+	# 屏幕空间暗角资源：跟随镜头的边缘遮挡层，角色在更高层不吃这层环境光
+	var f=fg_texture()
+	if f!=null:cv.draw_texture_rect(f,Rect2(cam_now,-240,1920,1500),false)
 func _paint_actors_layer():
 	# 角色由 actor_hero / actor_npc 两个真实节点绘制（见 art/rig.gd）
 	pass
@@ -547,9 +548,10 @@ func _paint_front():
 		var bx=band*430.0+fmod(clock*240.0,430.0)-260.0
 		for k in 7:
 			rc(cv,bx+k*22,-200,22,1500,Color("c9d8e6",.026*(1.0-k/7.0)))
+	# 左右遮挡已由屏幕空间暗角资源承担，这里只留极淡的呼吸
 	var sway=sin(clock*.55)*4
-	pg(cv,[-40,0,52,0,52+sway,1080,-40,1080],Color("0a0f17",.20))
-	pg(cv,[1876,0,1960,0,1960,1080,1876+sway,1080],Color("0a0f17",.18))
+	pg(cv,[-40,0,40,0,40+sway,1080,-40,1080],Color("0a0f17",.07))
+	pg(cv,[1890,0,1960,0,1960,1080,1890+sway,1080],Color("0a0f17",.06))
 	for j in 78:
 		var px=fmod(j*211.7+clock*(18+j%7*4),2300)-120
 		var py=fmod(j*389.3+clock*(9+j%5*3),1000)+40
