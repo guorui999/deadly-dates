@@ -244,17 +244,25 @@ func _test_full_7day_true_end() -> void:
 	assert(await _walk_and_interact("d2_xiaoman_coffee", false))
 	assert(await _wait_for_stage("day2_hotel_alley"))
 
-	# Day 2: hotel_alley
+	# Day 2: hotel_alley (抱猫 + 苏棠冷静 QTE)
 	assert(await _walk_and_interact("d2_save_cat_mop", false))
 	assert(await _walk_and_interact("d2_sutang_stalk", false))
+	await _wait_frames(4)
+	if gp.qte_ui.visible:
+		gp.qte_ui.stop_qte()
+		gp.qte_ui.finished.emit(true)
 	assert(await _wait_for_stage("day2_night_choice"))
 
 	# Day 2: night_choice (回家做饭包扎)
 	assert(await _walk_and_interact("d2_cook_and_bandage", false))
 	assert(await _wait_for_stage("day2_midnight_alley"))
 
-	# Day 2: midnight_alley (护住知夏)
+	# Day 2: midnight_alley (护住知夏拼死 QTE)
 	assert(await _walk_and_interact("d2_protect_zhixia", false))
+	await _wait_frames(4)
+	if gp.qte_ui.visible:
+		gp.qte_ui.stop_qte()
+		gp.qte_ui.finished.emit(true)
 	assert(await _wait_for_stage("day3_office"))
 
 	# Day 3: office
@@ -277,9 +285,13 @@ func _test_full_7day_true_end() -> void:
 	assert(await _walk_and_interact("d3_save_sutang", false))
 	assert(await _wait_for_stage("day3_home_standoff"))
 
-	# Day 3: home_standoff
+	# Day 3: home_standoff (厨房刀锋直视 QTE)
 	assert(await _walk_and_interact("d3_foyer_resolve", false))
 	assert(await _walk_and_interact("d3_kitchen_truth", false))
+	await _wait_frames(4)
+	if gp.qte_ui.visible:
+		gp.qte_ui.stop_qte()
+		gp.qte_ui.finished.emit(true)
 	assert(await _wait_for_stage("day4_office"))
 
 	# Day 4: office (倒咖啡 -> 真实解密电脑 0414 -> 送沈曼回豪宅)
@@ -294,8 +306,13 @@ func _test_full_7day_true_end() -> void:
 	assert(await _walk_and_interact("d4_evening_depart", false))
 	assert(await _wait_for_stage("day4_villa"))
 
-	# Day 4: villa (倒温水 -> 玄关坦诚离开)
+	# Day 4: villa (倒温水 + 沈曼贴身屏息试探 -> 玄关坦诚离开)
 	assert(await _walk_and_interact("d4_villa_water", false))
+	await _wait_frames(4)
+	if gp.breath_ui.visible:
+		gp.breath_ui.stop_challenge()
+		gp.breath_ui.completed.emit(true)
+	await _wait_frames(3)
 	assert(await _walk_and_interact("d4_villa_exit", false))
 	assert(await _wait_for_stage("day4_rainy_school"))
 
@@ -331,13 +348,17 @@ func _test_full_7day_true_end() -> void:
 		assert(await _walk_and_interact(mid, false))
 	assert(await _wait_for_stage("day6_office"))
 
-	# Day 6: office -> eden_vip -> studio
+	# Day 6: office -> eden_vip (银镜反光 QTE) -> studio
 	assert(await _walk_and_interact("d6_go_eden", false))
 	assert(await _wait_for_stage("day6_eden_vip"))
 	assert(await _walk_and_interact("d6_silver_mirror", false))
+	await _wait_frames(4)
+	if gp.qte_ui.visible:
+		gp.qte_ui.stop_qte()
+		gp.qte_ui.finished.emit(true)
 	assert(await _wait_for_stage("day6_studio"))
 
-	# Day 6: studio (真实拖动 4 根音轨滑块到目标刻度并点击录制母带)
+	# Day 6: studio (真实拖动 4 根音轨滑块到目标刻度并点击录制母带 + 抢护照片 QTE)
 	assert(await _walk_and_interact("d6_record_song", false))
 	await _wait_frames(3)
 	if gp.audio_minigame.visible:
@@ -346,6 +367,10 @@ func _test_full_7day_true_end() -> void:
 		gp.audio_minigame._on_record_pressed()
 	await _wait_frames(3)
 	assert(await _walk_and_interact("d6_protect_photo", false))
+	await _wait_frames(4)
+	if gp.qte_ui.visible:
+		gp.qte_ui.stop_qte()
+		gp.qte_ui.finished.emit(true)
 	assert(await _wait_for_stage("day7_hotel"))
 
 	# Day 7: hotel -> rental -> abyss_boss

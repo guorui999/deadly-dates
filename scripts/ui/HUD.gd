@@ -2,6 +2,7 @@ class_name HUD
 extends Control
 
 signal phone_button_pressed
+signal map_button_pressed
 
 var _lbl_meta: Label
 var _lbl_obj: Label
@@ -44,6 +45,22 @@ class PhoneIconButton extends Button:
 		draw_line(Vector2(cx - 3.5, cy + 10.0), Vector2(cx + 3.5, cy + 10.0), Color(0.94, 0.96, 1.0, 0.72), 1.4)
 		# 右上角微亮红点提示（未读微信感）
 		draw_circle(Vector2(cx + 9.0, cy - 11.0), 3.6, Color(0.96, 0.28, 0.32, 0.95))
+
+# 精致极简城市折叠地图图标按钮
+class MapIconButton extends Button:
+	func _draw() -> void:
+		var cx: float = size.x * 0.5
+		var cy: float = size.y * 0.5
+		var col := Color(0.94, 0.88, 0.72, 0.92)
+		var pts := PackedVector2Array([
+			Vector2(cx - 12.0, cy - 8.0), Vector2(cx - 4.0, cy - 11.0),
+			Vector2(cx + 4.0, cy - 7.0), Vector2(cx + 12.0, cy - 10.0),
+			Vector2(cx + 12.0, cy + 8.0), Vector2(cx + 4.0, cy + 11.0),
+			Vector2(cx - 4.0, cy + 7.0), Vector2(cx - 12.0, cy + 10.0)
+		])
+		draw_polyline(pts + PackedVector2Array([pts[0]]), col, 1.5, true)
+		draw_line(Vector2(cx - 4.0, cy - 11.0), Vector2(cx - 4.0, cy + 7.0), Color(0.94, 0.88, 0.72, 0.55), 1.2)
+		draw_line(Vector2(cx + 4.0, cy - 7.0), Vector2(cx + 4.0, cy + 11.0), Color(0.94, 0.88, 0.72, 0.55), 1.2)
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -108,14 +125,7 @@ func _build_ui() -> void:
 	_bar_stamina.visible = false
 	tl.add_child(_bar_stamina)
 
-	# 右上角：精致毛玻璃圆形智能手机图标按钮
-	var btn_phone := PhoneIconButton.new()
-	btn_phone.focus_mode = Control.FOCUS_NONE
-	btn_phone.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	btn_phone.offset_left = -66
-	btn_phone.offset_right = -18
-	btn_phone.offset_top = 16
-	btn_phone.offset_bottom = 64
+	# 右上角：精致毛玻璃圆形智能手机图标按钮 + 城市地图图标按钮
 	var p_sb := StyleBoxFlat.new()
 	p_sb.bg_color = Color(0.07, 0.09, 0.13, 0.78)
 	p_sb.border_color = Color(0.82, 0.86, 0.94, 0.35)
@@ -123,10 +133,33 @@ func _build_ui() -> void:
 	p_sb.set_corner_radius_all(24)
 	p_sb.shadow_color = Color(0, 0, 0, 0.35)
 	p_sb.shadow_size = 8
-	btn_phone.add_theme_stylebox_override("normal", p_sb)
 	var p_sb_h := p_sb.duplicate() as StyleBoxFlat
 	p_sb_h.bg_color = Color(0.14, 0.18, 0.26, 0.92)
 	p_sb_h.border_color = Color(0.95, 0.85, 0.58, 0.85)
+
+	var btn_map := MapIconButton.new()
+	btn_map.focus_mode = Control.FOCUS_NONE
+	btn_map.tooltip_text = "城市场景地图 [M]"
+	btn_map.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	btn_map.offset_left = -124
+	btn_map.offset_right = -76
+	btn_map.offset_top = 16
+	btn_map.offset_bottom = 64
+	btn_map.add_theme_stylebox_override("normal", p_sb)
+	btn_map.add_theme_stylebox_override("hover", p_sb_h)
+	btn_map.add_theme_stylebox_override("pressed", p_sb_h)
+	btn_map.pressed.connect(func(): map_button_pressed.emit())
+	add_child(btn_map)
+
+	var btn_phone := PhoneIconButton.new()
+	btn_phone.focus_mode = Control.FOCUS_NONE
+	btn_phone.tooltip_text = "手机与图鉴 [Tab]"
+	btn_phone.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	btn_phone.offset_left = -66
+	btn_phone.offset_right = -18
+	btn_phone.offset_top = 16
+	btn_phone.offset_bottom = 64
+	btn_phone.add_theme_stylebox_override("normal", p_sb)
 	btn_phone.add_theme_stylebox_override("hover", p_sb_h)
 	btn_phone.add_theme_stylebox_override("pressed", p_sb_h)
 	btn_phone.pressed.connect(func(): phone_button_pressed.emit())
@@ -213,14 +246,14 @@ func _build_ui() -> void:
 	_interact_bar.visible = false
 	add_child(_interact_bar)
 
-	_btn_primary = _make_choice_pill(Color(0.94, 0.80, 0.48), Color(0.14, 0.13, 0.10, 0.90))
+	_btn_primary = _make_choice_pill(Color(0.90, 0.78, 0.52), Color(0.11, 0.12, 0.15, 0.90))
 	_btn_primary.pressed.connect(func():
 		if _current_interactable != null and is_instance_valid(_current_interactable):
 			_current_interactable.fire(false)
 	)
 	_interact_bar.add_child(_btn_primary)
 
-	_btn_secondary = _make_choice_pill(Color(0.76, 0.84, 0.95), Color(0.10, 0.12, 0.17, 0.90))
+	_btn_secondary = _make_choice_pill(Color(0.90, 0.78, 0.52), Color(0.11, 0.12, 0.15, 0.90))
 	_btn_secondary.pressed.connect(func():
 		if _current_interactable != null and is_instance_valid(_current_interactable):
 			_current_interactable.fire(true)
@@ -265,7 +298,6 @@ func _make_choice_pill(border_col: Color, bg_col: Color) -> Button:
 	return b
 
 func set_focused_interactable(it: Interactable) -> void:
-	var changed := (_current_interactable != it)
 	_current_interactable = it
 	if it == null or not is_instance_valid(it) or not it.enabled or not _touch_allowed:
 		_interact_bar.visible = false
@@ -273,37 +305,26 @@ func set_focused_interactable(it: Interactable) -> void:
 	var prefix_p: String = "" if _touch_enabled else "[E] "
 	var prefix_s: String = "" if _touch_enabled else "[Q] "
 
-	var p_deja := it.primary_death_id > 0 and GameState.discovered_deaths.has(str(it.primary_death_id))
-	var s_deja := it.secondary_death_id > 0 and GameState.discovered_deaths.has(str(it.secondary_death_id))
+	var neutral_border := Color(0.90, 0.78, 0.52, 0.80)
+	var neutral_bg := Color(0.11, 0.12, 0.15, 0.90)
 
-	_btn_primary.text = ("⚠【既视感】" if p_deja else "") + prefix_p + it.prompt_primary
+	_btn_primary.text = prefix_p + it.prompt_primary
 	_btn_primary.visible = true
 	var sb_p := _btn_primary.get_theme_stylebox("normal").duplicate() as StyleBoxFlat
-	if p_deja:
-		sb_p.border_color = Color(0.98, 0.34, 0.36, 0.92)
-		sb_p.bg_color = Color(0.24, 0.08, 0.10, 0.92)
-	else:
-		sb_p.border_color = Color(0.94, 0.80, 0.48, 0.80)
-		sb_p.bg_color = Color(0.14, 0.13, 0.10, 0.90)
+	sb_p.border_color = neutral_border
+	sb_p.bg_color = neutral_bg
 	_btn_primary.add_theme_stylebox_override("normal", sb_p)
 
 	if it.prompt_secondary != "":
-		_btn_secondary.text = ("⚠【既视感·曾死于此】" if s_deja else "") + prefix_s + it.prompt_secondary
+		_btn_secondary.text = prefix_s + it.prompt_secondary
 		_btn_secondary.visible = true
-		var b_col: Color = Color(0.98, 0.34, 0.38) if (it.danger_secondary or s_deja) else Color(0.72, 0.84, 0.96)
-		var bg_c: Color = Color(0.25, 0.08, 0.10, 0.92) if (it.danger_secondary or s_deja) else Color(0.10, 0.13, 0.18, 0.90)
 		var sb := _btn_secondary.get_theme_stylebox("normal").duplicate() as StyleBoxFlat
-		sb.border_color = Color(b_col.r, b_col.g, b_col.b, 0.88)
-		sb.bg_color = bg_c
+		sb.border_color = neutral_border
+		sb.bg_color = neutral_bg
 		_btn_secondary.add_theme_stylebox_override("normal", sb)
 	else:
 		_btn_secondary.visible = false
 
-	if changed:
-		if s_deja:
-			show_deja_vu(it.secondary_death_id)
-		elif p_deja:
-			show_deja_vu(it.primary_death_id)
 	_interact_bar.visible = true
 
 func show_relation_feedback(heroine_name: String, delta_text: String, positive: bool = true) -> void:

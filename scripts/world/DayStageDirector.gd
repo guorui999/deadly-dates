@@ -22,6 +22,7 @@ extends Node2D
 @onready var death_screen: DeathScreen = $UILayer/DeathScreen
 @onready var ending_screen: EndingScreen = $UILayer/EndingScreen
 @onready var cutscene_ui: CutscenePlayer = $UILayer/CutscenePlayer
+@onready var city_map_ui = $UILayer/CityMapOverlay
 
 var _stage_id: String = ""
 var _npcs: Dictionary = {} # id -> CharacterSprite
@@ -50,6 +51,7 @@ var _cam_shake_t: float = 0.0
 var _cam_shake_amp: float = 0.0
 var _decay_hallucination_cd: float = 18.0
 var _uv_secret_found_in_stage: bool = false
+var _m_key_held: bool = false
 
 # 致命交互点既视感映射：interact_id -> [primary_death_id, secondary_death_id]
 const LETHAL_INTERACTABLE_MAP := {
@@ -88,8 +90,13 @@ func _ready() -> void:
 	breath_ui.danger_wave_changed.connect(_on_breath_wave_changed)
 	phone_ui.phone_unlocked_now.connect(_on_phone_unlocked)
 	hud.phone_button_pressed.connect(func():
-		if not cutscene_ui.is_playing and not death_screen.visible and not ending_screen.visible:
+		if not cutscene_ui.is_playing and not death_screen.visible and not ending_screen.visible and not city_map_ui.is_open:
 			phone_ui.toggle_phone()
+	)
+	hud.map_button_pressed.connect(_toggle_city_map)
+	city_map_ui.map_closed.connect(func():
+		if not _stage_locked and not cutscene_ui.is_playing:
+			player.can_move = true
 	)
 	phone_ui.chapter_jump_requested.connect(_on_chapter_jump)
 	phone_ui.stage_jump_requested.connect(_on_stage_jump)
@@ -230,11 +237,115 @@ func _spawn_vehicle_hazard(start_x: float, speed: float, death_id: int, is_truck
 	AudioManager.play_sfx("car_horn")
 
 # ============================================================================
+# 全 22 关统一场景注册表（城市地图节点 + 4 级分级转场 + 声音先行 + 进场步态）
+# style: "wipe" (同建筑方向横扫) | "blink" (眨眼醒来) | "glitch" (恐怖异变) | "card" (跨地点淡入)
+# map: true = 切场前拉起全城地图，只点亮目标场景供玩家点击进入
+# ============================================================================
+const STAGE_TRANSITIONS := {
+	"day1_bedroom":         {"loc": "apartment_1402",   "style": "blink",  "map": false, "jcut": "breath",    "walk_in": false, "time": "DAY 1 · 23:45", "place": "云景公馆 1402", "bridge": "冰冷的木地板贴着脸颊，宿醉的头痛如潮水般袭来……"},
+	"day2_elevator":        {"loc": "elevator",         "style": "blink",  "map": false, "jcut": "door_bang", "walk_in": false, "time": "DAY 2 · 08:15", "place": "云景公馆电梯", "bridge": "熬过漫长一夜，你匆忙抓起外套冲进电梯，金属门缓缓合拢。"},
+	"day2_street":          {"loc": "street_zebra",     "style": "wipe",   "map": false, "jcut": "footstep",  "walk_in": true,  "time": "DAY 2 · 08:25", "place": "小区门口斑马线", "bridge": "走出单元门，微凉的晨风扑面而来，你低头翻看着手机里的隐身小号……"},
+	"day2_office":          {"loc": "office_starabyss", "style": "card",   "map": true,  "jcut": "door_bang", "walk_in": true,  "time": "DAY 2 · 10:30", "place": "星渊互动办公层", "bridge": "甩开暗巷里的诡异惊悸，你一路快步赶往公司。"},
+	"day2_hotel_alley":     {"loc": "hotel_alley",      "style": "card",   "map": true,  "jcut": "footstep",  "walk_in": true,  "time": "DAY 2 · 17:40", "place": "旅店门口 & 傍晚街道", "bridge": "傍晚下起了细雨，安顿好夏小满后你走出旅店，湿漉漉的街角传来轻响。"},
+	"day2_night_choice":    {"loc": "apartment_1402",   "style": "card",   "map": true,  "jcut": "phone_vibe","walk_in": true,  "time": "DAY 2 · 20:15", "place": "云景公馆 1402 · 夜", "bridge": "夜色沉沉，回到 1402 门口时，口袋里的手机突然震动起来。"},
+	"day2_midnight_alley":  {"loc": "hotel_alley",      "style": "card",   "map": true,  "jcut": "footstep",  "walk_in": true,  "time": "DAY 2 · 00:30", "place": "便利店路灯后巷", "bridge": "午夜听见二楼轻响，你披上外套一路尾随陆知夏来到雨夜后的暗巷。"},
+	"day3_office":          {"loc": "office_starabyss", "style": "blink",  "map": false, "jcut": "breath",    "walk_in": false, "time": "DAY 3 · 10:00", "place": "星渊互动设计组", "bridge": "一夜未眠。第三天清晨，你带着满身淤青坐回工位，苏棠已在桌边等你。"},
+	"day3_storage":         {"loc": "storage_room",     "style": "wipe",   "map": false, "jcut": "door_bang", "walk_in": true,  "time": "DAY 3 · 14:20", "place": "走廊尽头 · 闹鬼杂物室", "bridge": "穿过昏暗的办公走廊，你推开那扇积满灰尘的杂物室铁门。"},
+	"day3_overpass":        {"loc": "street_zebra",     "style": "card",   "map": true,  "jcut": "car_horn",  "walk_in": true,  "time": "DAY 3 · 18:10", "place": "下班天桥口", "bridge": "夕阳染红街角，你与苏棠一前一后走下公司天桥。"},
+	"day3_home_standoff":   {"loc": "apartment_1402",   "style": "card",   "map": true,  "jcut": "door_bang", "walk_in": true,  "time": "DAY 3 · 19:30", "place": "云景公馆 1402 · 玄关", "bridge": "强忍后背擦伤回到家门前，却发现玄关的门半掩着，屋内气氛凝重如冰。"},
+	"day4_office":          {"loc": "office_starabyss", "style": "blink",  "map": false, "jcut": "breath",    "walk_in": false, "time": "DAY 4 · 11:30", "place": "星渊互动设计组", "bridge": "第四天上午，工位上静静放着一杯贴了粉色便签的咖啡。"},
+	"day4_villa":           {"loc": "shenman_villa",    "style": "card",   "map": true,  "jcut": "door_bang", "walk_in": true,  "time": "DAY 4 · 21:30", "place": "沈曼独栋豪宅", "bridge": "夜色渐深，你扶着微醺的沈曼前往她位于半山的独栋豪宅。"},
+	"day4_rainy_school":    {"loc": "rainy_school",     "style": "card",   "map": true,  "jcut": "thunder",   "walk_in": true,  "time": "DAY 4 · 01:40", "place": "暴雨校园旧楼档案室", "bridge": "离开豪宅后暴雨倾盆，你顶着雷声赶往停电的旧教学楼档案室。"},
+	"day5_manor":           {"loc": "red_rose_manor",   "style": "card",   "map": true,  "jcut": "thunder",   "walk_in": true,  "time": "DAY 5 · 15:00", "place": "红玫瑰废弃公馆", "bridge": "第五天午后，剧组车辆停在荒废的红玫瑰公馆门前。"},
+	"day5_midnight_mirrors":{"loc": "apartment_1402",   "style": "glitch", "map": true,  "jcut": "heartbeat", "walk_in": true,  "time": "DAY 5 · 23:45", "place": "云景公馆 1402 · 午夜", "bridge": "逃离公馆赶回家时已近午夜，客厅里的每一面反光玻璃都在隐隐泛寒。"},
+	"day6_office":          {"loc": "office_starabyss", "style": "blink",  "map": false, "jcut": "phone_vibe","walk_in": false, "time": "DAY 6 · 10:00", "place": "星渊互动 · 出发前", "bridge": "第六天清晨，公司突发变故——白瑾一夜之间抽干了项目的全部外部资源。"},
+	"day6_eden_vip":        {"loc": "eden_aesthetics",  "style": "card",   "map": true,  "jcut": "door_bang", "walk_in": true,  "time": "DAY 6 · 14:00", "place": "伊甸美学公馆 · 四楼 VIP 套房", "bridge": "推开伊甸公馆四楼厚重的雕花木门，白瑾正端坐在纯白沙发上微笑等你。"},
+	"day6_studio":          {"loc": "office_starabyss", "style": "card",   "map": true,  "jcut": "footstep",  "walk_in": true,  "time": "DAY 6 · 17:30", "place": "星渊互动录音棚", "bridge": "从伊甸公馆脱身后，你一路狂奔回公司录音棚，必须赶在天黑前录完母带。"},
+	"day7_hotel":           {"loc": "shabby_hotel",     "style": "card",   "map": true,  "jcut": "thunder",   "walk_in": true,  "time": "DAY 7 · 11:00", "place": "小巷尽头破旧旅馆", "bridge": "第七天，暴雨未歇。循着旧照片背面的地址，你前往周晚晴母女藏身的旅馆。"},
+	"day7_rental":          {"loc": "old_rental",       "style": "card",   "map": true,  "jcut": "thunder",   "walk_in": true,  "time": "DAY 7 · 22:30", "place": "老旧出租屋 · 终局前夜", "bridge": "卖房还清债务后，一家人搬进了简陋的老出租屋。窗外雷声滚滚，零点将至。"},
+	"day7_abyss_boss":      {"loc": "eden_abyss",       "style": "glitch", "map": false, "jcut": "tinnitus",  "walk_in": false, "time": "DAY 7 · 00:00", "place": "异化伊甸公馆 · 血色十人餐桌", "bridge": "零点钟声敲响，出租屋的墙壁在血雾中剥落，化作十人长桌的终局深渊。"}
+}
+
+func _get_current_loc_id() -> String:
+	var cur: Dictionary = STAGE_TRANSITIONS.get(_stage_id, {})
+	return str(cur.get("loc", "apartment_1402"))
+
+func _toggle_city_map() -> void:
+	if cutscene_ui.is_playing or death_screen.visible or ending_screen.visible or phone_ui.visible or audio_minigame.visible or computer_ui.visible or breath_ui.visible or qte_ui.visible:
+		return
+	if city_map_ui.is_open:
+		city_map_ui.close_map()
+	else:
+		player.can_move = false
+		city_map_ui.open_browse(_get_current_loc_id())
+
+func _transition_to_stage(stage_id: String) -> void:
+	player.can_move = false
+	_stage_locked = true
+	var info: Dictionary = STAGE_TRANSITIONS.get(stage_id, {"loc": "apartment_1402", "style": "card", "map": false, "jcut": "", "walk_in": false, "time": "", "place": "", "bridge": ""})
+	var cur_loc: String = _get_current_loc_id()
+	var target_loc: String = str(info.get("loc", "apartment_1402"))
+	var is_new_loc: bool = GameState.unlock_location(target_loc)
+	var use_map: bool = bool(info.get("map", false))
+
+	# 跨地点关键剧情：拉起全城地图，只点亮目标场景，由玩家点击进入
+	if use_map and target_loc != "eden_abyss":
+		city_map_ui.open_travel(cur_loc, target_loc, str(info.get("time", "")), str(info.get("bridge", "")), is_new_loc)
+		await city_map_ui.location_selected
+
+	var style: String = str(info.get("style", "card"))
+	var opts: Dictionary = {
+		"jcut_sfx": str(info.get("jcut", "")),
+		"compact": use_map,
+		"dir": 1
+	}
+	await SceneManager.transition_stage(
+		str(info.get("time", "")),
+		str(info.get("place", "")),
+		"" if use_map else str(info.get("bridge", "")),
+		func():
+			_stage_locked = false
+			_load_stage(stage_id)
+			camera.position.x = clampf(player.position.x, 640.0, maxf(640.0, _room_width - 640.0)),
+		style,
+		opts
+	)
+	_play_entry_polish(bool(info.get("walk_in", false)))
+
+func _play_entry_polish(walk_in: bool) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	# 入场镜头微推呼吸感（1.035 -> 1.00）
+	camera.zoom = Vector2(1.035, 1.035)
+	var cam_tw := create_tween()
+	cam_tw.tween_property(camera, "zoom", Vector2.ONE, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	# 从门边自然走入 2 步
+	if walk_in and player.can_move and not cutscene_ui.is_playing:
+		var target_x: float = player.position.x
+		var start_x: float = maxf(player.min_x, target_x - 42.0)
+		if target_x - start_x > 10.0:
+			player.can_move = false
+			player.position.x = start_x
+			if player.sprite:
+				player.sprite.facing = 1
+				player.sprite.is_moving = true
+			var wtw := create_tween()
+			wtw.tween_property(player, "position:x", target_x, 0.34).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			await wtw.finished
+			if player.sprite:
+				player.sprite.is_moving = false
+			if not _stage_locked and not cutscene_ui.is_playing and not city_map_ui.is_open:
+				player.can_move = true
+
+# ============================================================================
 # 各天实操舞台加载
 # ============================================================================
 func _load_stage(stage_id: String) -> void:
 	_clear_world()
 	_stage_id = stage_id
+	var st_info: Dictionary = STAGE_TRANSITIONS.get(stage_id, {})
+	if st_info.has("loc"):
+		GameState.unlock_location(str(st_info["loc"]))
 	_uv_secret_found_in_stage = false
 	_decay_hallucination_cd = randf_range(16.0, 24.0)
 	player.can_move = true
@@ -296,8 +407,8 @@ func _load_stage(stage_id: String) -> void:
 			st.say("学长早安，刚刚差点没认出你。", 4.0)
 			_spawn_npc("xiaoman", "夏小满", 1180, -1, false)
 			_spawn_interactable("d2_propose_game", 660, "提案改做《七日情债》恐怖恋爱游戏")
-			_spawn_interactable("d2_xiaoman_coffee", 1180, "拒喝毒咖啡，以长辈口吻转钱安顿旅店", "直接喝下黑咖啡（危险）", true)
-			_spawn_interactable("d2_xiaoman_scold", 1360, "冷酷怒斥夏小满，把她赶出公司大堂（危险）", "", false, Color(0.95, 0.35, 0.35))
+			_spawn_interactable("d2_xiaoman_coffee", 1180, "拒喝黑咖啡，以长辈口吻转钱安顿旅店", "直接喝下黑咖啡", false)
+			_spawn_interactable("d2_xiaoman_scold", 1360, "冷酷怒斥夏小满，把她赶出公司大堂")
 			hud.show_deja_vu(3)
 
 		"day2_hotel_alley":
@@ -307,11 +418,11 @@ func _load_stage(stage_id: String) -> void:
 			player.set_bounds(100, 1500)
 			player.position = Vector2(240, room_art.floor_y)
 			AudioManager.set_atmosphere(50.0, 0.55, 0.35)
-			GameState.set_day_meta(2, "17:40", "旅店门口 & 傍晚街道", "处理打翻的毒咖啡保护流浪猫，再应对尾随的苏棠")
+			GameState.set_day_meta(2, "17:40", "旅店门口 & 傍晚街道", "处理打翻在地上的咖啡渍，再应对尾随的苏棠")
 			_spawn_npc("cat", "流浪猫", 680, -1, false)
 			var st := _spawn_npc("sutang", "苏棠", 1180, -1, true)
 			st.say("学长，你的背影真好看。", 4.5)
-			_spawn_interactable("d2_save_cat_mop", 670, "抱开流浪猫并用拖把冲净地上毒液", "交给店员清理，直接离开", false)
+			_spawn_interactable("d2_save_cat_mop", 670, "抱开流浪猫并用拖把冲净地上污渍", "交给店员清理，直接离开", false)
 			_spawn_interactable("d2_sutang_stalk", 1160, "停在路灯亮处保持距离、坦承过错", "走近挑衅她鼓囊囊的背包", true)
 			hud.show_deja_vu(4)
 
@@ -407,12 +518,12 @@ func _load_stage(stage_id: String) -> void:
 			player.set_bounds(100, 1500)
 			player.position = Vector2(200, room_art.floor_y)
 			AudioManager.set_atmosphere(50.0, 0.0, 0.45)
-			GameState.set_day_meta(4, "11:30", "星渊互动设计组", "避开粉色便签咖啡，用 0414 查明苏棠电脑，再决定今晚去向")
+			GameState.set_day_meta(4, "11:30", "星渊互动设计组", "留意办公桌上的异样，查明苏棠电脑里的线索，再决定今晚去向")
 			_spawn_npc("sutang", "苏棠", 860, -1, true)
-			_spawn_interactable("d4_pink_coffee", 420, "倒掉贴着粉色“谢谢”便签的咖啡", "直接喝下咖啡", true)
+			_spawn_interactable("d4_pink_coffee", 420, "倒掉贴着粉色“谢谢”便签的咖啡", "直接喝下咖啡", false)
 			_spawn_interactable("d4_hack_pc", 620, "翻查苏棠加密电脑（桌历圈着 04/14）")
-			_spawn_interactable("d4_evening_depart", 1200, "独自送微醺的沈曼回豪宅", "带苏棠同赴沈曼的私人酒局（危险）", true)
-			_spawn_interactable("d4_fire_door", 1420, "深夜强闯反锁的安全通道门（危险）", "", false, Color(0.95, 0.35, 0.35))
+			_spawn_interactable("d4_evening_depart", 1200, "独自送微醺的沈曼回豪宅", "带苏棠同赴沈曼的私人酒局", false)
+			_spawn_interactable("d4_fire_door", 1420, "深夜强闯反锁的安全通道门")
 			hud.show_deja_vu(16)
 
 		"day4_villa":
@@ -422,14 +533,14 @@ func _load_stage(stage_id: String) -> void:
 			player.position = Vector2(240, room_art.floor_y)
 			_villa_step = 0
 			AudioManager.set_atmosphere(48.0, 0.0, 0.55)
-			GameState.set_day_meta(4, "21:30", "沈曼独栋豪宅 · 五连考验", "用走位避开醒酒茶/泳池/浴池：去吧台倒温水→用纸巾擦红酒→玄关坦诚离开")
+			GameState.set_day_meta(4, "21:30", "沈曼独栋豪宅", "在豪宅中应对沈曼的试探，寻机脱身离开")
 			var sm := _spawn_npc("shenman", "沈曼", 620, -1, true)
 			sm.say("喝口醒酒茶，或者去泳池边吹吹风？", 4.8)
-			_spawn_interactable("d4_villa_tea", 545, "喝下茶几上的醒酒茶（危险）", "", false, Color(0.95, 0.35, 0.35))
-			_spawn_interactable("d4_villa_water", 820, "借口去吧台倒温水（第一关）")
-			_spawn_interactable("d4_villa_pool", 1090, "走到幽蓝泳池边缘吹风（危险）", "", false, Color(0.95, 0.35, 0.35))
-			_spawn_interactable("d4_villa_bath", 1380, "红酒湿衣：进蒸汽浴池洗澡（危险）", "", false, Color(0.95, 0.35, 0.35))
-			_spawn_interactable("d4_villa_exit", 180, "玄关坦承过去愧对提携并拒绝留宿", "在玄关狡辩推卸责任", true)
+			_spawn_interactable("d4_villa_tea", 545, "喝下茶几上的醒酒茶")
+			_spawn_interactable("d4_villa_water", 820, "借口去吧台倒温水")
+			_spawn_interactable("d4_villa_pool", 1090, "走到幽蓝泳池边缘吹风")
+			_spawn_interactable("d4_villa_bath", 1380, "红酒湿衣：进蒸汽浴池洗澡")
+			_spawn_interactable("d4_villa_exit", 180, "玄关坦承过去愧对提携并拒绝留宿", "在玄关狡辩推卸责任", false)
 			hud.show_deja_vu(24)
 
 		"day4_rainy_school":
@@ -497,11 +608,11 @@ func _load_stage(stage_id: String) -> void:
 			player.set_bounds(140, 1260)
 			player.position = Vector2(260, room_art.floor_y)
 			AudioManager.set_atmosphere(46.0, 0.0, 0.65)
-			GameState.set_day_meta(6, "14:00", "伊甸美学公馆 · 四楼 VIP 套房", "绝不戴项圈！走向桌边抓起银框镜子反击白瑾！")
+			GameState.set_day_meta(6, "14:00", "伊甸美学公馆 · 四楼 VIP 套房", "面对白瑾的最后通牒，在套房内寻找破局之法")
 			var bj := _spawn_npc("baijin", "白瑾", 960, -1, false)
 			bj.say("戴上这条项圈当听话的猎犬，否则毁掉你全家。", 5.0)
 			_spawn_interactable("d6_silver_mirror", 415, "抓起桌边银框镜子照向白瑾、戳穿其死穴")
-			_spawn_interactable("d6_collar", 880, "跪地拾起宝石丝巾项圈戴上（扭曲结局）", "", false, Color(0.95, 0.30, 0.32))
+			_spawn_interactable("d6_collar", 880, "拾起宝石丝巾项圈戴上")
 			hud.show_deja_vu(17)
 
 		"day6_studio":
@@ -526,7 +637,7 @@ func _load_stage(stage_id: String) -> void:
 			GameState.set_day_meta(7, "11:00", "小巷尽头破旧旅馆", "面对 72 万人生债务：签字卖房还债，斩断原主最深罪孽")
 			var wq := _spawn_npc("wanqing", "周晚晴", 880, -1, false)
 			wq.say("白医生说，只要拿到这笔钱，小念就能活下去……", 5.0)
-			_spawn_interactable("d7_pay_debt", 860, "揭穿白瑾骗局，签字卖房还清 72 万债务", "动杀心让债主消失（黑暗轮回）", true)
+			_spawn_interactable("d7_pay_debt", 860, "揭穿白瑾骗局，签字卖房还清 72 万债务", "动杀心让债主彻底消失", false)
 			hud.show_deja_vu(18)
 
 		"day7_rental":
@@ -634,8 +745,8 @@ func _on_interact(id: String, is_sec: bool) -> void:
 				_npcs["linwei"].knife_raise = 0.0
 				_npcs["linwei"].is_crouching = false
 				hud.show_subtitle("第三次举刀后，她颤抖着收刀离开。你活过了第一夜。", 3.5, Color(0.72, 0.92, 0.78))
-				await get_tree().create_timer(2.2).timeout
-				_load_stage("day2_elevator")
+				await get_tree().create_timer(1.6).timeout
+				_transition_to_stage("day2_elevator")
 			else:
 				GameState.trigger_death(19)
 
@@ -644,15 +755,17 @@ func _on_interact(id: String, is_sec: bool) -> void:
 			if not GameState.phone_unlocked:
 				hud.show_subtitle("先点右上角手机图标（PC按 Tab）输入 0414 解锁手机，确认你的身份再出门！", 3.5, Color(0.98, 0.72, 0.42))
 				return
-			_load_stage("day2_street")
+			_disable_interactable("d2_exit_elevator")
+			_transition_to_stage("day2_street")
 
 		"d2_alley_mirror":
+			_disable_interactable("d2_alley_mirror")
 			AudioManager.play_sfx("glass")
 			SceneManager.flash_screen(Color(0.85, 0.1, 0.12, 0.55), 0.4)
 			var g := _spawn_npc("faceless_ghost", "裂面女鬼", 1180, -1, true)
 			g.say("……把脸给我……", 2.5, Color(0.95, 0.25, 0.28))
-			await get_tree().create_timer(1.8).timeout
-			_load_stage("day2_office")
+			await get_tree().create_timer(1.5).timeout
+			_transition_to_stage("day2_office")
 
 		"d2_propose_game":
 			GameState.game_step_proposal = true
@@ -665,10 +778,11 @@ func _on_interact(id: String, is_sec: bool) -> void:
 			if is_sec:
 				GameState.trigger_death(3)
 				return
+			_disable_interactable("d2_xiaoman_coffee")
 			GameState.xiaoman_hotel_settled = true
 			_npcs["xiaoman"].say("你给我钱打发我？骗子！！", 3.0)
-			await get_tree().create_timer(1.5).timeout
-			_load_stage("day2_hotel_alley")
+			await get_tree().create_timer(1.4).timeout
+			_transition_to_stage("day2_hotel_alley")
 
 		"d2_xiaoman_scold":
 			GameState.xiaoman_scolded = true
@@ -678,9 +792,9 @@ func _on_interact(id: String, is_sec: bool) -> void:
 			if not is_sec:
 				GameState.xiaoman_saved_cat_cleaned = true
 				GameState.sutang_saved_cat = true
-				hud.show_relation_feedback("夏小满", "抱开流浪猫并冲净毒咖啡", true)
+				hud.show_relation_feedback("夏小满", "抱开流浪猫并冲净污渍", true)
 				room_art.extra_state["spill_cleaned"] = true
-				hud.show_subtitle("你抱开流浪猫并亲手冲净毒咖啡。暗处偷看的苏棠，在草稿旁多画了一只守着你的流浪猫。", 4.5, Color(0.75, 0.92, 0.80))
+				hud.show_subtitle("你抱开流浪猫并亲手冲净地上的咖啡渍。暗处偷看的苏棠，在草稿旁多画了一只守着你的流浪猫。", 4.5, Color(0.75, 0.92, 0.80))
 			else:
 				hud.show_subtitle("你示意店员处理，独自走向傍晚街头。", 3.0)
 			_disable_interactable("d2_save_cat_mop")
@@ -689,36 +803,59 @@ func _on_interact(id: String, is_sec: bool) -> void:
 			if is_sec:
 				GameState.trigger_death(4)
 				return
+			_disable_interactable("d2_sutang_stalk")
+			player.can_move = false
+			AudioManager.play_sfx("heartbeat")
+			_npcs["sutang"].say("学长，你的手怎么在抖……你在怕我包里的东西吗？", 3.5)
+			qte_ui.start_timing_strike("路灯下直面苏棠 · 在光区按下保持绝对冷静！", 2, 0.95, 0.16)
+			var calm_ok: bool = await qte_ui.finished
+			player.can_move = true
+			if not calm_ok:
+				GameState.trigger_death(4)
+				return
+			_npcs["sutang"].dark_mode = false
 			_npcs["sutang"].say("……我知道了，学长。", 2.5)
-			await get_tree().create_timer(1.4).timeout
-			_load_stage("day2_night_choice")
+			await get_tree().create_timer(1.2).timeout
+			_transition_to_stage("day2_night_choice")
 
 		"d2_cook_and_bandage":
 			if is_sec:
 				GameState.trigger_death(21)
 				return
+			_disable_interactable("d2_cook_and_bandage")
 			GameState.linwei_cooked_bandaged = true
 			hud.show_subtitle("你专注替林微包扎好割伤的脚踝，没有分心看手机。后半夜，二楼传来轻响……", 3.5)
-			await get_tree().create_timer(2.0).timeout
-			_load_stage("day2_midnight_alley")
+			await get_tree().create_timer(1.6).timeout
+			_transition_to_stage("day2_midnight_alley")
 
 		"d2_go_bar":
 			if is_sec:
 				GameState.trigger_death(5)
 				return
+			_disable_interactable("d2_go_bar")
 			GameState.knows_baijin_eden_intel = true
 			hud.show_subtitle("你在清吧滴酒不沾，套出白瑾暗中掌控伊甸美学公馆的情报后赶回家。深夜二楼传来脚步声……", 4.0)
-			await get_tree().create_timer(2.2).timeout
-			_load_stage("day2_midnight_alley")
+			await get_tree().create_timer(1.6).timeout
+			_transition_to_stage("day2_midnight_alley")
 
 		"d2_protect_zhixia":
+			_disable_interactable("d2_protect_zhixia")
 			if not is_sec:
-				GameState.linwei_protected_zhixia = true
+				player.can_move = false
 				AudioManager.play_sfx("door_bang")
-				hud.show_subtitle("你冲进暗巷替知夏挡下拳脚，暗处尾随的林微目睹了一切。", 3.5)
+				trigger_camera_shake(8.0, 0.25)
+				qte_ui.start_mash("死死护住陆知夏与遗照，硬扛拳脚撑到店员冲出来！", 5.5, 11.0, 12.0)
+				var held: bool = await qte_ui.finished
+				player.can_move = true
+				if held:
+					GameState.linwei_protected_zhixia = true
+					hud.show_relation_feedback("林微", "暗处目睹你拼命护住知夏", true)
+					hud.show_subtitle("你死死护住了知夏与遗照，暗处尾随的林微目睹了一切。", 3.5)
+				else:
+					hud.show_subtitle("你被推倒在地，好在店员及时喝退了混混。", 3.0)
 			_npcs["zhixia"].say("你身后站着一个没有脸的女人，她想要杀死你。", 4.5, Color(0.98, 0.65, 0.58))
-			await get_tree().create_timer(3.2).timeout
-			_load_stage("day3_office")
+			await get_tree().create_timer(2.2).timeout
+			_transition_to_stage("day3_office")
 
 		# ---- DAY 3 ----
 		"d3_monitor_drafts":
@@ -732,7 +869,8 @@ func _on_interact(id: String, is_sec: bool) -> void:
 			hud.show_subtitle("擦掉显示器指纹的瞬间，屏幕里的铅笔线竟比苏棠的笔尖早动了一下！快去右侧闹鬼杂物室。", 5.0, Color(0.98, 0.80, 0.48))
 
 		"d3_enter_storage":
-			_load_stage("day3_storage")
+			_disable_interactable("d3_enter_storage")
+			_transition_to_stage("day3_storage")
 
 		"d3_take_broom":
 			_has_broom = true
@@ -768,12 +906,13 @@ func _on_interact(id: String, is_sec: bool) -> void:
 			if survived:
 				SceneManager.flash_screen(Color(1.0, 0.78, 0.42, 0.55), 0.5)
 				hud.show_subtitle("苏棠推开门，夕阳暖光击退了镜中异象！", 3.0)
-				await get_tree().create_timer(1.8).timeout
-				_load_stage("day3_overpass")
+				await get_tree().create_timer(1.4).timeout
+				_transition_to_stage("day3_overpass")
 			else:
 				GameState.trigger_death(8)
 
 		"d3_save_sutang":
+			_disable_interactable("d3_save_sutang")
 			_car_active = false
 			GameState.sutang_saved_truck = true
 			hud.show_relation_feedback("苏棠", "生死关头推开她并挡下货车", true)
@@ -781,8 +920,8 @@ func _on_interact(id: String, is_sec: bool) -> void:
 			trigger_camera_shake(10.0, 0.30)
 			SceneManager.flash_screen(Color(0.95, 0.92, 0.85, 0.5), 0.35)
 			hud.show_subtitle("你飞扑推开了苏棠！后背重重擦伤，手机摔落在地，她捡起了碎裂染血的眼镜……", 3.8)
-			await get_tree().create_timer(2.2).timeout
-			_load_stage("day3_home_standoff")
+			await get_tree().create_timer(1.8).timeout
+			_transition_to_stage("day3_home_standoff")
 
 		"d3_foyer_resolve":
 			if is_sec:
@@ -795,11 +934,22 @@ func _on_interact(id: String, is_sec: bool) -> void:
 			if is_sec:
 				GameState.trigger_death(9)
 				return
+			_disable_interactable("d3_kitchen_truth")
+			player.can_move = false
+			_npcs["linwei"].knife_raise = 0.85
+			AudioManager.play_sfx("knife")
+			qte_ui.start_timing_strike("厨房刀锋悬停 · 直视林微双眼稳稳说出真心话！", 2, 1.0, 0.15)
+			var honest_ok: bool = await qte_ui.finished
+			player.can_move = true
+			if not honest_ok:
+				GameState.trigger_death(9)
+				return
 			GameState.linwei_kitchen_honest = true
+			_npcs["linwei"].knife_raise = 0.0
 			_npcs["linwei"].dark_mode = false
 			_npcs["linwei"].say("……转过身，我给你后背上药。", 3.5)
-			await get_tree().create_timer(2.2).timeout
-			_load_stage("day4_office")
+			await get_tree().create_timer(1.6).timeout
+			_transition_to_stage("day4_office")
 
 		# ---- DAY 4 ----
 		"d4_pink_coffee":
@@ -823,7 +973,8 @@ func _on_interact(id: String, is_sec: bool) -> void:
 			if is_sec:
 				GameState.trigger_death(10)
 				return
-			_load_stage("day4_villa")
+			_disable_interactable("d4_evening_depart")
+			_transition_to_stage("day4_villa")
 
 		"d4_fire_door":
 			GameState.trigger_death(13)
@@ -832,9 +983,17 @@ func _on_interact(id: String, is_sec: bool) -> void:
 			GameState.trigger_death(24)
 
 		"d4_villa_water":
-			_villa_step = 1
 			_disable_interactable("d4_villa_water")
-			hud.show_subtitle("你避开醒酒茶倒了温水！沈曼假装失手泼了你一身红酒——用纸巾擦拭后去玄关告别，切勿靠近泳池和浴池！", 5.5)
+			player.can_move = false
+			_npcs["shenman"].say("哎呀，红酒洒你身上了……怎么心跳这么快？", 4.0)
+			breath_ui.start_challenge("沈曼贴身试探 · 稳住呼吸绝不露怯", "她凑近凝视时按住屏息（PC按空格），保持绝对冷静", 2, 2.1, 1.6)
+			var calm_villa: bool = await breath_ui.completed
+			player.can_move = true
+			if not calm_villa:
+				GameState.trigger_death(25)
+				return
+			_villa_step = 1
+			hud.show_subtitle("你神色如常地拿纸巾擦干红酒，沈曼眼里闪过一丝诧异。现在可以回玄关告别了。", 5.0)
 
 		"d4_villa_pool":
 			GameState.trigger_death(11)
@@ -847,12 +1006,13 @@ func _on_interact(id: String, is_sec: bool) -> void:
 				GameState.trigger_death(25)
 				return
 			if _villa_step < 1:
-				hud.show_subtitle("先去右侧吧台倒杯温水破局，再回玄关坦诚告辞！", 3.5)
+				hud.show_subtitle("直接离开显得心虚，先去吧台倒杯温水稳住沈曼。", 3.5)
 				return
+			_disable_interactable("d4_villa_exit")
 			GameState.shenman_villa_passed = true
 			_npcs["shenman"].say("你果然已经不是那个陆沉了……小心白瑾。", 3.5)
-			await get_tree().create_timer(2.0).timeout
-			_load_stage("day4_rainy_school")
+			await get_tree().create_timer(1.6).timeout
+			_transition_to_stage("day4_rainy_school")
 
 		"d4_cab_1":
 			_disable_interactable("d4_cab_1")
@@ -870,10 +1030,11 @@ func _on_interact(id: String, is_sec: bool) -> void:
 			hud.show_subtitle("找到了！泛黄牛皮袋里藏着替许清欢父亲平反的旧档 U 盘！快向右撤离！", 4.8, Color(0.65, 0.95, 0.72))
 
 		"d4_school_exit":
+			_disable_interactable("d4_school_exit")
 			if not is_sec:
 				GameState.xiaoman_er_stayed = true
 			await DayCutscenes.play_day4_oden_and_er(self, not is_sec)
-			_load_stage("day5_manor")
+			_transition_to_stage("day5_manor")
 
 		# ---- DAY 5 ----
 		"d5_blood_table":
@@ -902,8 +1063,9 @@ func _on_interact(id: String, is_sec: bool) -> void:
 				hud.show_subtitle("你交还两周前的原始转账凭证并签下赔偿承诺。卸妆后的纪绯用本名签字，第一次没有看镜头。", 4.5)
 			else:
 				hud.show_subtitle("你趁乱逃出了红玫瑰公馆，身后传来电锯冷冷的余音……", 3.5)
-			await get_tree().create_timer(2.3).timeout
-			_load_stage("day5_midnight_mirrors")
+			_disable_interactable("d5_jifei_hall")
+			await get_tree().create_timer(1.8).timeout
+			_transition_to_stage("day5_midnight_mirrors")
 
 		"d5_let_linwei_phone":
 			_disable_interactable("d5_let_linwei_phone")
@@ -927,28 +1089,38 @@ func _on_interact(id: String, is_sec: bool) -> void:
 					hud.set_countdown("")
 					AudioManager.play_sfx("glass")
 					hud.show_subtitle("全部 5 处反光面封严！二楼突然传来巨响——知夏用闹钟砸碎了异化镜面：“她已经锁定你了。”", 4.5)
-					await get_tree().create_timer(3.0).timeout
-					_load_stage("day6_office")
+					await get_tree().create_timer(2.2).timeout
+					_transition_to_stage("day6_office")
 
 		# ---- DAY 6 ----
 		"d6_go_eden":
 			if is_sec:
 				GameState.trigger_death(26)
 				return
+			_disable_interactable("d6_go_eden")
 			GameState.shenman_brought_team_eden = true
-			_load_stage("day6_eden_vip")
+			_transition_to_stage("day6_eden_vip")
 
 		"d6_collar":
 			GameState.trigger_death(17)
 
 		"d6_silver_mirror":
 			_disable_interactable("d6_silver_mirror")
+			player.can_move = false
+			qte_ui.start_timing_strike("抓准白瑾逼近瞬间 · 举起银框镜反光直刺其面门！", 2, 1.05, 0.15)
+			var mirror_ok: bool = await qte_ui.finished
+			player.can_move = true
+			if not mirror_ok:
+				GameState.trigger_death(17)
+				return
 			AudioManager.play_sfx("glass")
+			trigger_camera_shake(9.0, 0.25)
+			SceneManager.flash_screen(Color(1.0, 0.96, 0.88, 0.55), 0.35)
 			_npcs["baijin"].dark_mode = true
 			_npcs["baijin"].say("你竟敢拿镜子照我……我要你全家陪葬！！", 4.0, Color(0.98, 0.30, 0.32))
 			hud.show_subtitle("白瑾瓷娃娃般的脸皮下渗出极细血线裂痕！速回公司录音棚完成《诅咒主题曲》！", 4.0)
-			await get_tree().create_timer(2.6).timeout
-			_load_stage("day6_studio")
+			await get_tree().create_timer(2.0).timeout
+			_transition_to_stage("day6_studio")
 
 		"d6_record_song":
 			player.can_move = false
@@ -965,19 +1137,26 @@ func _on_interact(id: String, is_sec: bool) -> void:
 				hud.show_subtitle("你只带走了试听小样，游戏停在了最后一步之前……大堂突然漫天飞起黑白传单！", 4.5)
 
 		"d6_protect_photo":
+			_disable_interactable("d6_protect_photo")
+			player.can_move = false
+			trigger_camera_shake(7.0, 0.25)
+			qte_ui.start_mash("顶着狂涌人群与漫天传单，死死护住周小念的照片！", 5.5, 11.0, 12.0)
+			await qte_ui.finished
+			player.can_move = true
 			hud.show_subtitle("你冲进人群护住了周小念的照片，丢掉工作身败名裂。第七天，必须找到周晚晴母女还清 72 万。", 4.0)
-			await get_tree().create_timer(2.4).timeout
-			_load_stage("day7_hotel")
+			await get_tree().create_timer(1.8).timeout
+			_transition_to_stage("day7_hotel")
 
 		# ---- DAY 7 ----
 		"d7_pay_debt":
 			if is_sec:
 				GameState.trigger_death(18)
 				return
+			_disable_interactable("d7_pay_debt")
 			GameState.paid_720k_debt = true
 			hud.show_subtitle("你签字低价卖房给陈凯，倾尽积蓄还清 72 万债务，一家人搬入简陋却温暖的老旧出租屋。", 4.0)
-			await get_tree().create_timer(2.4).timeout
-			_load_stage("day7_rental")
+			await get_tree().create_timer(1.8).timeout
+			_transition_to_stage("day7_rental")
 
 		"d7_confess_zhixia":
 			_disable_interactable("d7_confess_zhixia")
@@ -990,7 +1169,8 @@ func _on_interact(id: String, is_sec: bool) -> void:
 			room_art.extra_state["chairs_morphed"] = true
 
 		"d7_enter_midnight":
-			_load_stage("day7_abyss_boss")
+			_disable_interactable("d7_enter_midnight")
+			_transition_to_stage("day7_abyss_boss")
 
 		"d7_fight_mirror_self":
 			_disable_interactable("d7_fight_mirror_self")
@@ -1154,7 +1334,7 @@ func _process(delta: float) -> void:
 	camera.position.y = 360.0
 
 	hud.set_stamina(player.stamina)
-	var modal_open: bool = cutscene_ui.is_playing or phone_ui.visible or audio_minigame.visible or computer_ui.visible or death_screen.visible or ending_screen.visible or breath_ui.visible or qte_ui.visible
+	var modal_open: bool = cutscene_ui.is_playing or city_map_ui.is_open or phone_ui.visible or audio_minigame.visible or computer_ui.visible or death_screen.visible or ending_screen.visible or breath_ui.visible or qte_ui.visible
 	hud.set_touch_controls_allowed(not modal_open)
 
 	# 后处理 Shader 动态联动
@@ -1164,15 +1344,22 @@ func _process(delta: float) -> void:
 		mat.set_shader_parameter("blood_pulse", _blood_pulse)
 		mat.set_shader_parameter("glitch_amount", _glitch_amount)
 
-	# 过场演出期间暂停常规操作与手机热键
+	# 过场演出期间暂停常规操作与热键
 	if cutscene_ui.is_playing:
 		return
 
 	# 手机热键
-	if Input.is_action_just_pressed("toggle_phone") and not death_screen.visible and not ending_screen.visible:
+	if Input.is_action_just_pressed("toggle_phone") and not death_screen.visible and not ending_screen.visible and not city_map_ui.is_open:
 		phone_ui.toggle_phone()
 
-	if _stage_locked or phone_ui.visible or audio_minigame.visible or computer_ui.visible:
+	# 城市场景地图热键 [M]
+	if Input.is_physical_key_pressed(KEY_M) and not _m_key_held and not death_screen.visible and not ending_screen.visible:
+		_m_key_held = true
+		_toggle_city_map()
+	elif not Input.is_physical_key_pressed(KEY_M):
+		_m_key_held = false
+
+	if _stage_locked or city_map_ui.is_open or phone_ui.visible or audio_minigame.visible or computer_ui.visible:
 		return
 
 	# Day 2 斑马线轿车触发点

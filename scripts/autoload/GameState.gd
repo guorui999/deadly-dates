@@ -12,6 +12,7 @@ var loop_count: int = 1
 var max_day_reached: int = 1
 var discovered_deaths: Dictionary = {} # String(id) -> true
 var discovered_endings: Dictionary = {} # ending_id -> true
+var unlocked_locations: Dictionary = {"apartment_1402": true} # loc_id -> true
 var phone_unlocked_ever: bool = false
 
 # 隐藏真相线索（跨轮回保留）
@@ -89,6 +90,7 @@ func reset_run(start_day: int = 1) -> void:
 	current_day = clampi(start_day, 1, 7)
 	max_day_reached = maxi(max_day_reached, current_day)
 	phone_unlocked = phone_unlocked_ever and start_day >= 2
+	_seed_unlocked_locations_for_day(current_day)
 	body_decay = clampf(float(current_day - 1) / 7.0, 0.0, 0.88)
 
 	# 如果直接从某一天跳转开局，默认前置主线已完成以便完整体验该天实操
@@ -147,6 +149,38 @@ func unlock_phone() -> void:
 	phone_unlocked_ever = true
 	save_meta()
 	state_changed.emit()
+
+func unlock_location(loc_id: String) -> bool:
+	if loc_id == "":
+		return false
+	var is_new: bool = not unlocked_locations.has(loc_id)
+	if is_new:
+		unlocked_locations[loc_id] = true
+		save_meta()
+		state_changed.emit()
+	return is_new
+
+func is_location_unlocked(loc_id: String) -> bool:
+	return unlocked_locations.has(loc_id)
+
+func _seed_unlocked_locations_for_day(day: int) -> void:
+	unlocked_locations["apartment_1402"] = true
+	if day >= 2:
+		unlocked_locations["elevator"] = true
+	if day >= 3:
+		unlocked_locations["street_zebra"] = true
+		unlocked_locations["office_starabyss"] = true
+		unlocked_locations["hotel_alley"] = true
+	if day >= 4:
+		unlocked_locations["storage_room"] = true
+	if day >= 5:
+		unlocked_locations["shenman_villa"] = true
+		unlocked_locations["rainy_school"] = true
+		unlocked_locations["red_rose_manor"] = true
+	if day >= 6:
+		unlocked_locations["eden_aesthetics"] = true
+	if day >= 7:
+		unlocked_locations["shabby_hotel"] = true
 
 func trigger_death(death_id: int) -> void:
 	last_death_id = death_id
@@ -259,6 +293,7 @@ func save_meta() -> void:
 		"max_day_reached": max_day_reached,
 		"discovered_deaths": discovered_deaths,
 		"discovered_endings": discovered_endings,
+		"unlocked_locations": unlocked_locations,
 		"phone_unlocked_ever": phone_unlocked_ever,
 		"clue_0414_photo": clue_0414_photo,
 		"clue_monitor_pencil": clue_monitor_pencil,
@@ -284,6 +319,9 @@ func load_meta() -> void:
 	max_day_reached = int(parsed.get("max_day_reached", 1))
 	discovered_deaths = parsed.get("discovered_deaths", {})
 	discovered_endings = parsed.get("discovered_endings", {})
+	unlocked_locations = parsed.get("unlocked_locations", {"apartment_1402": true})
+	if not unlocked_locations.has("apartment_1402"):
+		unlocked_locations["apartment_1402"] = true
 	phone_unlocked_ever = bool(parsed.get("phone_unlocked_ever", false))
 	clue_0414_photo = bool(parsed.get("clue_0414_photo", false))
 	clue_monitor_pencil = bool(parsed.get("clue_monitor_pencil", false))
