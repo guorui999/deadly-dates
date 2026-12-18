@@ -837,6 +837,20 @@ func update_action(dt):
    if remaining<=0 and m in FAIL:die(FAIL[m])
 func rect(x,y,w,h,c):
  hud.draw_rect(Rect2(x,y,w,h),c)
+# 屏幕空间底部渐变压暗：成熟 2D 叙事游戏的标准字幕遮罩。
+# 上半段几乎透明、下半段平滑加深，人物小腿自然沉入地面暗部，不产生硬切线。
+func bottom_fade(y0:float,y1:float,peak:float):
+ var col=Color("050910")
+ var n=44
+ var hh=(y1-y0)/n
+ for i in n:
+  var u=(float(i)+.5)/float(n)
+  var a=peak*u*u*(3.0-2.0*u)
+  rect(0,y0+i*hh,1920,hh+1.2,Color(col.r,col.g,col.b,a))
+ rect(0,y1,1920,1080-y1,Color(col.r,col.g,col.b,peak))
+func shadow_text(t,x,y,size=32,c=PAPER,width=1740):
+ text_at(t,x+2,y+2,size,Color(0,0,0,.70),width)
+ text_at(t,x,y,size,c,width)
 func text_at(t,x,y,size=32,c=PAPER,width=1740,center=false):
  hud.draw_string(font,Vector2(x,y),str(t),HORIZONTAL_ALIGNMENT_CENTER if center else HORIZONTAL_ALIGNMENT_LEFT,width,size,c)
 func para(t,x,y,width,size=32,c=PAPER):
@@ -874,10 +888,11 @@ func choicebtn(i,label,x,y,w,h,on):
  var area=Rect2(x,y,w,h)
  hit[area]=i
  var hover=area.has_point(mouse)
- rect(x,y,w,h,Color("743331") if on else (Color("223442") if hover else Color("0e1822f2")))
- rect(x,y,6,h,GOLD if on else (Color("7d97a4") if hover else Color("374750")))
- rect(x+12,y+12,52,h-24,Color("0a1018aa"))
- text_at("%02d"%(i+1),x+14,y+h*.68,26,GOLD,48,true)
+ rect(x,y,w,h,Color("743331e0") if on else (Color("223442c4") if hover else Color("0e1822a8")))
+ rect(x,y,5,h,GOLD if on else (Color("7d97a4") if hover else Color("374750")))
+ rect(x,y+h-2,w,2,Color("d5ae72",.5) if on else Color("ffffff10"))
+ rect(x+70,y+14,1,h-28,Color("9fb6c4",.16))
+ text_at("%02d"%(i+1),x+16,y+h*.68,26,GOLD,48,true)
  var shown=label
  if shown.length()>30:shown=shown.substr(0,29)+"…"
  text_at(shown,x+78,y+h*.68,27 if shown.length()<24 else 23,PAPER,w-96)
@@ -930,25 +945,27 @@ func paint():
  else:
   var n=s.node
   rect(0,0,1920,109,Color("050910dd"))
+  rect(0,109,1920,1,Color("d5ae72",.20))
+  for i in 10:rect(0,109+i*3,1920,3,Color("050910",.16*(1.0-i/10.0)))
   text_at("DAY   0%d"%s.day,71,69,34,GOLD)
   text_at(n.room,279,69,34)
   text_at("机能  %d     /     画稿  %02d     /     ESC  暂停"%[[100,88,74,60,45,30,15][s.day-1],s.meta.cards.size()],1260,65,26,GREY)
   if screen=="talk":
-   # 场景内行动：取消大立绘/文本面板，只留一行现场提示 + 底部动作卡。
+   # 场景内行动：无对话面板、无横贯黑条，只留底部渐变上的一行现场提示 + 动作卡。
+   bottom_fade(690,900,.74)
    var brief=line_text()
    if brief.length()>52:brief=brief.substr(0,51)+"…"
-   rect(70,668,1780,98,Color("050910d8"))
-   rect(70,668,6,98,RED)
-   text_at("现场  ·  "+speaker(),96,684,20,GOLD,600)
-   text_at(brief,96,721,26,PAPER,1710)
+   rect(70,762,4,74,RED)
+   shadow_text("现场  ·  "+speaker(),96,790,20,GOLD,700)
+   shadow_text(brief,96,828,26,PAPER,1710)
    var labels=n.edges if n.mode=="" else [["开始操作  /  E"]]
    var gap=18
    var ww=minf(560,(1780-gap*(labels.size()-1))/labels.size())
    var total=ww*labels.size()+gap*(labels.size()-1)
    var x0=(1920-total)/2.
-   for i in labels.size():choicebtn(i,labels[i][0],x0+i*(ww+gap),842,ww,80,pick==i)
-   text_at("%d 项行动     1-%d / A D 选择     E 或点击执行"%[labels.size(),labels.size()],70,1039,20,GREY,1100)
-   if help_text()!="":text_at("线索  ·  "+help_text(),1400,1039,20,GOLD,470)
+   for i in labels.size():choicebtn(i,labels[i][0],x0+i*(ww+gap),866,ww,76,pick==i)
+   shadow_text("%d 项行动     1-%d / A D 选择     E 或点击执行"%[labels.size(),labels.size()],70,1039,20,GREY,1100)
+   if help_text()!="":shadow_text("线索  ·  "+help_text(),1400,1039,20,GOLD,470)
   elif screen=="action":paint_action()
   else:
    objective(n.x,n.item)
