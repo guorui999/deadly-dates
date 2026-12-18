@@ -415,11 +415,27 @@ const FLOWCHART_DAYS := [
 
 static func build_horror_theme() -> Theme:
 	var theme := Theme.new()
-	var font := SystemFont.new()
-	font.font_names = PackedStringArray([
-		"Microsoft YaHei", "SimHei", "Noto Sans CJK SC", "PingFang SC", "Arial"
-	])
-	font.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
+	var font: Font = null
+	for fpath: String in ["res://assets/fonts/zh_cn.ttf", "res://assets/fonts/zh_cn.ttc", "res://assets/fonts/zh_cn.otf"]:
+		if ResourceLoader.exists(fpath):
+			var r: Resource = load(fpath)
+			if r is Font:
+				font = r as Font
+				break
+		if FileAccess.file_exists(fpath):
+			var ff := FontFile.new()
+			ff.data = FileAccess.get_file_as_bytes(fpath)
+			if not ff.data.is_empty():
+				ff.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
+				font = ff
+				break
+	if font == null:
+		var sfont := SystemFont.new()
+		sfont.font_names = PackedStringArray([
+			"Microsoft YaHei", "SimHei", "Noto Sans CJK SC", "PingFang SC", "Arial"
+		])
+		sfont.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
+		font = sfont
 	theme.default_font = font
 	theme.default_font_size = 18
 

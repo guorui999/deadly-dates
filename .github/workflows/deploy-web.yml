@@ -46,6 +46,14 @@ jobs:
           mv /tmp/templates_raw/templates/* ~/.local/share/godot/export_templates/4.8.stable/
           rm -rf /tmp/godot-dl /tmp/templates_raw
 
+      - name: Bundle Open-Source Chinese Font for Web
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-wqy-microhei
+          mkdir -p assets/fonts
+          cp /usr/share/fonts/truetype/wqy/wqy-microhei.ttc assets/fonts/zh_cn.ttc
+          ls -lh assets/fonts/zh_cn.ttc
+
       - name: Import Assets & Export Web (HTML5)
         run: |
           GODOT=/tmp/godot-4.8-bin/Godot_v4.8-stable_linux.x86_64

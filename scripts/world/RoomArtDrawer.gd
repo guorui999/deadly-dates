@@ -127,7 +127,7 @@ func _draw() -> void:
 	# 2.5 手电筒照射显现的隐藏血字/墙面真相涂鸦
 	if uv_secret_text != "" and uv_reveal_alpha > 0.02:
 		var uy: float = floor_y - 210.0
-		var fnt: Font = ThemeDB.fallback_font
+		var fnt: Font = GameState.ui_theme.default_font if (GameState.ui_theme != null and GameState.ui_theme.default_font != null) else ThemeDB.fallback_font
 		draw_circle(Vector2(uv_secret_x, uy - 6.0), 115.0, Color(0.76, 0.14, 0.18, 0.14 * uv_reveal_alpha))
 		draw_string(fnt, Vector2(uv_secret_x - 140.0, uy), uv_secret_text, HORIZONTAL_ALIGNMENT_CENTER, 280.0, 18, Color(0.96, 0.24, 0.28, 0.92 * uv_reveal_alpha))
 
