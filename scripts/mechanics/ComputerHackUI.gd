@@ -148,12 +148,23 @@ func open_blueprint_hack() -> void:
 
 	var btn_ok := Button.new()
 	btn_ok.text = "解锁文档"
+	var btn_hint := Button.new()
+	btn_hint.text = "回想线索"
+	var btn_close := Button.new()
+	btn_close.text = "合上电脑离开"
+
 	btn_ok.pressed.connect(func():
+		if not visible or btn_ok.disabled:
+			return
 		if _input_edit.text.strip_edges() == StoryData.PHONE_PASSWORD:
+			btn_ok.disabled = true
+			btn_hint.disabled = true
+			btn_close.disabled = true
+			_input_edit.editable = false
 			AudioManager.play_sfx("unlock")
 			_msg_lbl.text = "【已解密：《地下室改造图纸》】\n无门无窗的隔音卧室、加固床头锁环、恒温送餐槽……她打算把你永远留在里面。"
 			_msg_lbl.add_theme_color_override("font_color", Color(0.98, 0.45, 0.42))
-			await get_tree().create_timer(2.4).timeout
+			await get_tree().create_timer(2.2).timeout
 			visible = false
 			puzzle_closed.emit(true)
 		else:
@@ -163,8 +174,6 @@ func open_blueprint_hack() -> void:
 	)
 	h.add_child(btn_ok)
 
-	var btn_hint := Button.new()
-	btn_hint.text = "回想线索"
 	btn_hint.pressed.connect(func():
 		AudioManager.play_sfx("interact")
 		_msg_lbl.text = "【记忆线索】那场聚会合照拍在四月中旬……和原主陆沉的手机锁屏密码是同一组四位数字。"
@@ -172,9 +181,12 @@ func open_blueprint_hack() -> void:
 	)
 	h.add_child(btn_hint)
 
-	var btn_close := Button.new()
-	btn_close.text = "合上电脑离开"
-	btn_close.pressed.connect(func(): visible = false; puzzle_closed.emit(false))
+	btn_close.pressed.connect(func():
+		if not visible or btn_close.disabled:
+			return
+		visible = false
+		puzzle_closed.emit(false)
+	)
 	h.add_child(btn_close)
 
 func open_playback_align() -> void:

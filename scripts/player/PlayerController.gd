@@ -12,6 +12,7 @@ signal flashlight_toggled(is_on: bool)
 
 var sprite: CharacterSprite
 var can_move: bool = true
+var input_blocked: bool = false
 var is_holding_breath: bool = false
 var is_dashing: bool = false
 var stamina: float = 100.0
@@ -43,15 +44,16 @@ func _physics_process(delta: float) -> void:
 	if dash_cooldown > 0.0:
 		dash_cooldown -= delta
 
-	if Input.is_action_just_pressed("flashlight") and can_move:
+	var allow_ctrl: bool = can_move and not input_blocked
+	if Input.is_action_just_pressed("flashlight") and allow_ctrl:
 		set_flashlight(not flashlight_on)
 		AudioManager.play_sfx("interact")
 
-	is_holding_breath = Input.is_action_pressed("hold_breath") and can_move and not is_dashing
+	is_holding_breath = Input.is_action_pressed("hold_breath") and allow_ctrl and not is_dashing
 	if sprite:
 		sprite.is_crouching = is_holding_breath
 
-	if not can_move:
+	if not allow_ctrl:
 		if sprite:
 			sprite.is_walking = false
 			sprite.is_sprinting = false

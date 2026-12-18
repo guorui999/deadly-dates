@@ -120,6 +120,8 @@ func start_day(day: int) -> void:
 	qte_ui.stop_qte()
 	audio_minigame.visible = false
 	computer_ui.visible = false
+	city_map_ui.visible = false
+	city_map_ui.is_open = false
 	hud.set_countdown("")
 	_countdown_tag = ""
 	_countdown_timer = 0.0
@@ -328,12 +330,12 @@ func _play_entry_polish(walk_in: bool) -> void:
 			player.position.x = start_x
 			if player.sprite:
 				player.sprite.facing = 1
-				player.sprite.is_moving = true
+				player.sprite.is_walking = true
 			var wtw := create_tween()
 			wtw.tween_property(player, "position:x", target_x, 0.34).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 			await wtw.finished
 			if player.sprite:
-				player.sprite.is_moving = false
+				player.sprite.is_walking = false
 			if not _stage_locked and not cutscene_ui.is_playing and not city_map_ui.is_open:
 				player.can_move = true
 
@@ -1264,11 +1266,15 @@ func _on_stage_jump(stage_id: String, day: int) -> void:
 	qte_ui.stop_qte()
 	audio_minigame.visible = false
 	computer_ui.visible = false
+	city_map_ui.visible = false
+	city_map_ui.is_open = false
 	_load_stage(stage_id)
 
 func _on_death_triggered(death_id: int) -> void:
 	_stage_locked = true
 	player.can_move = false
+	city_map_ui.visible = false
+	city_map_ui.is_open = false
 	AudioManager.set_heartbeat(0.0)
 	trigger_camera_shake(12.0, 0.32)
 	death_screen.show_death(death_id, GameState.last_death_was_new)
@@ -1349,6 +1355,7 @@ func _process(delta: float) -> void:
 
 	hud.set_stamina(player.stamina)
 	var modal_open: bool = cutscene_ui.is_playing or city_map_ui.is_open or phone_ui.visible or audio_minigame.visible or computer_ui.visible or death_screen.visible or ending_screen.visible or breath_ui.visible or qte_ui.visible
+	player.input_blocked = modal_open
 	hud.set_touch_controls_allowed(not modal_open)
 
 	# 后处理 Shader 动态联动

@@ -159,13 +159,17 @@ func _build_ui() -> void:
 	var btn_demo := Button.new()
 	btn_demo.text = "放弃正式录制（仅带走试听小样）"
 	btn_demo.custom_minimum_size = Vector2(220, 40)
-	btn_demo.pressed.connect(func(): visible = false; finished.emit(false))
+	btn_demo.pressed.connect(func():
+		if not visible: return
+		visible = false
+		finished.emit(false)
+	)
 	hbox.add_child(btn_demo)
 
 func open_minigame() -> void:
 	visible = true
 	for i in range(4):
-		_sliders[i].value = float((i * 23 + 12) % 90)
+		_sliders[i].set_value_no_signal(float((i * 23 + 12) % 90))
 	_update_status()
 
 func _on_slider_moved(idx: int, v: float) -> void:
@@ -213,6 +217,8 @@ func _update_status() -> void:
 		_status_lbl.add_theme_color_override("font_color", Color(0.88, 0.76, 0.48))
 
 func _on_record_pressed() -> void:
+	if not visible:
+		return
 	if _is_all_aligned():
 		AudioManager.play_sfx("clue")
 		visible = false

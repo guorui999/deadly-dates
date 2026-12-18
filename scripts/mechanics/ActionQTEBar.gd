@@ -11,6 +11,7 @@ var _decay_rate: float = 16.0
 var _gain_per_tap: float = 12.0
 var _combo: int = 0
 var _shake_t: float = 0.0
+var _input_grace: float = 0.0
 
 # 精准时机模式参数
 var _timing_cursor: float = 0.0 # 0.0 ~ 1.0
@@ -125,6 +126,7 @@ func start_mash(title: String, duration: float = 7.0, gain: float = 11.5, decay:
 	_bar.visible = true
 	_timing_view.visible = false
 	_btn_tap.text = "连点挣脱（PC 连按 E / 空格）"
+	_input_grace = 0.24
 	_active = true
 	visible = true
 	AudioManager.set_heartbeat(132.0)
@@ -144,6 +146,7 @@ func start_timing_strike(title: String, rounds: int = 3, speed: float = 1.15, sw
 	_bar.visible = false
 	_timing_view.visible = true
 	_btn_tap.text = "精准反击！（指针滑入红金区瞬间按下）"
+	_input_grace = 0.24
 	_active = true
 	visible = true
 	AudioManager.set_heartbeat(138.0)
@@ -202,7 +205,9 @@ func _process(delta: float) -> void:
 		_panel.offset_left = -255
 		_panel.offset_right = 255
 
-	if Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("hold_breath"):
+	if _input_grace > 0.0:
+		_input_grace -= delta
+	elif Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("hold_breath"):
 		_on_trigger_input()
 
 	if not _active:

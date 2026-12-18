@@ -5,6 +5,30 @@ extends RefCounted
 # 七日完整剧情与游戏内 60fps 实时过场动画编排（严格依据设计文档，全程实时走位与运镜）
 # ============================================================================
 
+# 可即时中断的水平补间：按下“跳过”瞬间立即定格到终点，绝不干等动画结束
+static func _tween_pos_x(dir: Node, cut: CutscenePlayer, target: Node2D, to_x: float, dur: float) -> void:
+	if not is_instance_valid(target):
+		return
+	if cut.is_skipped or dur <= 0.01:
+		target.position.x = to_x
+		return
+	var from_x: float = target.position.x
+	var elapsed: float = 0.0
+	while elapsed < dur:
+		if not is_instance_valid(target):
+			return
+		if cut.is_skipped:
+			target.position.x = to_x
+			return
+		await dir.get_tree().process_frame
+		elapsed += dir.get_process_delta_time()
+		var t: float = clampf(elapsed / dur, 0.0, 1.0)
+		var s: float = t * t * (3.0 - 2.0 * t)
+		if is_instance_valid(target):
+			target.position.x = lerpf(from_x, to_x, s)
+	if is_instance_valid(target):
+		target.position.x = to_x
+
 static func play_day1_prologue(dir: Node) -> void:
 	var cut: CutscenePlayer = dir.cutscene_ui
 	var player: PlayerController = dir.player
@@ -123,32 +147,26 @@ static func play_day1_door_crack_0414(dir: Node) -> void:
 	lw.facing = -1
 
 	await cut.begin_cutscene(mat)
-	var tw_cam := dir.create_tween()
-	tw_cam.tween_property(dir.camera, "position:x", 640.0, 1.0).set_trans(Tween.TRANS_SINE)
-	await tw_cam.finished
+	await _tween_pos_x(dir, cut, dir.camera, 640.0, 1.0)
 	if not is_instance_valid(lw): return
 
 	# 安安小步跑到沙发边拉妈妈衣角
 	anan.is_walking = true
-	var tw_a := dir.create_tween()
-	tw_a.tween_property(anan, "position:x", 518.0, 0.7)
-	await tw_a.finished
+	await _tween_pos_x(dir, cut, anan, 518.0, 0.7)
 	if not is_instance_valid(anan): return
 	anan.is_walking = false
-	anan.say("妈妈，你怎么在哭呀？", 3.0)
+	if not cut.is_skipped: anan.say("妈妈，你怎么在哭呀？", 3.0)
 	await cut.caption("陆安安（5岁）", "“妈妈，爸爸又把盘子打碎了吗？你为什么在客厅哭呀……”", 3.2)
 	if not is_instance_valid(lw): return
 
 	lw.is_crouching = true
-	lw.say("妈妈没事，安安回屋睡觉好不好？", 3.0)
+	if not cut.is_skipped: lw.say("妈妈没事，安安回屋睡觉好不好？", 3.0)
 	await cut.caption("林微", "“妈妈没事，眼睛进了沙子。乖，快回房间睡觉。”", 3.0)
 	if not is_instance_valid(lw): return
 	lw.is_crouching = false
 	anan.facing = -1
 	anan.is_walking = true
-	var tw_a2 := dir.create_tween()
-	tw_a2.tween_property(anan, "position:x", 340.0, 0.9)
-	await tw_a2.finished
+	await _tween_pos_x(dir, cut, anan, 340.0, 0.9)
 	if is_instance_valid(anan):
 		anan.visible = false
 
@@ -161,9 +179,7 @@ static func play_day1_door_crack_0414(dir: Node) -> void:
 
 	await cut.caption("【门缝线索】", "客厅沙发上，手机屏幕微光按顺序亮起四位数字：0 - 4 - 1 - 4。记住这组密码！", 3.6, Color(0.98, 0.86, 0.48))
 
-	var tw_back := dir.create_tween()
-	tw_back.tween_property(dir.camera, "position:x", clampf(dir.player.position.x, 640.0, dir._room_width - 640.0), 0.8).set_trans(Tween.TRANS_SINE)
-	await tw_back.finished
+	await _tween_pos_x(dir, cut, dir.camera, clampf(dir.player.position.x, 640.0, dir._room_width - 640.0), 0.8)
 	await cut.end_cutscene(mat)
 	dir.player.can_move = true
 
@@ -193,9 +209,7 @@ static func play_day1_0200_approach(dir: Node) -> void:
 		AudioManager.play_sfx("footstep")
 		await cut.wait_beat(0.42)
 	if not is_instance_valid(lw): return
-	var tw := dir.create_tween()
-	tw.tween_property(lw, "position:x", 1245.0, 1.4).set_trans(Tween.TRANS_SINE)
-	await tw.finished
+	await _tween_pos_x(dir, cut, lw, 1245.0, 1.4)
 	if not is_instance_valid(lw): return
 	lw.is_walking = false
 	lw.is_crouching = true
@@ -203,7 +217,7 @@ static func play_day1_0200_approach(dir: Node) -> void:
 	var tw_k := dir.create_tween()
 	tw_k.tween_property(lw, "knife_raise", 0.38, 0.55).set_trans(Tween.TRANS_SINE)
 	SceneManager.flash_screen(Color(0.82, 0.14, 0.18, 0.22), 0.28)
-	await cut.caption("【凌晨两点】", "房门无声推开。林微光脚蹲在床边，冷月映出她反握在手里的尖刀——她即将三次举刀，屏住呼吸，千万别惊动她！", 3.6, Color(0.98, 0.45, 0.45))
+	await cut.caption("【凌晨两点】", "房门无声推开。林微光脚蹲在床边，冷月映出她反握在手里的尖刀——她即将三次举刀，屏住呼吸，千万别惊动她！", 3.6, Color(0.95, 0.90, 0.80))
 	await cut.end_cutscene(mat)
 
 # ---- DAY 2 清晨实景过场：先在云景公馆 1402 演出清晨送餐与安安，再切回电梯 ----
@@ -227,9 +241,7 @@ static func play_day2_morning_home(dir: Node) -> void:
 
 	# 林微端着早餐从厨房走到二楼画室门口放饭
 	lw.is_walking = true
-	var tw1 := dir.create_tween()
-	tw1.tween_property(lw, "position:x", 365.0, 1.8).set_trans(Tween.TRANS_SINE)
-	await tw1.finished
+	await _tween_pos_x(dir, cut, lw, 365.0, 1.8)
 	if not is_instance_valid(lw): return
 	lw.is_walking = false
 	lw.is_crouching = true
@@ -240,9 +252,7 @@ static func play_day2_morning_home(dir: Node) -> void:
 	lw.is_crouching = false
 	lw.facing = 1
 	lw.is_walking = true
-	var tw2 := dir.create_tween()
-	tw2.tween_property(lw, "position:x", 590.0, 1.0)
-	await tw2.finished
+	await _tween_pos_x(dir, cut, lw, 590.0, 1.0)
 	if not is_instance_valid(lw): return
 	lw.is_walking = false
 	anan.say("……爸爸早。", 2.6)
@@ -289,12 +299,10 @@ static func play_day3_bloody_glasses_death22(dir: Node) -> void:
 
 	var st: CharacterSprite = dir._spawn_npc("sutang", "苏棠", 470, 1, true)
 	st.is_walking = true
-	var tw_st := dir.create_tween()
-	tw_st.tween_property(st, "position:x", 575.0, 0.9)
-	await tw_st.finished
+	await _tween_pos_x(dir, cut, st, 575.0, 0.9)
 	if is_instance_valid(st):
 		st.is_walking = false
-		st.say("学长，你昨天为什么不拉我一把呢？", 3.0, Color(0.98, 0.25, 0.28))
+		if not cut.is_skipped: st.say("学长，你昨天为什么不拉我一把呢？", 3.0, Color(0.98, 0.25, 0.28))
 	await cut.caption("【电梯轿厢】", "你按下 1 楼，楼层却三次跳回 14。第三次开门门外空无一人，轿厢倒影里却多出了戴着碎裂染血眼镜的她——", 3.6, Color(0.98, 0.28, 0.28))
 	await cut.end_cutscene(mat)
 	GameState.trigger_death(22)
@@ -317,12 +325,10 @@ static func play_day4_oden_and_er(dir: Node, stayed_er: bool) -> void:
 	if GameState.qinghuan_found_usb:
 		var qh: CharacterSprite = dir._spawn_npc("qinghuan", "许清欢", 820, -1, false)
 		qh.is_walking = true
-		var tw_q := dir.create_tween()
-		tw_q.tween_property(qh, "position:x", 650.0, 1.0)
-		await tw_q.finished
+		await _tween_pos_x(dir, cut, qh, 650.0, 1.0)
 		if is_instance_valid(qh):
 			qh.is_walking = false
-			qh.say("谢谢你……陆沉。", 2.8)
+			if not cut.is_skipped: qh.say("谢谢你……陆沉。", 2.8)
 		await cut.caption("许清欢", "你在霓虹闪烁的网吧门口避嫌交出 U 盘。许清欢紧攥着翻案铁证，眼眶微红：“谢谢你……陆沉。”", 3.4)
 		if is_instance_valid(qh): qh.queue_free()
 
@@ -330,12 +336,10 @@ static func play_day4_oden_and_er(dir: Node, stayed_er: bool) -> void:
 	var lw: CharacterSprite = dir._spawn_npc("linwei", "林微", 320, 1, false)
 	lw.is_walking = true
 	dir.player.sprite.facing = -1
-	var tw_l := dir.create_tween()
-	tw_l.tween_property(lw, "position:x", 475.0, 1.2)
-	await tw_l.finished
+	await _tween_pos_x(dir, cut, lw, 475.0, 1.2)
 	if is_instance_valid(lw):
 		lw.is_walking = false
-		lw.say("外头冷，披上衣服吧。", 3.0)
+		if not cut.is_skipped: lw.say("外头冷，披上衣服吧。", 3.0)
 	await cut.caption("林微 · 关东煮路边摊", "走出网吧，你撞见撑伞暗中尾随的林微。两人在冒着热气的关东煮摊边披衣谈心，积压的寒冰消融了大半。", 3.6)
 	if is_instance_valid(lw): lw.queue_free()
 
@@ -344,11 +348,9 @@ static func play_day4_oden_and_er(dir: Node, stayed_er: bool) -> void:
 		xm.is_crouching = true
 		dir.player.sprite.facing = 1
 		dir.player.sprite.is_walking = true
-		var tw_p := dir.create_tween()
-		tw_p.tween_property(dir.player, "position:x", 680.0, 0.9)
-		await tw_p.finished
+		await _tween_pos_x(dir, cut, dir.player, 680.0, 0.9)
 		dir.player.sprite.is_walking = false
-		if is_instance_valid(xm):
+		if is_instance_valid(xm) and not cut.is_skipped:
 			xm.say("原来……你快没时间了。", 3.2, Color(0.95, 0.84, 0.58))
 		var cat_note: String = "看到你救猫的照片后，她轻轻把猫照夹回诊断书：“下次别让它一个人等。”" if GameState.xiaoman_saved_cat_cleaned else ""
 		await cut.caption("夏小满 · 急诊留观区", "凌晨 3 点，你在雨里背起高烧的夏小满送进急诊并陪护至天亮。她醒来时从你外套里翻出了病变诊断书——成了唯一提前知道你命不久矣的人。" + cat_note, 4.4, Color(0.95, 0.84, 0.58))
@@ -368,27 +370,22 @@ static func play_day5_manor_intro(dir: Node) -> void:
 	await cut.show_title_card("DAY 5 · 15:00", "电锯模特“绯红”与红玫瑰废弃公馆", 2.2)
 
 	# 镜头优雅摇过血色十人餐桌并聚焦纪绯
-	var tw_cam := dir.create_tween()
-	tw_cam.tween_property(dir.camera, "position:x", 760.0, 1.3).set_trans(Tween.TRANS_SINE)
-	await tw_cam.finished
-	AudioManager.play_sfx("chainsaw")
+	await _tween_pos_x(dir, cut, dir.camera, 760.0, 1.3)
+	if not cut.is_skipped: AudioManager.play_sfx("chainsaw")
 	if is_instance_valid(jf):
 		jf.dark_mode = true
 		jf.is_walking = true
-		var tw_jf := dir.create_tween()
-		tw_jf.tween_property(jf, "position:x", 620.0, 1.0)
-		await tw_jf.finished
+		await _tween_pos_x(dir, cut, jf, 620.0, 1.0)
 		if is_instance_valid(jf):
 			jf.is_walking = false
-			jf.say("欢迎来到红玫瑰公馆，陆组长。", 3.0, Color(0.98, 0.44, 0.46))
+			if not cut.is_skipped: jf.say("欢迎来到红玫瑰公馆，陆组长。", 3.0, Color(0.98, 0.44, 0.46))
 	await cut.caption("纪绯（绯红）", "上午会议室，身高一米八的顶级模特提着真电锯空降点名找你；下午全组乘中巴抵达五年前查封的红玫瑰废弃公馆。", 3.8)
-	SceneManager.flash_screen(Color(0.86, 0.14, 0.18, 0.25), 0.25)
-	AudioManager.play_sfx("chainsaw")
-	await cut.caption("【血色十人餐桌】", "地下室中央摆着沾染暗红漆迹的十人长餐桌。纪绯徒手撕破你的白衬衣、蒙上黑布，用锁链将你缚于桌面——电锯轰鸣启动！", 3.8, Color(0.98, 0.45, 0.45))
+	if not cut.is_skipped:
+		SceneManager.flash_screen(Color(0.86, 0.14, 0.18, 0.25), 0.25)
+		AudioManager.play_sfx("chainsaw")
+	await cut.caption("【血色十人餐桌】", "地下室中央摆着沾染暗红漆迹的十人长餐桌。纪绯徒手撕破你的白衬衣、蒙上黑布，用锁链将你缚于桌面——电锯轰鸣启动！", 3.8, Color(0.95, 0.90, 0.80))
 
-	var tw_back := dir.create_tween()
-	tw_back.tween_property(dir.camera, "position:x", 640.0, 0.8)
-	await tw_back.finished
+	await _tween_pos_x(dir, cut, dir.camera, 640.0, 0.8)
 	await cut.end_cutscene(mat)
 	dir.player.can_move = true
 
@@ -403,15 +400,14 @@ static func play_day7_chenkai_and_chairs(dir: Node) -> void:
 	await cut.begin_cutscene(mat)
 	await cut.show_title_card("DAY 7 · 22:30", "卖房替灾 · 老旧出租屋", 2.2)
 
-	AudioManager.play_sfx("phone")
-	SceneManager.flash_screen(Color(0.85, 0.16, 0.20, 0.22), 0.28)
-	await cut.caption("陈凯（来电·哭笑混杂）", "“陆沉！！你卖给我的 1402 里有个穿红衣的女人……她站在镜子里笑……救命啊！！”", 3.6, Color(0.95, 0.55, 0.55))
+	if not cut.is_skipped:
+		AudioManager.play_sfx("phone")
+		SceneManager.flash_screen(Color(0.85, 0.16, 0.20, 0.22), 0.28)
+	await cut.caption("陈凯（来电·哭笑混杂）", "“陆沉！！你卖给我的 1402 里有个穿红衣的女人……她站在镜子里笑……救命啊！！”", 3.6, Color(0.95, 0.90, 0.80))
 
 	if is_instance_valid(lw):
 		lw.is_walking = true
-		var tw_l := dir.create_tween()
-		tw_l.tween_property(lw, "position:x", 820.0, 1.0)
-		await tw_l.finished
+		await _tween_pos_x(dir, cut, lw, 820.0, 1.0)
 		if is_instance_valid(lw):
 			lw.is_walking = false
 	if is_instance_valid(zx):
@@ -441,14 +437,13 @@ static func play_day7_abyss_awakening(dir: Node) -> void:
 	if GameState.is_shenman_forgiven():
 		var sm: CharacterSprite = dir._spawn_npc("shenman", "沈曼", 300, 1, false)
 		sm.is_walking = true
-		var tw := dir.create_tween()
-		tw.tween_property(sm, "position:x", 360.0, 0.7)
-		await tw.finished
+		await _tween_pos_x(dir, cut, sm, 360.0, 0.7)
 		if is_instance_valid(sm): sm.is_walking = false
 		chains_broken += 1
 		dir.room_art.extra_state["broken_chains"] = chains_broken
-		AudioManager.play_sfx("glass")
-		SceneManager.flash_screen(Color(0.92, 0.78, 0.98, 0.25), 0.25)
+		if not cut.is_skipped:
+			AudioManager.play_sfx("glass")
+			SceneManager.flash_screen(Color(0.92, 0.78, 0.98, 0.25), 0.25)
 		var tail: String = "只是我输给了你的妻子——我没有陪你坠入深渊的勇气。" if GameState.is_linwei_forgiven() else ""
 		await cut.caption("沈曼（觉醒破链）", "“我一直监控着你的电脑。满脑子名利色的陆沉，怎么可能准点下班、拒绝暧昧？我早就知道你不是他！”" + tail, 4.2, Color(0.92, 0.78, 0.96))
 
@@ -456,39 +451,43 @@ static func play_day7_abyss_awakening(dir: Node) -> void:
 		var xm: CharacterSprite = dir._spawn_npc("xiaoman", "夏小满", 385, 1, false)
 		chains_broken += 1
 		dir.room_art.extra_state["broken_chains"] = chains_broken
-		AudioManager.play_sfx("glass")
-		xm.say("别让他一个人！", 2.6)
+		if not cut.is_skipped:
+			AudioManager.play_sfx("glass")
+			xm.say("别让他一个人！", 2.6)
 		await cut.caption("夏小满（觉醒）", "她想起急诊室里的诊断书与雨夜的背影，捧着滴血的真心放下杀心，替你挡开一条锁链。", 3.0)
 
 	if GameState.is_sutang_forgiven():
 		var st: CharacterSprite = dir._spawn_npc("sutang", "苏棠", 420, 1, false)
 		chains_broken += 1
 		dir.room_art.extra_state["broken_chains"] = chains_broken
-		AudioManager.play_sfx("glass")
-		st.say("这一页的结局，换我来画。", 2.8)
+		if not cut.is_skipped:
+			AudioManager.play_sfx("glass")
+			st.say("这一页的结局，换我来画。", 2.8)
 		await cut.caption("苏棠（觉醒）", "戴着车祸时碎裂染血旧眼镜的她挡在餐桌旁：“这一页的结局，换我来替学长画。”", 3.0)
 
 	if GameState.is_jifei_forgiven():
 		var jf: CharacterSprite = dir._spawn_npc("jifei", "纪绯", 510, 1, false)
 		chains_broken += 1
 		dir.room_art.extra_state["broken_chains"] = chains_broken
-		AudioManager.play_sfx("glass")
-		jf.say("相见时一无所有，分开时亦当如此。", 2.8)
+		if not cut.is_skipped:
+			AudioManager.play_sfx("glass")
+			jf.say("相见时一无所有，分开时亦当如此。", 2.8)
 		await cut.caption("纪绯（觉醒）", "她关掉轰鸣的电锯：“相见时一无所有，分开时亦当如此。”", 2.8)
 
 	if GameState.is_qinghuan_forgiven():
 		var qh: CharacterSprite = dir._spawn_npc("qinghuan", "许清欢", 555, 1, false)
 		chains_broken += 1
 		dir.room_art.extra_state["broken_chains"] = chains_broken
-		AudioManager.play_sfx("glass")
-		qh.say("快去击碎真相之镜！", 2.8)
+		if not cut.is_skipped:
+			AudioManager.play_sfx("glass")
+			qh.say("快去击碎真相之镜！", 2.8)
 		await cut.caption("许清欢（觉醒）", "她冷静地拉开锁死的铁门，为你清出通向真相之镜的道路。", 2.8)
 
 	if GameState.is_guqinglan_resolved():
 		chains_broken += 1
 		dir.room_art.extra_state["broken_chains"] = chains_broken
-		AudioManager.play_sfx("thunder")
-		await cut.caption("顾青岚（心结已解）", "红衣怨影调转枪口，凄厉地扑向白瑾与裂面女鬼！", 3.0, Color(0.98, 0.35, 0.38))
+		if not cut.is_skipped: AudioManager.play_sfx("thunder")
+		await cut.caption("顾青岚（心结已解）", "红衣怨影调转枪口，凄厉地扑向白瑾与裂面女鬼！", 3.0, Color(0.95, 0.90, 0.80))
 
 	var lw: CharacterSprite = dir._npcs.get("linwei")
 	if is_instance_valid(lw):
@@ -496,21 +495,18 @@ static func play_day7_abyss_awakening(dir: Node) -> void:
 		if GameState.is_linwei_forgiven():
 			chains_broken += 3
 			dir.room_art.extra_state["broken_chains"] = chains_broken
-			AudioManager.play_sfx("glass")
-			SceneManager.flash_screen(Color(1.0, 0.88, 0.55, 0.45), 0.45)
-			lw.say("他不是陆沉！！", 5.5, Color(1.0, 0.90, 0.55))
+			if not cut.is_skipped:
+				AudioManager.play_sfx("glass")
+				SceneManager.flash_screen(Color(1.0, 0.88, 0.55, 0.45), 0.45)
+				lw.say("他不是陆沉！！", 5.5, Color(1.0, 0.90, 0.55))
 			await cut.caption("林微（声嘶力竭）", "深渊锁链几乎将你拖入万劫不复之际，浑身缠满锁链的林微死死拉住锁链，含泪对着全场嘶吼——\n“他不是陆沉！！”", 4.4, Color(1.0, 0.90, 0.55))
 		else:
 			await cut.caption("【血色餐桌】", "深渊锁链剧烈收紧，林微始终沉默。身旁尚有愿意伸手的人替你拉住锁链——快击溃镜中陆沉，粉碎真相之镜！", 3.6)
 
 	# 镜头短暂扫过镜中陆沉与白瑾再回主角
-	var tw_boss := dir.create_tween()
-	tw_boss.tween_property(dir.camera, "position:x", 920.0, 0.9).set_trans(Tween.TRANS_SINE)
-	await tw_boss.finished
+	await _tween_pos_x(dir, cut, dir.camera, 920.0, 0.9)
 	await cut.wait_beat(0.6)
-	var tw_ret := dir.create_tween()
-	tw_ret.tween_property(dir.camera, "position:x", 640.0, 0.7).set_trans(Tween.TRANS_SINE)
-	await tw_ret.finished
+	await _tween_pos_x(dir, cut, dir.camera, 640.0, 0.7)
 
 	await cut.end_cutscene(mat)
 	dir.player.can_move = true
