@@ -53,7 +53,7 @@ var _lbl_next: Label
 var _advance_pressed: bool = false
 var _pulse: float = 0.0
 var _active_mood: String = "gentle"
-var _bust_base_pos: Vector2 = Vector2(215, 366)
+var _bust_base_pos: Vector2 = Vector2(24, 836)
 var _typewriter_done: bool = true
 
 func _ready() -> void:
@@ -148,13 +148,13 @@ func _build_ui() -> void:
 	_stage_mood_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bust_clip.add_child(_stage_mood_tag)
 
-	# 底部紧凑现代暗黑毛玻璃对话栏
+	# 底部紧凑现代暗黑毛玻璃对话栏（适配 720x1280 竖屏下控制台区域）
 	_caption_box = PanelContainer.new()
 	_caption_box.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_caption_box.offset_left = -430
-	_caption_box.offset_right = 430
-	_caption_box.offset_top = -126
-	_caption_box.offset_bottom = -18
+	_caption_box.offset_left = -340
+	_caption_box.offset_right = 340
+	_caption_box.offset_top = -222
+	_caption_box.offset_bottom = -96
 	_caption_box.visible = false
 	var cb_sb := StyleBoxFlat.new()
 	cb_sb.bg_color = Color(0.05, 0.06, 0.09, 0.90)

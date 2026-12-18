@@ -169,19 +169,22 @@ func _build_ui() -> void:
 	_btn_close.pressed.connect(close_map)
 	th.add_child(_btn_close)
 
-	# 4x3 城市地点卡片网络（在 1280x720 居中排布，绝不重叠）
-	var card_w: float = 264.0
-	var card_h: float = 164.0
-	var gap_x: float = 38.0
-	var gap_y: float = 34.0
-	var start_x: float = (1280.0 - (card_w * 4.0 + gap_x * 3.0)) * 0.5
-	var start_y: float = 116.0
+	# 3x4 城市地点卡片网格（适配 720x1280 竖屏一屏完整展示 12 处地点，绝不重叠）
+	var card_w: float = 212.0
+	var card_h: float = 236.0
+	var gap_x: float = 18.0
+	var gap_y: float = 22.0
+	var start_x: float = (720.0 - (card_w * 3.0 + gap_x * 2.0)) * 0.5
+	var start_y: float = 114.0
 
+	var idx_i: int = 0
 	for loc in LOCATIONS:
 		var loc_id: String = str(loc["id"])
-		var g: Vector2i = loc["grid"]
-		var px: float = start_x + float(g.x) * (card_w + gap_x)
-		var py: float = start_y + float(g.y) * (card_h + gap_y)
+		var col_i: int = idx_i % 3
+		var row_i: int = idx_i / 3
+		idx_i += 1
+		var px: float = start_x + float(col_i) * (card_w + gap_x)
+		var py: float = start_y + float(row_i) * (card_h + gap_y)
 
 		var panel := PanelContainer.new()
 		panel.position = Vector2(px, py)

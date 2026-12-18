@@ -14,6 +14,7 @@ var sprite: CharacterSprite
 var can_move: bool = true
 var input_blocked: bool = false
 var is_holding_breath: bool = false
+var is_hidden: bool = false
 var is_dashing: bool = false
 var stamina: float = 100.0
 var dash_timer: float = 0.0
@@ -40,6 +41,14 @@ func set_flashlight(on: bool) -> void:
 		sprite.flashlight_on = on
 	flashlight_toggled.emit(on)
 
+func set_hidden(hidden: bool) -> void:
+	is_hidden = hidden
+	if hidden and flashlight_on:
+		set_flashlight(false)
+	if sprite:
+		sprite.is_crouching = hidden
+		sprite.modulate.a = 0.26 if hidden else 1.0
+
 func _physics_process(delta: float) -> void:
 	if dash_cooldown > 0.0:
 		dash_cooldown -= delta
@@ -51,7 +60,8 @@ func _physics_process(delta: float) -> void:
 
 	is_holding_breath = Input.is_action_pressed("hold_breath") and allow_ctrl and not is_dashing
 	if sprite:
-		sprite.is_crouching = is_holding_breath
+		sprite.is_crouching = is_holding_breath or is_hidden
+		sprite.modulate.a = 0.26 if is_hidden else 1.0
 
 	if not allow_ctrl:
 		if sprite:
@@ -70,6 +80,13 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var axis := Input.get_axis("move_left", "move_right")
+	if is_hidden:
+		if absf(axis) > 0.25:
+			set_hidden(false)
+		else:
+			sprite.is_walking = false
+			sprite.is_sprinting = false
+			return
 	if is_holding_breath:
 		axis *= 0.25 # 屏息潜行时极慢挪动
 

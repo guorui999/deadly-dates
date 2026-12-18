@@ -19,7 +19,7 @@ func _shot(filename: String) -> void:
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
 	if img:
-		img.resize(1024, 576, Image.INTERPOLATE_BILINEAR)
+		img.resize(540, 960, Image.INTERPOLATE_BILINEAR)
 		img.save_jpg(ProjectSettings.globalize_path(OUT_DIR + filename), 0.84)
 		_log.append("SHOT: %s" % filename)
 
@@ -47,7 +47,7 @@ func _click_skip_button(cut: Node) -> void:
 
 # Real-viewport UI & visual auditor (inspects every visible label, button, rect, color, character)
 func _audit_visible_ui(gp: Node, tag: String, allow_red_ui: bool = false) -> void:
-	var vp_rect := Rect2(Vector2.ZERO, Vector2(1280, 720))
+	var vp_rect := get_viewport().get_visible_rect()
 	var hud_nodes: Array[Node] = []
 	_collect_nodes(gp.hud, hud_nodes)
 	for n: Node in hud_nodes:

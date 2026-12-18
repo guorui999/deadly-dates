@@ -25,8 +25,8 @@ var _bar_oxy: ProgressBar
 var _bar_exp: ProgressBar
 var _lbl_wave: Label
 var _touch_holding: bool = false
-var _base_panel_left: float = -290.0
-var _base_panel_right: float = 290.0
+var _base_panel_left: float = -336.0
+var _base_panel_right: float = 336.0
 
 class BreathVignette extends Control:
 	var suffocation: float = 0.0 # 0..1 (氧气越低越高)
@@ -74,12 +74,12 @@ func _build_ui() -> void:
 
 	_panel = PanelContainer.new()
 	_panel.theme = GameState.ui_theme
-	_panel.custom_minimum_size = Vector2(580, 108)
+	_panel.custom_minimum_size = Vector2(672, 118)
 	_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_panel.offset_left = _base_panel_left
 	_panel.offset_right = _base_panel_right
-	_panel.offset_top = -126
-	_panel.offset_bottom = -14
+	_panel.offset_top = -346
+	_panel.offset_bottom = -222
 	var p_sb := StyleBoxFlat.new()
 	p_sb.bg_color = Color(0.04, 0.05, 0.08, 0.56)
 	p_sb.border_color = Color(0.88, 0.76, 0.52, 0.52)

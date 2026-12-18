@@ -55,10 +55,10 @@ func _build_ui() -> void:
 	var panel := PanelContainer.new()
 	panel.theme = GameState.ui_theme
 	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.offset_left = -360
-	panel.offset_right = 360
-	panel.offset_top = -270
-	panel.offset_bottom = 270
+	panel.offset_left = -336
+	panel.offset_right = 336
+	panel.offset_top = -290
+	panel.offset_bottom = 290
 	var p_sb := StyleBoxFlat.new()
 	p_sb.bg_color = Color(0.06, 0.07, 0.10, 0.96)
 	p_sb.border_color = Color(0.88, 0.76, 0.48, 0.65)

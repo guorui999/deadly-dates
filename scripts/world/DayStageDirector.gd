@@ -48,6 +48,8 @@ var _mirror_boss_phase: int = 0
 var _mirror_hp: int = 3
 var _stage_locked: bool = false
 const _ExpData = preload("res://scripts/data/ExplorationData.gd")
+const _StealthCtrlScript = preload("res://scripts/mechanics/StealthRoomController.gd")
+var _stealth_ctrl = null
 var _cam_shake_t: float = 0.0
 var _cam_shake_amp: float = 0.0
 var _decay_hallucination_cd: float = 18.0
@@ -57,6 +59,7 @@ var _r_key_held: bool = false
 var _stage_seq: int = 0
 var _proximity_hb_cd: float = 0.0
 var _cam_zoom_tween: Tween = null
+var _stealth_lights_cut: bool = false
 
 # 致命交互点既视感映射：interact_id -> [primary_death_id, secondary_death_id]
 const LETHAL_INTERACTABLE_MAP := {
@@ -112,6 +115,25 @@ func _ready() -> void:
 		hud.show_relation_feedback(heroine, text, positive)
 	)
 	cutscene_ui.mood_changed.connect(_on_cutscene_mood_changed)
+	_stealth_ctrl = _StealthCtrlScript.new()
+	_stealth_ctrl.z_index = 4
+	$World.add_child(_stealth_ctrl)
+	_stealth_ctrl.caught_player.connect(func(did: int):
+		if not death_screen.visible and not ending_screen.visible:
+			GameState.trigger_death(did)
+	)
+	_stealth_ctrl.lights_cut_changed.connect(func(is_cut: bool):
+		_stealth_lights_cut = is_cut
+		_refresh_darkness_overlay()
+	)
+	_stealth_ctrl.stealth_prompt_changed.connect(func(h_txt: String, g_txt: String, hidden: bool):
+		hud.set_stealth_prompts(h_txt, g_txt, hidden)
+	)
+	_stealth_ctrl.stealth_feedback.connect(func(msg: String):
+		hud.show_subtitle(msg, 3.2, Color(0.95, 0.88, 0.68))
+	)
+	hud.stealth_hide_pressed.connect(func(): _stealth_ctrl.try_toggle_hide(player))
+	hud.stealth_gadget_pressed.connect(func(): _stealth_ctrl.try_use_gadget(player))
 	phone_ui.chapter_jump_requested.connect(_on_chapter_jump)
 	phone_ui.stage_jump_requested.connect(_on_stage_jump)
 	death_screen.retry_day_requested.connect(_on_retry_day)
@@ -360,7 +382,10 @@ func _load_stage(stage_id: String) -> void:
 	_clear_world()
 	_stage_seq += 1
 	_stage_id = stage_id
+	_stealth_lights_cut = false
 	hud.close_inspect_panel()
+	if _stealth_ctrl:
+		_stealth_ctrl.clear_stage()
 	if camera:
 		camera.zoom = Vector2.ONE
 	var st_info: Dictionary = STAGE_TRANSITIONS.get(stage_id, {})
@@ -369,6 +394,7 @@ func _load_stage(stage_id: String) -> void:
 	_uv_secret_found_in_stage = false
 	_decay_hallucination_cd = randf_range(16.0, 24.0)
 	player.can_move = true
+	player.set_hidden(false)
 	player.set_flashlight(false)
 	if player.sprite:
 		player.sprite.is_lying_down = false
@@ -698,6 +724,8 @@ func _load_stage(stage_id: String) -> void:
 
 	_spawn_stage_clues(stage_id)
 	_schedule_stage_phone_ping(stage_id, _stage_seq)
+	if _stealth_ctrl:
+		_stealth_ctrl.setup_stage(stage_id, room_art.floor_y, room_art.char_scale)
 
 func _on_cutscene_mood_changed(mood: String) -> void:
 	if camera == null or DisplayServer.get_name() == "headless":
@@ -832,7 +860,9 @@ func _on_interact(id: String, is_sec: bool) -> void:
 			GameState.saw_password_door_crack = true
 			_disable_interactable("d1_door_crack")
 			await DayCutscenes.play_day1_door_crack_0414(self)
-			hud.show_subtitle("密码是 0414……趁凌晨 02:00 还没到，不妨去客厅看看地上的碎瓷片与茶几，再回床上躺好。", 5.2, Color(0.95, 0.88, 0.72))
+			if _stealth_ctrl:
+				_stealth_ctrl.activate_patrol(room_art.char_scale)
+			hud.show_subtitle("密码是 0414……客厅暗影在走廊徘徊，趁它转身按 [F] 躲掩体或 [G] 关灯去调查线索，再回床躺好。", 5.5, Color(0.95, 0.88, 0.72))
 			_spawn_interactable("d1_bed_stealth", 1345, "退回床上装睡（凌晨 02:00 将至）")
 
 		"d1_bed_stealth":
@@ -1352,6 +1382,16 @@ func _trigger_death_delayed(death_id: int, delay_sec: float) -> void:
 func _on_flashlight_toggled(is_on: bool) -> void:
 	if _dark_room_mode:
 		darkness_overlay.color.a = 0.28 if is_on else 0.80
+	elif _stealth_lights_cut:
+		darkness_overlay.color.a = 0.25 if is_on else 0.62
+
+func _refresh_darkness_overlay() -> void:
+	if _dark_room_mode:
+		darkness_overlay.color.a = 0.28 if player.flashlight_on else 0.80
+	elif _stealth_lights_cut:
+		darkness_overlay.color = Color(0.01, 0.015, 0.025, 0.25 if player.flashlight_on else 0.62)
+	else:
+		darkness_overlay.color.a = 0.0
 
 func _on_phone_unlocked() -> void:
 	hud.show_subtitle("手机已解锁！翻看三账号聊天与 04/14 相册后，向右走出电梯。", 4.5, Color(0.75, 0.92, 0.82))
@@ -1444,8 +1484,9 @@ func _process(delta: float) -> void:
 	# 自动同步主角与当前背景图的透视比例（包含过场临时切场景）
 	if player.sprite and absf(player.sprite.scene_scale - room_art.char_scale) > 0.001:
 		player.sprite.scene_scale = room_art.char_scale
-	# 相机平滑跟随横版场景 + 打击/惊吓震屏
-	var half_w := 640.0
+	# 相机平滑跟随横版场景 + 竖屏上下留黑分区（上方65%为完整横版探索区，下方35%为纯UI操作区）
+	var vp_sz: Vector2 = get_viewport_rect().size
+	var half_w: float = (vp_sz.x * 0.5) / maxf(0.1, camera.zoom.x)
 	var allow_follow_in_cutscene: bool = (_stage_id == "day1_bedroom" and player.sprite.is_lying_down and not GameState.saw_password_door_crack)
 	if not cutscene_ui.is_playing or allow_follow_in_cutscene:
 		var target_cam_x := clampf(player.position.x, half_w, maxf(half_w, _room_width - half_w))
@@ -1456,12 +1497,14 @@ func _process(delta: float) -> void:
 		if _cam_shake_t <= 0.0:
 			_cam_shake_amp = 0.0
 			camera.offset = Vector2.ZERO
-	camera.position.y = 360.0
+	camera.position.y = 530.0 if vp_sz.y > vp_sz.x else 360.0
 
 	hud.set_stamina(player.stamina)
 	var modal_open: bool = cutscene_ui.is_playing or city_map_ui.is_open or hud.is_inspect_open() or phone_ui.visible or audio_minigame.visible or computer_ui.visible or death_screen.visible or ending_screen.visible or breath_ui.visible or qte_ui.visible
 	player.input_blocked = modal_open
 	hud.set_touch_controls_allowed(not modal_open)
+	if _stealth_ctrl:
+		_stealth_ctrl.step(delta, player, modal_open or _stage_locked, room_art.char_scale)
 
 	# 靠近黑化女主/怨灵时的近距离心跳与呼吸暗角氛围
 	if not modal_open and _stage_id != "day7_abyss_boss":

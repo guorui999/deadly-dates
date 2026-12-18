@@ -5,6 +5,8 @@ signal phone_button_pressed
 signal phone_ping_clicked(contact_name: String)
 signal map_button_pressed
 signal evidence_button_pressed(interact_id: String)
+signal stealth_hide_pressed
+signal stealth_gadget_pressed
 
 var _lbl_meta: Label
 var _lbl_obj: Label
@@ -41,6 +43,10 @@ var _btn_primary: Button
 var _btn_secondary: Button
 var _btn_evidence: Button
 var _current_interactable: Interactable = null
+var _stealth_bar: HBoxContainer
+var _btn_hide: Button
+var _btn_gadget: Button
+var _lbl_hidden_badge: Label
 
 # 手机/触屏端自动启用的极简半透明虚拟按键层（电脑端自动隐藏）
 var _touch_root: Control
@@ -100,12 +106,38 @@ func _detect_mobile_or_touch() -> bool:
 		or OS.has_feature("web_ios")
 
 func _build_ui() -> void:
-	# 左上角：现代半透明毛玻璃浮签（香槟金左侧竖线 + 日期地点 + 一行目标）
+	# 竖屏上下专属暗色UI承托区（顶栏 0..110 + 底栏 830..1280，确保所有UI绝不遮挡中间横版实景探索区）
+	var top_deck := ColorRect.new()
+	top_deck.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	top_deck.offset_top = 0
+	top_deck.offset_bottom = 110
+	top_deck.color = Color(0.032, 0.036, 0.052, 0.96)
+	top_deck.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(top_deck)
+
+	var bottom_deck := ColorRect.new()
+	bottom_deck.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	bottom_deck.offset_top = -450
+	bottom_deck.offset_bottom = 0
+	bottom_deck.color = Color(0.032, 0.036, 0.052, 0.97)
+	bottom_deck.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bottom_deck)
+
+	var deck_line := ColorRect.new()
+	deck_line.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	deck_line.offset_top = -450
+	deck_line.offset_bottom = -449
+	deck_line.color = Color(0.88, 0.76, 0.50, 0.35)
+	deck_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(deck_line)
+
+	# 左上角：现代半透明毛玻璃浮签（香槟金左侧竖线 + 日期地点 + 一行目标，适配720px窄屏）
 	var meta_card := PanelContainer.new()
-	meta_card.position = Vector2(20, 14)
+	meta_card.position = Vector2(14, 10)
+	meta_card.custom_minimum_size = Vector2(0, 0)
 	meta_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var mc_sb := StyleBoxFlat.new()
-	mc_sb.bg_color = Color(0.05, 0.06, 0.09, 0.68)
+	mc_sb.bg_color = Color(0.06, 0.07, 0.11, 0.80)
 	mc_sb.border_color = Color(0.88, 0.76, 0.50, 0.85)
 	mc_sb.border_width_left = 3
 	mc_sb.border_width_top = 0
@@ -113,25 +145,29 @@ func _build_ui() -> void:
 	mc_sb.border_width_bottom = 0
 	mc_sb.corner_radius_top_right = 10
 	mc_sb.corner_radius_bottom_right = 10
-	mc_sb.content_margin_left = 14
-	mc_sb.content_margin_right = 18
-	mc_sb.content_margin_top = 8
-	mc_sb.content_margin_bottom = 8
+	mc_sb.content_margin_left = 12
+	mc_sb.content_margin_right = 14
+	mc_sb.content_margin_top = 6
+	mc_sb.content_margin_bottom = 6
 	meta_card.add_theme_stylebox_override("panel", mc_sb)
 	add_child(meta_card)
 
 	var tl := VBoxContainer.new()
 	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tl.add_theme_constant_override("separation", 3)
+	tl.add_theme_constant_override("separation", 2)
 	meta_card.add_child(tl)
 
 	_lbl_meta = Label.new()
-	_lbl_meta.add_theme_font_size_override("font_size", 16)
+	_lbl_meta.custom_minimum_size = Vector2(520, 0)
+	_lbl_meta.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_lbl_meta.add_theme_font_size_override("font_size", 15)
 	_lbl_meta.add_theme_color_override("font_color", Color(0.96, 0.87, 0.66))
 	tl.add_child(_lbl_meta)
 
 	_lbl_obj = Label.new()
-	_lbl_obj.add_theme_font_size_override("font_size", 13)
+	_lbl_obj.custom_minimum_size = Vector2(520, 0)
+	_lbl_obj.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_lbl_obj.add_theme_font_size_override("font_size", 12)
 	_lbl_obj.add_theme_color_override("font_color", Color(0.86, 0.90, 0.94, 0.92))
 	tl.add_child(_lbl_obj)
 
@@ -232,12 +268,12 @@ func _build_ui() -> void:
 	_rel_desc.add_theme_color_override("font_color", Color(0.86, 0.90, 0.94))
 	rv.add_child(_rel_desc)
 
-	# 顶部中央：限时倒计时（统一香槟金，不再用红字提示危险）
+	# 顶部中央：限时倒计时（置于顶栏暗色带内，不遮挡房间画面）
 	_lbl_timer = Label.new()
 	_lbl_timer.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	_lbl_timer.offset_top = 18
+	_lbl_timer.offset_top = 74
 	_lbl_timer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_lbl_timer.add_theme_font_size_override("font_size", 19)
+	_lbl_timer.add_theme_font_size_override("font_size", 17)
 	_lbl_timer.add_theme_color_override("font_color", Color(0.94, 0.84, 0.58))
 	_lbl_timer.visible = false
 	add_child(_lbl_timer)
@@ -245,30 +281,27 @@ func _build_ui() -> void:
 	# 既视感闪回提示
 	_lbl_deja = Label.new()
 	_lbl_deja.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	_lbl_deja.offset_top = 54
+	_lbl_deja.offset_top = 82
 	_lbl_deja.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_lbl_deja.add_theme_font_size_override("font_size", 14)
+	_lbl_deja.add_theme_font_size_override("font_size", 13)
 	_lbl_deja.add_theme_color_override("font_color", Color(0.96, 0.72, 0.48))
 	_lbl_deja.visible = false
 	add_child(_lbl_deja)
 
-	# 底部中央：双行居中交互选项胶囊条（[R] 线索破局置顶独立一行，彻底避免三按钮挤出屏幕）
+	# 底部操作区：竖向堆叠交互胶囊（完整容纳720px竖屏长中文选项，绝不溢出）
 	_interact_bar = VBoxContainer.new()
 	_interact_bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_interact_bar.offset_left = -460
-	_interact_bar.offset_right = 460
-	_interact_bar.offset_top = -188
-	_interact_bar.offset_bottom = -92
-	_interact_bar.alignment = BoxContainer.ALIGNMENT_END
+	_interact_bar.offset_left = -336
+	_interact_bar.offset_right = 336
+	_interact_bar.offset_top = -384
+	_interact_bar.offset_bottom = -204
+	_interact_bar.alignment = BoxContainer.ALIGNMENT_CENTER
 	_interact_bar.add_theme_constant_override("separation", 8)
 	_interact_bar.visible = false
 	add_child(_interact_bar)
 
-	var ev_row := HBoxContainer.new()
-	ev_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_interact_bar.add_child(ev_row)
-
 	_btn_evidence = _make_choice_pill(Color(0.54, 0.90, 0.72), Color(0.09, 0.14, 0.14, 0.94))
+	_btn_evidence.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_btn_evidence.visible = false
 	_btn_evidence.pressed.connect(func():
 		if _current_interactable != null and is_instance_valid(_current_interactable):
@@ -276,44 +309,75 @@ func _build_ui() -> void:
 			set_focused_interactable(null)
 			evidence_button_pressed.emit(target_id)
 	)
-	ev_row.add_child(_btn_evidence)
+	_interact_bar.add_child(_btn_evidence)
 
-	var main_row := HBoxContainer.new()
-	main_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	main_row.add_theme_constant_override("separation", 14)
-	_interact_bar.add_child(main_row)
-
-	_btn_primary = _make_choice_pill(Color(0.90, 0.78, 0.52), Color(0.11, 0.12, 0.15, 0.90))
+	_btn_primary = _make_choice_pill(Color(0.90, 0.78, 0.52), Color(0.11, 0.12, 0.15, 0.92))
+	_btn_primary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_btn_primary.pressed.connect(func():
 		if _current_interactable != null and is_instance_valid(_current_interactable):
 			var target := _current_interactable
 			set_focused_interactable(null)
 			target.fire(false)
 	)
-	main_row.add_child(_btn_primary)
+	_interact_bar.add_child(_btn_primary)
 
-	_btn_secondary = _make_choice_pill(Color(0.90, 0.78, 0.52), Color(0.11, 0.12, 0.15, 0.90))
+	_btn_secondary = _make_choice_pill(Color(0.90, 0.78, 0.52), Color(0.11, 0.12, 0.15, 0.92))
+	_btn_secondary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_btn_secondary.pressed.connect(func():
 		if _current_interactable != null and is_instance_valid(_current_interactable):
 			var target := _current_interactable
 			set_focused_interactable(null)
 			target.fire(true)
 	)
-	main_row.add_child(_btn_secondary)
+	_interact_bar.add_child(_btn_secondary)
 
-	# 底部电影字幕
+	# 底部操作区电影字幕（居中于按钮与触屏摇杆之间）
 	_lbl_sub = Label.new()
 	_lbl_sub.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_lbl_sub.offset_top = -78
-	_lbl_sub.offset_bottom = -18
-	_lbl_sub.offset_left = 180
-	_lbl_sub.offset_right = -180
+	_lbl_sub.offset_top = -194
+	_lbl_sub.offset_bottom = -102
+	_lbl_sub.offset_left = 24
+	_lbl_sub.offset_right = -24
 	_lbl_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_lbl_sub.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_lbl_sub.autowrap_mode = TextServer.AUTOWRAP_WORD
-	_lbl_sub.add_theme_font_size_override("font_size", 17)
+	_lbl_sub.add_theme_font_size_override("font_size", 16)
 	_lbl_sub.add_theme_color_override("font_color", Color(0.96, 0.94, 0.90))
 	add_child(_lbl_sub)
+
+	# 潜行掩体 / 房间机关快捷按钮条（置于底部操作区顶沿，不遮挡房间画面）
+	_stealth_bar = HBoxContainer.new()
+	_stealth_bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_stealth_bar.offset_left = 20
+	_stealth_bar.offset_right = -20
+	_stealth_bar.offset_top = -436
+	_stealth_bar.offset_bottom = -394
+	_stealth_bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	_stealth_bar.add_theme_constant_override("separation", 10)
+	_stealth_bar.visible = false
+	add_child(_stealth_bar)
+
+	_btn_hide = _make_choice_pill(Color(0.86, 0.78, 0.56), Color(0.06, 0.08, 0.12, 0.82))
+	_btn_hide.custom_minimum_size = Vector2(140, 38)
+	_btn_hide.visible = false
+	_btn_hide.pressed.connect(func(): stealth_hide_pressed.emit())
+	_stealth_bar.add_child(_btn_hide)
+
+	_btn_gadget = _make_choice_pill(Color(0.46, 0.88, 0.74), Color(0.06, 0.11, 0.12, 0.82))
+	_btn_gadget.custom_minimum_size = Vector2(140, 38)
+	_btn_gadget.visible = false
+	_btn_gadget.pressed.connect(func(): stealth_gadget_pressed.emit())
+	_stealth_bar.add_child(_btn_gadget)
+
+	_lbl_hidden_badge = Label.new()
+	_lbl_hidden_badge.text = "● 已隐蔽在暗影中（移动或按 F 走出）"
+	_lbl_hidden_badge.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_lbl_hidden_badge.offset_top = 82
+	_lbl_hidden_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_hidden_badge.add_theme_font_size_override("font_size", 13)
+	_lbl_hidden_badge.add_theme_color_override("font_color", Color(0.56, 0.90, 0.76, 0.92))
+	_lbl_hidden_badge.visible = false
+	add_child(_lbl_hidden_badge)
 
 	_build_phone_ping_banner()
 	_build_inspect_panel()
@@ -403,15 +467,15 @@ func _build_inspect_panel() -> void:
 	_inspect_layer.add_child(center)
 
 	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(560, 0)
+	card.custom_minimum_size = Vector2(620, 0)
 	var csb := StyleBoxFlat.new()
 	csb.bg_color = Color(0.06, 0.07, 0.10, 0.96)
 	csb.border_color = Color(0.90, 0.78, 0.50, 0.88)
 	csb.set_border_width_all(1)
 	csb.border_width_top = 3
 	csb.set_corner_radius_all(14)
-	csb.content_margin_left = 26
-	csb.content_margin_right = 26
+	csb.content_margin_left = 24
+	csb.content_margin_right = 24
 	csb.content_margin_top = 20
 	csb.content_margin_bottom = 20
 	csb.shadow_color = Color(0, 0, 0, 0.60)
@@ -449,7 +513,7 @@ func _build_inspect_panel() -> void:
 
 	_inspect_body = Label.new()
 	_inspect_body.autowrap_mode = TextServer.AUTOWRAP_WORD
-	_inspect_body.custom_minimum_size = Vector2(500, 0)
+	_inspect_body.custom_minimum_size = Vector2(560, 0)
 	_inspect_body.add_theme_font_size_override("font_size", 15)
 	_inspect_body.add_theme_color_override("font_color", Color(0.92, 0.91, 0.88))
 	vb.add_child(_inspect_body)
@@ -654,6 +718,20 @@ func set_countdown(text: String) -> void:
 	else:
 		_lbl_timer.text = text
 		_lbl_timer.visible = true
+
+func set_stealth_prompts(hide_txt: String, gadget_txt: String, is_hidden: bool) -> void:
+	if _stealth_bar == null:
+		return
+	var pf_f: String = "" if _touch_enabled else "[F] "
+	var pf_g: String = "" if _touch_enabled else "[G] "
+	_btn_hide.visible = (hide_txt != "")
+	if _btn_hide.visible:
+		_btn_hide.text = pf_f + hide_txt
+	_btn_gadget.visible = (gadget_txt != "")
+	if _btn_gadget.visible:
+		_btn_gadget.text = pf_g + gadget_txt
+	_stealth_bar.visible = _btn_hide.visible or _btn_gadget.visible
+	_lbl_hidden_badge.visible = is_hidden
 
 func show_phone_ping(sender: String, preview: String, contact_name: String = "") -> void:
 	if _ping_btn == null:
