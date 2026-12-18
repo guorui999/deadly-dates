@@ -4,12 +4,13 @@ extends Node2D
 # 全 14 关高清手绘横版插画场景渲染器 + 实时环境微动画与剧情机关叠层
 # 逐张背景图实测标定的真实地板线 floor_y 与人物透视比例 char_scale（确保所有场景脚踏实地且比例自然）
 const ROOM_METRICS := {
-	"apartment_1402":   {"floor_y": 612.0, "char_scale": 1.36, "bed_y": 552.0},
+	"apartment_1402":   {"floor_y": 612.0, "char_scale": 1.36, "bed_y": 550.0},
 	"elevator":         {"floor_y": 664.0, "char_scale": 1.62},
-	"street_zebra":     {"floor_y": 626.0, "char_scale": 1.08},
+	"street_zebra":     {"floor_y": 652.0, "char_scale": 1.12},
 	"office_starabyss": {"floor_y": 632.0, "char_scale": 1.26},
 	"hotel_alley":      {"floor_y": 622.0, "char_scale": 1.18},
 	"storage_room":     {"floor_y": 656.0, "char_scale": 1.40},
+	"night_bar":        {"floor_y": 632.0, "char_scale": 1.28},
 	"shenman_villa":    {"floor_y": 632.0, "char_scale": 1.25},
 	"rainy_school":     {"floor_y": 642.0, "char_scale": 1.26},
 	"red_rose_manor":   {"floor_y": 652.0, "char_scale": 1.20},
@@ -92,13 +93,13 @@ func _draw() -> void:
 	var total_h: float = 730.0 # 固定视口底边高度，避免切换 floor_y 时拉伸位移背景
 
 	if room_id == "apartment_1402":
-		# 云景公馆 1402 严格对齐剧情动线：左侧 0~1060 为玄关客厅厨房，右侧 1060~1600 为独立主卧（微调主卧纵坐标与客厅地板齐平）
+		# 云景公馆 1402 严格对齐剧情动线：左侧 0~1060 为玄关客厅厨房，右侧 1060~1600 为独立主卧（门框与地板线 1:1 齐平）
 		var bed_tex: Texture2D = GameAssets.get_bg("apartment_bedroom")
 		var split_x: float = 1060.0
 		if bg_tex:
 			draw_texture_rect(bg_tex, Rect2(0.0, -36.0, split_x, total_h + 36.0), false)
 		if bed_tex:
-			draw_texture_rect(bed_tex, Rect2(split_x, -52.0, maxf(540.0, room_width - split_x), total_h + 52.0), false)
+			draw_texture_rect(bed_tex, Rect2(split_x, -36.0, maxf(540.0, room_width - split_x), total_h + 36.0), false)
 		draw_rect(Rect2(split_x - 8.0, -36.0, 16.0, total_h + 36.0), Color(0.07, 0.075, 0.10, 0.96))
 		draw_line(Vector2(split_x - 8.0, -36.0), Vector2(split_x - 8.0, total_h), Color(0.24, 0.26, 0.32, 0.65), 1.5)
 		draw_line(Vector2(split_x + 8.0, -36.0), Vector2(split_x + 8.0, total_h), Color(0.24, 0.26, 0.32, 0.65), 1.5)
@@ -215,18 +216,18 @@ func _draw_ambient_scene_life() -> void:
 		draw_circle(Vector2(room_width * 0.5, 290), 210, Color(0.84, 0.12, 0.20, pulse))
 
 func _draw_dynamic_overlays() -> void:
-	# Day 1 主卧关灯与清晨暖光（严格对齐主卧分界线 x=1100）
+	# Day 1 主卧关灯与清晨暖光（严格对齐主卧分界线右侧 x=1068，杜绝漏光缝隙）
 	if room_id == "apartment_1402":
 		if bool(extra_state.get("morning_light", false)):
 			draw_rect(Rect2(0, -40, room_width, floor_y + 200), Color(1.0, 0.86, 0.62, 0.14))
 		elif bool(extra_state.get("bedroom_light_off", false)):
-			draw_rect(Rect2(1108.0, -40, room_width - 1108.0, floor_y + 200), Color(0.02, 0.025, 0.055, 0.56))
+			draw_rect(Rect2(1068.0, -40, room_width - 1068.0, floor_y + 200), Color(0.02, 0.025, 0.055, 0.56))
 			# 主卧窗外冷蓝月光斜影
 			draw_colored_polygon(PackedVector2Array([
-				Vector2(1240, 120), Vector2(1460, 120), Vector2(1520, floor_y), Vector2(1180, floor_y)
+				Vector2(1420, 160), Vector2(1590, 160), Vector2(1590, floor_y), Vector2(1260, floor_y)
 			]), Color(0.45, 0.68, 0.96, 0.06))
 
-	# Day 2/3 电梯实时楼层数字与异常闪红（兼容 floor_display 与 floor 两种键名）
+	# Day 2/3 电梯实时楼层数字与异常闪红（精确覆盖背景自带 LED 面板 y=70..102，杜绝双楼层牌重影）
 	elif room_id == "elevator":
 		var fl: String = str(extra_state.get("floor_display", extra_state.get("floor", "14")))
 		var is_blood: bool = (fl == "04" or fl == "18" or fl == "44" or fl == "-1" or extra_state.has("floor_display"))
@@ -234,9 +235,9 @@ func _draw_dynamic_overlays() -> void:
 			draw_rect(Rect2(0, -40, room_width, floor_y + 200), Color(0.68, 0.06, 0.10, 0.22 + 0.12 * sin(_time * 10.0)))
 		var font: Font = GameState.ui_theme.default_font
 		if font:
-			draw_rect(Rect2(room_width * 0.5 - 42, 124, 84, 34), Color(0.05, 0.06, 0.08, 0.94))
-			draw_rect(Rect2(room_width * 0.5 - 42, 124, 84, 34), Color(0.86, 0.22, 0.26, 0.85) if is_blood else Color(0.65, 0.58, 0.42, 0.65), false, 1.4)
-			draw_string(font, Vector2(room_width * 0.5 - 36, 148), fl + "F", HORIZONTAL_ALIGNMENT_CENTER, 72, 18, Color(0.98, 0.26, 0.28) if is_blood else Color(0.98, 0.78, 0.40))
+			draw_rect(Rect2(room_width * 0.5 - 46, 70, 92, 32), Color(0.05, 0.06, 0.08, 0.98))
+			draw_rect(Rect2(room_width * 0.5 - 46, 70, 92, 32), Color(0.86, 0.22, 0.26, 0.85) if is_blood else Color(0.65, 0.58, 0.42, 0.65), false, 1.4)
+			draw_string(font, Vector2(room_width * 0.5 - 38, 93), fl + "F", HORIZONTAL_ALIGNMENT_CENTER, 76, 18, Color(0.98, 0.26, 0.28) if is_blood else Color(0.98, 0.78, 0.40))
 
 	# Day 2 酒店暗巷：打翻的毒咖啡渍与清理后效果
 	elif room_id == "hotel_alley":
@@ -267,10 +268,10 @@ func _draw_dynamic_overlays() -> void:
 				draw_rect(Rect2(590, floor_y - 34, 88, 34), Color(0.28, 0.20, 0.14, 0.92))
 				draw_rect(Rect2(640, floor_y - 54, 62, 26), Color(0.36, 0.26, 0.18, 0.92))
 		if bool(extra_state.get("mirror_uncovered", false)):
-			# 古镜泛红波纹与暗影倒影
-			var mx: float = 1120.0
-			draw_circle(Vector2(mx, 340), 66 + sin(_time * 4.5) * 8.0, Color(0.88, 0.16, 0.22, 0.22))
-			draw_rect(Rect2(mx - 32, 265, 64, 150), Color(0.86, 0.18, 0.24, 0.16 + 0.08 * sin(_time * 6.0)))
+			# 古镜泛红波纹与暗影倒影（精准对齐杂物室右侧古镜位置）
+			var mx: float = room_width * 0.825
+			draw_circle(Vector2(mx, 440), 68 + sin(_time * 4.5) * 8.0, Color(0.88, 0.16, 0.22, 0.22))
+			draw_rect(Rect2(mx - 36, 320, 72, 220), Color(0.86, 0.18, 0.24, 0.16 + 0.08 * sin(_time * 6.0)))
 
 	# Day 4 沈曼豪宅：镜中红衣鬼影微光异变
 	elif room_id == "shenman_villa":
@@ -307,11 +308,11 @@ func _draw_dynamic_overlays() -> void:
 			else:
 				draw_line(Vector2(tx, 0), Vector2(cx + (tx - cx) * 0.25, floor_y - 90), col, 4.0, true)
 
-		# 真相之镜血量裂纹反馈（truth_mirror_hp: 3 -> 2 -> 1 -> 0）
+		# 真相之镜血量裂纹反馈（truth_mirror_hp: 3 -> 2 -> 1 -> 0，精准对齐中央猩红巨镜）
 		if extra_state.has("truth_mirror_hp"):
 			var hp: int = int(extra_state.get("truth_mirror_hp", 3))
 			var dmg: int = clampi(3 - hp, 0, 3)
-			var m_pos := Vector2(1340.0, 330.0)
+			var m_pos := Vector2(room_width * 0.5, 410.0)
 			if dmg >= 1:
 				draw_line(m_pos, m_pos + Vector2(-46, -68), Color(1.0, 0.92, 0.72, 0.85), 2.2, true)
 				draw_line(m_pos, m_pos + Vector2(54, -44), Color(1.0, 0.92, 0.72, 0.85), 2.0, true)
