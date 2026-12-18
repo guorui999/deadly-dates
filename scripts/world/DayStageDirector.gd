@@ -35,6 +35,7 @@ var _countdown_tag: String = ""
 var _car_node: Node2D = null
 var _car_speed: float = 0.0
 var _car_active: bool = false
+var _car_dodged: bool = false
 var _car_death_id: int = 2
 var _lightning_cd: float = 4.5
 var _dark_room_mode: bool = false
@@ -136,6 +137,7 @@ func _clear_world() -> void:
 	_focused_interactable = null
 	_car_node = null
 	_car_active = false
+	_car_dodged = false
 	_countdown_timer = 0.0
 	_countdown_tag = ""
 	hud.set_countdown("")
@@ -1175,20 +1177,29 @@ func _process(delta: float) -> void:
 
 	# Day 2 斑马线轿车触发点
 	if _stage_id == "day2_street" and not _car_active and _car_node == null and player.position.x > 470.0:
-		_spawn_vehicle_hazard(1450.0, 560.0, 2, false)
-		hud.show_subtitle("苏棠的轿车高速冲上斑马线！立刻按住冲刺（PC按 Shift）向右闪避！", 2.5, Color(0.98, 0.28, 0.28))
+		_car_dodged = false
+		_spawn_vehicle_hazard(1480.0, 460.0, 2, false)
+		hud.show_subtitle("苏棠的轿车高速冲上斑马线！立刻按住 Shift 冲刺闪避（或退回左侧人行道）！", 3.2, Color(0.98, 0.28, 0.28))
 
-	# 移动车辆碰撞判定（支持 Shift 冲刺无敌帧闪避）
+	# 移动车辆碰撞判定（按住 Shift 疾跑 / 冲刺闪避 / 退回左侧安全区均可成功躲避）
 	if _car_active and _car_node != null:
 		_car_node.position.x -= _car_speed * delta
 		if _stage_id == "day2_street":
-			if absf(_car_node.position.x - player.position.x) < 62.0 and not player.is_dashing:
+			var dist_x: float = absf(_car_node.position.x - player.position.x)
+			var evading: bool = player.is_dashing or (player.sprite != null and player.sprite.is_sprinting) or Input.is_action_pressed("sprint")
+			if not _car_dodged and dist_x < 115.0 and evading:
+				_car_dodged = true
+				AudioManager.play_sfx("breath")
+				trigger_camera_shake(6.0, 0.22)
+				hud.show_subtitle("呼——险之又险，冲刺擦肩躲过轿车！向右进入碎镜暗巷！", 3.5, Color(0.72, 0.94, 0.80))
+			elif not _car_dodged and player.position.x > 320.0 and dist_x < 58.0:
 				_car_active = false
 				GameState.trigger_death(2)
 				return
 			elif _car_node.position.x < -200.0:
 				_car_active = false
-				hud.show_subtitle("死里逃生！向右跑进碎镜暗巷！", 3.5, Color(0.72, 0.94, 0.80))
+				if not _car_dodged:
+					hud.show_subtitle("死里逃生！向右跑进碎镜暗巷！", 3.5, Color(0.72, 0.94, 0.80))
 		elif _stage_id == "day3_overpass":
 			if _car_node.position.x <= 990.0:
 				_car_active = false

@@ -82,8 +82,8 @@ func _physics_process(delta: float) -> void:
 		if Input.is_action_just_pressed("sprint") and dash_cooldown <= 0.0 and stamina >= 25.0 and not is_holding_breath:
 			is_dashing = true
 			dash_dir = dir
-			dash_timer = 0.22
-			dash_cooldown = 0.75
+			dash_timer = 0.34
+			dash_cooldown = 0.55
 			stamina = maxf(0.0, stamina - 25.0)
 			AudioManager.play_sfx("breath")
 			dashed.emit(dir)
