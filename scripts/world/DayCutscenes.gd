@@ -67,7 +67,7 @@ static func play_day1_prologue(dir: Node) -> void:
 			await cut.caption("【过场】", "她喘着粗气，一步步把你拖进走廊尽头的主卧。", 2.2)
 
 	if not is_instance_valid(lw): return
-	player.position = Vector2(1345, dir.room_art.bed_y)
+	player.position = Vector2(1395, dir.room_art.bed_y)
 	player.sprite.is_lying_down = true
 	player.sprite.facing = 1
 	lw.position = Vector2(1255, dir.room_art.floor_y)
@@ -98,7 +98,7 @@ static func play_day1_prologue(dir: Node) -> void:
 	await cut.caption("【过场】", "啪嗒——卧室灯熄灭了。窗外冷蓝月光漫进来，她手搭门把停住，回头静静看了躺在床上的你一眼。", 3.5)
 
 	await cut.end_cutscene(mat)
-	player.position = Vector2(1345, dir.room_art.bed_y)
+	player.position = Vector2(1395, dir.room_art.bed_y)
 	player.sprite.is_lying_down = true
 	player.sprite.facing = 1
 	if mat:
@@ -169,7 +169,7 @@ static func play_day1_0200_approach(dir: Node) -> void:
 	dir.player.can_move = false
 	dir.player.sprite.is_lying_down = true
 	dir.player.sprite.facing = 1
-	dir.player.position = Vector2(1345, dir.room_art.bed_y)
+	dir.player.position = Vector2(1395, dir.room_art.bed_y)
 	lw.visible = true
 	lw.position = Vector2(1080, dir.room_art.floor_y)
 	lw.facing = 1
