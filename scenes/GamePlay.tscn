@@ -1,0 +1,153 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/DayStageDirector.gd" id="1_dir"]
+[ext_resource type="Script" path="res://scripts/world/RoomArtDrawer.gd" id="2_art"]
+[ext_resource type="Script" path="res://scripts/player/PlayerController.gd" id="3_plr"]
+[ext_resource type="Shader" path="res://shaders/film_horror.gdshader" id="4_shd"]
+[ext_resource type="Script" path="res://scripts/ui/HUD.gd" id="5_hud"]
+[ext_resource type="Script" path="res://scripts/mechanics/PhoneOverlay.gd" id="6_phn"]
+[ext_resource type="Script" path="res://scripts/mechanics/BreathStealthUI.gd" id="7_brt"]
+[ext_resource type="Script" path="res://scripts/mechanics/ActionQTEBar.gd" id="8_qte"]
+[ext_resource type="Script" path="res://scripts/mechanics/AudioSyncMinigame.gd" id="9_aud"]
+[ext_resource type="Script" path="res://scripts/mechanics/ComputerHackUI.gd" id="10_cmp"]
+[ext_resource type="Script" path="res://scripts/ui/DeathScreen.gd" id="11_dth"]
+[ext_resource type="Script" path="res://scripts/ui/EndingScreen.gd" id="12_end"]
+[ext_resource type="Script" path="res://scripts/world/CutscenePlayer.gd" id="13_cut"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_film"]
+shader = ExtResource("4_shd")
+shader_parameter/grain_intensity = 0.012
+shader_parameter/vignette_strength = 0.34
+shader_parameter/chromatic_aberration = 0.0008
+shader_parameter/blood_pulse = 0.0
+shader_parameter/decay_darkness = 0.0
+shader_parameter/glitch_amount = 0.0
+
+[node name="GamePlay" type="Node2D"]
+script = ExtResource("1_dir")
+
+[node name="World" type="Node2D" parent="."]
+
+[node name="RoomArt" type="Node2D" parent="World"]
+script = ExtResource("2_art")
+
+[node name="Interactables" type="Node2D" parent="World"]
+
+[node name="NPCs" type="Node2D" parent="World"]
+
+[node name="Hazards" type="Node2D" parent="World"]
+
+[node name="Player" type="Node2D" parent="World"]
+position = Vector2(220, 545)
+script = ExtResource("3_plr")
+
+[node name="Camera2D" type="Camera2D" parent="World"]
+position = Vector2(640, 360)
+
+[node name="LightingLayer" type="CanvasLayer" parent="."]
+layer = 5
+
+[node name="DarknessOverlay" type="ColorRect" parent="LightingLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.01, 0.015, 0.025, 0)
+
+[node name="PostFXLayer" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="FilmShader" type="ColorRect" parent="PostFXLayer"]
+material = SubResource("ShaderMaterial_film")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="UILayer" type="CanvasLayer" parent="."]
+layer = 20
+
+[node name="HUD" type="Control" parent="UILayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("5_hud")
+
+[node name="PhoneOverlay" type="Control" parent="UILayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("6_phn")
+
+[node name="BreathStealthUI" type="Control" parent="UILayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("7_brt")
+
+[node name="ActionQTEBar" type="Control" parent="UILayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("8_qte")
+
+[node name="AudioSyncMinigame" type="Control" parent="UILayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("9_aud")
+
+[node name="ComputerHackUI" type="Control" parent="UILayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("10_cmp")
+
+[node name="DeathScreen" type="Control" parent="UILayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("11_dth")
+
+[node name="EndingScreen" type="Control" parent="UILayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("12_end")
+
+[node name="CutscenePlayer" type="Control" parent="UILayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("13_cut")

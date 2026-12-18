@@ -1,0 +1,31 @@
+=== FULL QA TEST START ===
+[OK] TitleScreen rendered
+[OK] Phone Lock Screen rendered
+[OK] Phone unlocked with PIN 0414 -> Desktop
+[OK] Phone WeChat List rendered
+[OK] Phone WeChat Chat Detail rendered
+[OK] Phone Album rendered
+[OK] BreathStealthUI + Knife Raise rendered
+[STAGE] day1_bedroom | bg=OK | npcs=1 | interactables=1
+[STAGE] day2_elevator | bg=OK | npcs=2 | interactables=1
+[STAGE] day2_street | bg=OK | npcs=0 | interactables=1
+[STAGE] day2_office | bg=OK | npcs=3 | interactables=2
+[STAGE] day2_hotel_alley | bg=OK | npcs=2 | interactables=2
+[STAGE] day2_night_choice | bg=OK | npcs=2 | interactables=2
+[STAGE] day2_midnight_alley | bg=OK | npcs=1 | interactables=1
+[STAGE] day3_office | bg=OK | npcs=1 | interactables=2
+[STAGE] day3_storage | bg=OK | npcs=0 | interactables=3
+[STAGE] day3_overpass | bg=OK | npcs=1 | interactables=1
+[STAGE] day3_home_standoff | bg=OK | npcs=3 | interactables=2
+[STAGE] day4_office | bg=OK | npcs=1 | interactables=3
+[STAGE] day4_villa | bg=OK | npcs=1 | interactables=5
+[STAGE] day4_rainy_school | bg=OK | npcs=0 | interactables=4
+[STAGE] day5_manor | bg=OK | npcs=2 | interactables=3
+[STAGE] day5_midnight_mirrors | bg=OK | npcs=1 | interactables=1
+[STAGE] day6_office | bg=OK | npcs=2 | interactables=1
+[STAGE] day6_eden_vip | bg=OK | npcs=1 | interactables=2
+[STAGE] day6_studio | bg=OK | npcs=2 | interactables=2
+[STAGE] day7_hotel | bg=OK | npcs=1 | interactables=1
+[STAGE] day7_rental | bg=OK | npcs=2 | interactables=2
+[STAGE] day7_abyss_boss | bg=OK | npcs=4 | interactables=0
+=== FULL QA TEST COMPLETE ===

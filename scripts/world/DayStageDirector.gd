@@ -1,0 +1,1275 @@
+extends Node2D
+
+# ============================================================================
+# 七日完整实操关卡导演（Day 1 ~ Day 7 全场景、27死法、7结局实操闭环）
+# ============================================================================
+
+@onready var room_art: RoomArtDrawer = $World/RoomArt
+@onready var interactables_root: Node2D = $World/Interactables
+@onready var npcs_root: Node2D = $World/NPCs
+@onready var hazards_root: Node2D = $World/Hazards
+@onready var player: PlayerController = $World/Player
+@onready var camera: Camera2D = $World/Camera2D
+
+@onready var darkness_overlay: ColorRect = $LightingLayer/DarknessOverlay
+@onready var post_fx: ColorRect = $PostFXLayer/FilmShader
+@onready var hud: HUD = $UILayer/HUD
+@onready var phone_ui: PhoneOverlay = $UILayer/PhoneOverlay
+@onready var breath_ui: BreathStealthUI = $UILayer/BreathStealthUI
+@onready var qte_ui: ActionQTEBar = $UILayer/ActionQTEBar
+@onready var audio_minigame: AudioSyncMinigame = $UILayer/AudioSyncMinigame
+@onready var computer_ui: ComputerHackUI = $UILayer/ComputerHackUI
+@onready var death_screen: DeathScreen = $UILayer/DeathScreen
+@onready var ending_screen: EndingScreen = $UILayer/EndingScreen
+@onready var cutscene_ui: CutscenePlayer = $UILayer/CutscenePlayer
+
+var _stage_id: String = ""
+var _npcs: Dictionary = {} # id -> CharacterSprite
+var _interactables: Array[Interactable] = []
+var _focused_interactable: Interactable = null
+var _room_width: float = 1600.0
+
+# 实时场景计时/危险物状态
+var _countdown_timer: float = 0.0
+var _countdown_tag: String = ""
+var _car_node: Node2D = null
+var _car_speed: float = 0.0
+var _car_active: bool = false
+var _car_death_id: int = 2
+var _lightning_cd: float = 4.5
+var _dark_room_mode: bool = false
+var _blood_pulse: float = 0.0
+var _glitch_amount: float = 0.0
+var _has_broom: bool = false
+var _villa_step: int = 0
+var _mirror_boss_phase: int = 0
+var _mirror_hp: int = 3
+var _stage_locked: bool = false
+var _cam_shake_t: float = 0.0
+var _cam_shake_amp: float = 0.0
+var _decay_hallucination_cd: float = 18.0
+var _uv_secret_found_in_stage: bool = false
+
+# 致命交互点既视感映射：interact_id -> [primary_death_id, secondary_death_id]
+const LETHAL_INTERACTABLE_MAP := {
+	"d1_thank_linwei": [0, 1],
+	"d2_xiaoman_coffee": [0, 3],
+	"d2_xiaoman_scold": [20, 0],
+	"d2_sutang_stalk": [0, 4],
+	"d2_cook_and_bandage": [0, 21],
+	"d2_go_bar": [0, 5],
+	"d3_monitor_drafts": [0, 6],
+	"d3_disarm_shelf": [0, 7],
+	"d3_foyer_resolve": [0, 23],
+	"d3_kitchen_truth": [0, 9],
+	"d4_pink_coffee": [0, 16],
+	"d4_evening_depart": [0, 10],
+	"d4_fire_door": [13, 0],
+	"d4_villa_tea": [24, 0],
+	"d4_villa_pool": [11, 0],
+	"d4_villa_bath": [12, 0],
+	"d4_villa_exit": [0, 25],
+	"d6_baijin_collar": [0, 17],
+	"d7_pay_debt": [0, 18]
+}
+
+# 暗房手电筒隐藏真相血字：stage_id -> {x, text, hint}
+const UV_SECRETS := {
+	"day1_bedroom": {"x": 860.0, "text": "04/14 · 镜中人不是陆沉", "hint": "手电光束扫过客厅墙角，浮现出一行干涸的暗红小字：《04/14 · 镜中人不是陆沉》！"},
+	"day3_storage": {"x": 1120.0, "text": "纸堆下拴着货架钢丝", "hint": "手电照亮杂物室墙根的刻痕：《纸堆下拴着货架钢丝》，绝不能直接踩过去！"},
+	"day5_midnight_mirrors": {"x": 680.0, "text": "五处反光面 · 缺一即剥皮", "hint": "手电扫过暗处墙面，血字一闪而逝：《五处反光面，玄关、茶几、电视、浴室、梳妆镜，缺一不可》！"},
+	"day7_abyss_boss": {"x": 640.0, "text": "第十席虎口有旧疤", "hint": "手电照出深渊石柱上的铭文：《第十席虎口有旧疤——击碎真相之镜即可终结轮回》！"}
+}
+
+func _ready() -> void:
+	player.position = Vector2(220, room_art.floor_y)
+	player.flashlight_toggled.connect(_on_flashlight_toggled)
+	breath_ui.danger_wave_changed.connect(_on_breath_wave_changed)
+	phone_ui.phone_unlocked_now.connect(_on_phone_unlocked)
+	hud.phone_button_pressed.connect(func():
+		if not cutscene_ui.is_playing and not death_screen.visible and not ending_screen.visible:
+			phone_ui.toggle_phone()
+	)
+	phone_ui.chapter_jump_requested.connect(_on_chapter_jump)
+	phone_ui.stage_jump_requested.connect(_on_stage_jump)
+	death_screen.retry_day_requested.connect(_on_retry_day)
+	death_screen.restart_loop_requested.connect(_on_restart_loop)
+	ending_screen.return_title_requested.connect(func(): SceneManager.goto_scene("res://scenes/TitleScreen.tscn"))
+	GameState.death_triggered.connect(_on_death_triggered)
+	GameState.ending_triggered.connect(_on_ending_triggered)
+
+	start_day(GameState.current_day)
+
+func trigger_camera_shake(intensity: float = 8.0, duration: float = 0.25) -> void:
+	_cam_shake_amp = maxf(_cam_shake_amp, intensity)
+	_cam_shake_t = maxf(_cam_shake_t, duration)
+
+func start_day(day: int) -> void:
+	_stage_locked = false
+	death_screen.visible = false
+	ending_screen.visible = false
+	breath_ui.stop_challenge()
+	qte_ui.stop_qte()
+	audio_minigame.visible = false
+	computer_ui.visible = false
+	hud.set_countdown("")
+	_countdown_tag = ""
+	_countdown_timer = 0.0
+
+	match day:
+		1: _load_stage("day1_bedroom")
+		2: _load_stage("day2_elevator")
+		3: _load_stage("day3_office")
+		4: _load_stage("day4_office")
+		5: _load_stage("day5_manor")
+		6: _load_stage("day6_office")
+		7: _load_stage("day7_hotel")
+		_: _load_stage("day1_bedroom")
+
+func _clear_world() -> void:
+	_stage_locked = false
+	for c in interactables_root.get_children(): c.queue_free()
+	for c in npcs_root.get_children(): c.queue_free()
+	for c in hazards_root.get_children(): c.queue_free()
+	_npcs.clear()
+	_interactables.clear()
+	_focused_interactable = null
+	_car_node = null
+	_car_active = false
+	_countdown_timer = 0.0
+	_countdown_tag = ""
+	hud.set_countdown("")
+	_dark_room_mode = false
+	darkness_overlay.color.a = 0.0
+	_blood_pulse = 0.0
+	_glitch_amount = 0.0
+
+func _spawn_npc(id: String, disp: String, x: float, facing: int = -1, dark: bool = false) -> CharacterSprite:
+	var sp := CharacterSprite.new()
+	sp.char_id = id
+	sp.display_name = disp
+	sp.position = Vector2(x, room_art.floor_y)
+	sp.scene_scale = room_art.char_scale
+	sp.facing = facing
+	sp.dark_mode = dark
+	npcs_root.add_child(sp)
+	_npcs[id] = sp
+	return sp
+
+func _spawn_interactable(id: String, x: float, p1: String, p2: String = "", danger2: bool = false, col: Color = Color(0.95, 0.84, 0.55)) -> Interactable:
+	var it := Interactable.new()
+	it.interact_id = id
+	it.position = Vector2(x, room_art.floor_y)
+	it.prompt_primary = p1
+	it.prompt_secondary = p2
+	it.danger_secondary = danger2
+	if LETHAL_INTERACTABLE_MAP.has(id):
+		var pair: Array = LETHAL_INTERACTABLE_MAP[id]
+		it.primary_death_id = int(pair[0])
+		it.secondary_death_id = int(pair[1])
+	it.highlight_color = col
+	it.triggered.connect(_on_interact)
+	interactables_root.add_child(it)
+	_interactables.append(it)
+	return it
+
+class VehicleSprite extends Node2D:
+	var is_truck: bool = false
+	var _wheel_rot: float = 0.0
+	func _process(delta: float) -> void:
+		_wheel_rot -= delta * 18.0
+		queue_redraw()
+	func _draw() -> void:
+		var ink := Color(0.08, 0.09, 0.12, 0.95)
+		if is_truck:
+			# 货柜厢 + 驾驶室
+			draw_rect(Rect2(-60, -118, 175, 96), Color(0.46, 0.18, 0.16))
+			draw_rect(Rect2(-60, -118, 175, 96), ink, false, 2.0)
+			draw_colored_polygon(PackedVector2Array([Vector2(-128, -22), Vector2(-128, -72), Vector2(-104, -104), Vector2(-60, -104), Vector2(-60, -22)]), Color(0.32, 0.35, 0.42))
+			draw_colored_polygon(PackedVector2Array([Vector2(-122, -70), Vector2(-102, -98), Vector2(-70, -98), Vector2(-70, -70)]), Color(0.16, 0.24, 0.34))
+			draw_circle(Vector2(-124, -42), 6.0, Color(1.0, 0.96, 0.78))
+		else:
+			# 精致流线型轿车（车身 + 车窗 + 车灯 + 尾灯）
+			var body := PackedVector2Array([
+				Vector2(-98, -18), Vector2(-94, -46), Vector2(-60, -52),
+				Vector2(-28, -76), Vector2(40, -76), Vector2(68, -50),
+				Vector2(96, -44), Vector2(98, -18)
+			])
+			draw_colored_polygon(body, Color(0.20, 0.25, 0.34))
+			draw_polyline(body, ink, 2.0, true)
+			# 车窗玻璃与反光
+			var glass := PackedVector2Array([Vector2(-52, -52), Vector2(-26, -71), Vector2(36, -71), Vector2(58, -52)])
+			draw_colored_polygon(glass, Color(0.14, 0.22, 0.32))
+			draw_line(Vector2(2, -71), Vector2(4, -52), ink, 2.5)
+			# 前大灯与红尾灯
+			draw_circle(Vector2(-92, -34), 5.5, Color(1.0, 0.96, 0.78))
+			draw_rect(Rect2(90, -40, 7, 10), Color(0.92, 0.16, 0.18))
+		# 旋转车轮与轮毂
+		for wx: float in ([-88.0, 48.0, 92.0] if is_truck else [-58.0, 56.0]):
+			var wc := Vector2(wx, -16.0)
+			draw_circle(wc, 16.0, Color(0.10, 0.11, 0.14))
+			draw_circle(wc, 9.0, Color(0.68, 0.72, 0.78))
+			draw_line(wc + Vector2(cos(_wheel_rot) * 7.0, sin(_wheel_rot) * 7.0), wc - Vector2(cos(_wheel_rot) * 7.0, sin(_wheel_rot) * 7.0), ink, 2.0)
+
+func _spawn_vehicle_hazard(start_x: float, speed: float, death_id: int, is_truck: bool = false) -> void:
+	var node := VehicleSprite.new()
+	node.is_truck = is_truck
+	node.position = Vector2(start_x, room_art.floor_y)
+	var beam := Polygon2D.new()
+	beam.color = Color(1.0, 0.96, 0.76, 0.26)
+	var bx: float = -126.0 if is_truck else -94.0
+	beam.polygon = PackedVector2Array([Vector2(bx, -36), Vector2(bx - 300, -88), Vector2(bx - 300, 10)])
+	node.add_child(beam)
+	hazards_root.add_child(node)
+	_car_node = node
+	_car_speed = speed
+	_car_death_id = death_id
+	_car_active = true
+	AudioManager.play_sfx("car_horn")
+
+# ============================================================================
+# 各天实操舞台加载
+# ============================================================================
+func _load_stage(stage_id: String) -> void:
+	_clear_world()
+	_stage_id = stage_id
+	_uv_secret_found_in_stage = false
+	_decay_hallucination_cd = randf_range(16.0, 24.0)
+	player.can_move = true
+	player.set_flashlight(false)
+	if player.sprite:
+		player.sprite.is_lying_down = false
+		player.sprite.is_crouching = false
+		player.sprite.is_dragging = false
+		player.sprite.is_chained = false
+		player.sprite.dark_mode = false
+		player.sprite.knife_raise = 0.0
+		player.sprite.say("", 0.0)
+	hud.show_subtitle("", 0.0)
+
+	match stage_id:
+		# ---------------- DAY 1 ----------------
+		"day1_bedroom":
+			_room_width = 1600.0
+			room_art.configure("apartment_1402", _room_width, false)
+			player.set_bounds(120, 1480)
+			player.position = Vector2(415, room_art.floor_y)
+			AudioManager.set_atmosphere(46.0, 0.0, 0.35)
+			GameState.set_day_meta(1, "23:45", "云景公馆 1402 · 客厅→主卧", "宿醉醒来被拖进主卧：林微关灯回眸时把握时机表态")
+			_spawn_npc("linwei", "林微", 650, -1, false)
+			_run_day1_prologue()
+
+		# ---------------- DAY 2 ----------------
+		"day2_elevator":
+			_room_width = 1280.0
+			room_art.configure("elevator", _room_width, false)
+			player.set_bounds(400, 880)
+			player.position = Vector2(640, room_art.floor_y)
+			AudioManager.set_atmosphere(54.0, 0.0, 0.25)
+			GameState.set_day_meta(2, "08:15", "公寓电梯", "点击右上角手机图标（PC按 Tab），输入 0414 解锁后再出电梯")
+			_spawn_interactable("d2_exit_elevator", 830, "走出公寓大门（前往斑马线）")
+			_run_day2_intro()
+
+		"day2_street":
+			_room_width = 1600.0
+			room_art.configure("street_zebra", _room_width, false)
+			player.set_bounds(100, 1500)
+			player.position = Vector2(190, room_art.floor_y)
+			AudioManager.set_atmosphere(58.0, 0.0, 0.55)
+			GameState.set_day_meta(2, "08:25", "小区门口斑马线 → 碎镜暗巷", "向右过斑马线！引擎轰鸣时立刻冲刺（PC按 Shift）闪避！")
+			hud.show_subtitle("低头翻看隐身小号走出大门……右侧马路突然传来刺耳的引擎轰鸣！", 4.5, Color(0.98, 0.65, 0.45))
+			hud.show_deja_vu(2)
+			_spawn_interactable("d2_alley_mirror", 1220, "靠近碎裂的落地大镜（前往星渊互动）")
+
+		"day2_office":
+			_room_width = 1600.0
+			room_art.configure("office_starabyss", _room_width, false)
+			player.set_bounds(100, 1500)
+			player.position = Vector2(180, room_art.floor_y)
+			AudioManager.set_atmosphere(52.0, 0.0, 0.30)
+			GameState.set_day_meta(2, "10:30", "星渊互动办公层 & 大堂", "向苏棠提案改做恐怖恋爱游戏，再处理大堂夏小满的黑咖啡")
+			var sm := _spawn_npc("shenman", "沈曼", 380, -1, false)
+			sm.say("迟到半小时，动作方案呢？", 4.0)
+			var st := _spawn_npc("sutang", "苏棠", 660, -1, false)
+			st.say("学长早安，刚刚差点没认出你。", 4.0)
+			_spawn_npc("xiaoman", "夏小满", 1180, -1, false)
+			_spawn_interactable("d2_propose_game", 660, "提案改做《七日情债》恐怖恋爱游戏")
+			_spawn_interactable("d2_xiaoman_coffee", 1180, "拒喝毒咖啡，以长辈口吻转钱安顿旅店", "直接喝下黑咖啡（危险）", true)
+			_spawn_interactable("d2_xiaoman_scold", 1360, "冷酷怒斥夏小满，把她赶出公司大堂（危险）", "", false, Color(0.95, 0.35, 0.35))
+			hud.show_deja_vu(3)
+
+		"day2_hotel_alley":
+			_room_width = 1600.0
+			room_art.configure("hotel_alley", _room_width, true)
+			room_art.extra_state["poison_spill"] = true
+			player.set_bounds(100, 1500)
+			player.position = Vector2(240, room_art.floor_y)
+			AudioManager.set_atmosphere(50.0, 0.55, 0.35)
+			GameState.set_day_meta(2, "17:40", "旅店门口 & 傍晚街道", "处理打翻的毒咖啡保护流浪猫，再应对尾随的苏棠")
+			_spawn_npc("cat", "流浪猫", 680, -1, false)
+			var st := _spawn_npc("sutang", "苏棠", 1180, -1, true)
+			st.say("学长，你的背影真好看。", 4.5)
+			_spawn_interactable("d2_save_cat_mop", 670, "抱开流浪猫并用拖把冲净地上毒液", "交给店员清理，直接离开", false)
+			_spawn_interactable("d2_sutang_stalk", 1160, "停在路灯亮处保持距离、坦承过错", "走近挑衅她鼓囊囊的背包", true)
+			hud.show_deja_vu(4)
+
+		"day2_night_choice":
+			_room_width = 1600.0
+			room_art.configure("apartment_1402", _room_width, false)
+			player.set_bounds(120, 1480)
+			player.position = Vector2(220, room_art.floor_y)
+			AudioManager.set_atmosphere(48.0, 0.0, 0.35)
+			GameState.set_day_meta(2, "20:15", "云景公馆 1402 · 夜晚", "陈总来电约清吧：选择回家下厨包扎，或赴酒局套话")
+			_spawn_npc("anan", "陆安安", 540, -1, false)
+			var lw := _spawn_npc("linwei", "林微", 960, -1, false)
+			lw.say("你……今晚真回家吃饭了？", 4.0)
+			_spawn_interactable("d2_cook_and_bandage", 960, "系围裙下厨、蹲下替林微包扎（不看弹窗）", "包扎时低头看手机暧昧弹窗", true)
+			_spawn_interactable("d2_go_bar", 260, "改赴陈总清吧酒局（只喝清水套取白瑾情报）", "去清吧贪杯买醉", true)
+			hud.show_deja_vu(21)
+
+		"day2_midnight_alley":
+			_room_width = 1600.0
+			room_art.configure("street_zebra", _room_width, true)
+			player.set_bounds(100, 1500)
+			player.position = Vector2(180, room_art.floor_y)
+			AudioManager.set_atmosphere(44.0, 0.65, 0.60)
+			GameState.set_day_meta(2, "00:30", "便利店路灯后巷", "陆知夏正被不良少年围殴！立刻冲向右方暗巷护住她！")
+			var zx := _spawn_npc("zhixia", "陆知夏", 1180, -1, false)
+			zx.say("别碰她的遗照！！", 4.5, Color(0.98, 0.72, 0.65))
+			_spawn_interactable("d2_protect_zhixia", 1140, "冲进暗巷挡下拳脚、死死护住知夏与遗照", "站在亮处喊店员帮忙", false)
+			hud.show_subtitle("你听见二楼开门声尾随至此。暗巷里，陆知夏满身泥泞仍死死护着黑白遗照！", 5.0)
+
+		# ---------------- DAY 3 ----------------
+		"day3_office":
+			_room_width = 1600.0
+			room_art.configure("office_starabyss", _room_width, false)
+			player.set_bounds(100, 1500)
+			player.position = Vector2(200, room_art.floor_y)
+			AudioManager.set_atmosphere(50.0, 0.0, 0.35)
+			GameState.set_day_meta(3, "10:00", "星渊互动设计组", "查看苏棠的 7 张死法草稿、擦拭黑屏显示器，再前往闹鬼杂物室")
+			var st := _spawn_npc("sutang", "苏棠", 560, -1, true)
+			st.say("伤害无法愈合，学长最好选个不那么痛的死法。", 4.5)
+			_spawn_interactable("d3_monitor_drafts", 560, "收下 7 张草稿并擦掉显示器上的指纹", "趴在工位上午睡一会儿", true)
+			_spawn_interactable("d3_enter_storage", 1360, "前往走廊尽头的闹鬼杂物室")
+			hud.show_deja_vu(6)
+
+		"day3_storage":
+			_room_width = 1400.0
+			room_art.configure("storage_room", _room_width, false)
+			player.set_bounds(100, 1280)
+			player.position = Vector2(180, room_art.floor_y)
+			_dark_room_mode = true
+			_has_broom = false
+			darkness_overlay.color = Color(0.01, 0.015, 0.02, 0.78)
+			AudioManager.set_atmosphere(40.0, 0.0, 0.65)
+			GameState.set_day_meta(3, "14:20", "星渊互动 · 闹鬼杂物室", "打开手电（PC按 F）！先拿扫把远距离拆解废纸堆机关，再清扫深处古镜")
+			hud.show_subtitle("杂物室伸手不见五指。点【手电】照亮地面废纸堆（PC按 F），绝不要直接踩上去！", 5.5)
+			hud.show_deja_vu(7)
+			_spawn_interactable("d3_take_broom", 345, "拾取墙边的长柄扫把")
+			_spawn_interactable("d3_disarm_shelf", 620, "用扫把远远挑翻重货架并顺势假摔", "直接往前踩进废纸堆", true)
+			_spawn_interactable("d3_antique_mirror", 1160, "清扫最深处盖着旧布的雕花古镜")
+
+		"day3_overpass":
+			_room_width = 1600.0
+			room_art.configure("street_zebra", _room_width, false)
+			player.set_bounds(100, 1500)
+			player.position = Vector2(260, room_art.floor_y)
+			AudioManager.set_atmosphere(54.0, 0.0, 0.75)
+			GameState.set_day_meta(3, "18:10", "下班天桥口", "货车失控冲向苏棠！立刻向右冲刺并点击交互按钮飞扑推开她！")
+			_spawn_npc("sutang", "苏棠", 960, -1, false)
+			_spawn_interactable("d3_save_sutang", 940, "飞扑推开苏棠！")
+			_spawn_vehicle_hazard(1620.0, 145.0, 22, true)
+			hud.show_deja_vu(22)
+
+		"day3_home_standoff":
+			_room_width = 1600.0
+			room_art.configure("apartment_1402", _room_width, false)
+			room_art.extra_state["mirror_haunt"] = true
+			player.set_bounds(120, 1480)
+			player.position = Vector2(210, room_art.floor_y)
+			AudioManager.set_atmosphere(46.0, 0.0, 0.60)
+			GameState.set_day_meta(3, "19:30", "云景公馆 1402 · 玄关与厨房", "先化解玄关三女对峙，再直面厨房剁肉泥的林微")
+			var qh := _spawn_npc("qinghuan", "许清欢", 420, -1, true)
+			qh.say("陆沉，你嘴里到底有哪一句是真的？", 4.5)
+			_spawn_npc("sutang", "苏棠", 520, -1, true)
+			var lw := _spawn_npc("linwei", "林微", 980, -1, true)
+			lw.say("你救她的时候，是不是没有任何犹豫？", 5.0)
+			_spawn_interactable("d3_foyer_resolve", 450, "迅速坦白救人掉手机并划清界限", "支吾敷衍试图糊弄过去", true)
+			_spawn_interactable("d3_kitchen_truth", 980, "直视双眼坦诚“有把握才救，家人高于一切”", "撒谎否认监控画面", true)
+			hud.show_deja_vu(9)
+
+		# ---------------- DAY 4 ----------------
+		"day4_office":
+			_room_width = 1600.0
+			room_art.configure("office_starabyss", _room_width, false)
+			player.set_bounds(100, 1500)
+			player.position = Vector2(200, room_art.floor_y)
+			AudioManager.set_atmosphere(50.0, 0.0, 0.45)
+			GameState.set_day_meta(4, "11:30", "星渊互动设计组", "避开粉色便签咖啡，用 0414 查明苏棠电脑，再决定今晚去向")
+			_spawn_npc("sutang", "苏棠", 860, -1, true)
+			_spawn_interactable("d4_pink_coffee", 420, "倒掉贴着粉色“谢谢”便签的咖啡", "直接喝下咖啡", true)
+			_spawn_interactable("d4_hack_pc", 620, "翻查苏棠加密电脑（桌历圈着 04/14）")
+			_spawn_interactable("d4_evening_depart", 1200, "独自送微醺的沈曼回豪宅", "带苏棠同赴沈曼的私人酒局（危险）", true)
+			_spawn_interactable("d4_fire_door", 1420, "深夜强闯反锁的安全通道门（危险）", "", false, Color(0.95, 0.35, 0.35))
+			hud.show_deja_vu(16)
+
+		"day4_villa":
+			_room_width = 1600.0
+			room_art.configure("shenman_villa", _room_width, false)
+			player.set_bounds(110, 1490)
+			player.position = Vector2(240, room_art.floor_y)
+			_villa_step = 0
+			AudioManager.set_atmosphere(48.0, 0.0, 0.55)
+			GameState.set_day_meta(4, "21:30", "沈曼独栋豪宅 · 五连考验", "用走位避开醒酒茶/泳池/浴池：去吧台倒温水→用纸巾擦红酒→玄关坦诚离开")
+			var sm := _spawn_npc("shenman", "沈曼", 620, -1, true)
+			sm.say("喝口醒酒茶，或者去泳池边吹吹风？", 4.8)
+			_spawn_interactable("d4_villa_tea", 545, "喝下茶几上的醒酒茶（危险）", "", false, Color(0.95, 0.35, 0.35))
+			_spawn_interactable("d4_villa_water", 820, "借口去吧台倒温水（第一关）")
+			_spawn_interactable("d4_villa_pool", 1090, "走到幽蓝泳池边缘吹风（危险）", "", false, Color(0.95, 0.35, 0.35))
+			_spawn_interactable("d4_villa_bath", 1380, "红酒湿衣：进蒸汽浴池洗澡（危险）", "", false, Color(0.95, 0.35, 0.35))
+			_spawn_interactable("d4_villa_exit", 180, "玄关坦承过去愧对提携并拒绝留宿", "在玄关狡辩推卸责任", true)
+			hud.show_deja_vu(24)
+
+		"day4_rainy_school":
+			_room_width = 1500.0
+			room_art.configure("rainy_school", _room_width, true)
+			player.set_bounds(100, 1400)
+			player.position = Vector2(180, room_art.floor_y)
+			_dark_room_mode = true
+			darkness_overlay.color = Color(0.01, 0.015, 0.025, 0.80)
+			AudioManager.set_atmosphere(42.0, 0.85, 0.55)
+			GameState.set_day_meta(4, "01:40", "暴雨校园旧楼档案室", "打开手电（PC按 F）翻找铁皮档案柜找回平反 U 盘，再赴网吧与急诊")
+			hud.show_subtitle("暴雨停电的旧教学楼。点【手电】（PC按 F）逐个搜查铁皮柜，找回许老师父亲的冤案旧档！", 5.5)
+			_spawn_interactable("d4_cab_1", 380, "翻查 1 号铁皮柜")
+			_spawn_interactable("d4_cab_2", 620, "翻查 2 号铁皮柜")
+			_spawn_interactable("d4_cab_3", 900, "翻查 3 号铁皮柜")
+			_spawn_interactable("d4_school_exit", 1320, "带 U 盘前往网吧交接、并与林微谈心后背夏小满进急诊", "空手离开（放弃取证与陪诊）", false)
+
+		# ---------------- DAY 5 ----------------
+		"day5_manor":
+			_room_width = 1600.0
+			room_art.configure("red_rose_manor", _room_width, false)
+			player.set_bounds(120, 1480)
+			player.position = Vector2(220, room_art.floor_y)
+			AudioManager.set_atmosphere(44.0, 0.0, 0.72)
+			GameState.set_day_meta(5, "15:00", "红玫瑰废弃公馆 · 地下室", "登上血色十人餐桌稳控心神抵御电锯，再在长廊面对纪绯")
+			var jf := _spawn_npc("jifei", "纪绯（绯红）", 680, -1, true)
+			jf.say("最冷漠的绯红，献上最热烈的电锯。", 4.5, Color(0.98, 0.42, 0.42))
+			_spawn_npc("shenman", "沈曼", 480, 1, false)
+			_spawn_interactable("d5_blood_table", 680, "走上血色十人餐桌拍摄宣传片（电锯稳心神实操）")
+			_spawn_interactable("d5_playback", 940, "检视拍摄回放（逐帧对齐第十席手部旧伤）")
+			_spawn_interactable("d5_jifei_hall", 1360, "留步面对纪绯，交还转账凭证并签下赔偿承诺", "趁乱逃离红玫瑰公馆", false)
+			hud.show_deja_vu(14)
+			DayCutscenes.play_day5_manor_intro(self)
+
+		"day5_midnight_mirrors":
+			_room_width = 1600.0
+			room_art.configure("apartment_1402", _room_width, false)
+			room_art.extra_state["mirror_haunt"] = true
+			player.set_bounds(110, 1490)
+			player.position = Vector2(960, room_art.floor_y)
+			GameState.mirrors_sealed_count = 0
+			AudioManager.set_atmosphere(38.0, 0.0, 0.80)
+			GameState.set_day_meta(5, "23:45", "云景公馆 1402 · 午夜封镜", "先让林微接电话，再在 45 秒内跑遍全屋遮严全部 5 处反光面！")
+			var lw := _spawn_npc("linwei", "林微", 990, -1, false)
+			lw.say("可乐鸡翅好了……客厅手机响了，你接吗？", 4.5)
+			_spawn_interactable("d5_let_linwei_phone", 980, "“我手上有油，你帮我接一下”并开始午夜封镜", "自己去接电话并开始午夜封镜", false)
+			hud.show_deja_vu(15)
+
+		# ---------------- DAY 6 ----------------
+		"day6_office":
+			_room_width = 1600.0
+			room_art.configure("office_starabyss", _room_width, false)
+			player.set_bounds(100, 1500)
+			player.position = Vector2(220, room_art.floor_y)
+			AudioManager.set_atmosphere(50.0, 0.0, 0.50)
+			GameState.set_day_meta(6, "10:00", "星渊互动 · 出发前", "项目资源被白瑾抽干！召集全组同事同行前往伊甸美学公馆")
+			_spawn_npc("sutang", "苏棠", 580, -1, false)
+			_spawn_npc("shenman", "沈曼", 840, -1, false)
+			_spawn_interactable("d6_go_eden", 1280, "带上全组同事（含苏棠）前往伊甸美学公馆", "独自一人前往伊甸公馆谈判", true)
+			hud.show_deja_vu(26)
+
+		"day6_eden_vip":
+			_room_width = 1400.0
+			room_art.configure("eden_aesthetics", _room_width, false)
+			player.set_bounds(140, 1260)
+			player.position = Vector2(260, room_art.floor_y)
+			AudioManager.set_atmosphere(46.0, 0.0, 0.65)
+			GameState.set_day_meta(6, "14:00", "伊甸美学公馆 · 四楼 VIP 套房", "绝不戴项圈！走向桌边抓起银框镜子反击白瑾！")
+			var bj := _spawn_npc("baijin", "白瑾", 960, -1, false)
+			bj.say("戴上这条项圈当听话的猎犬，否则毁掉你全家。", 5.0)
+			_spawn_interactable("d6_silver_mirror", 415, "抓起桌边银框镜子照向白瑾、戳穿其死穴")
+			_spawn_interactable("d6_collar", 880, "跪地拾起宝石丝巾项圈戴上（扭曲结局）", "", false, Color(0.95, 0.30, 0.32))
+			hud.show_deja_vu(17)
+
+		"day6_studio":
+			_room_width = 1600.0
+			room_art.configure("office_starabyss", _room_width, false)
+			player.set_bounds(120, 1480)
+			player.position = Vector2(240, room_art.floor_y)
+			AudioManager.set_atmosphere(52.0, 0.0, 0.45)
+			GameState.set_day_meta(6, "17:30", "星渊互动录音棚 & 大堂", "对齐四段呼吸音轨录完《诅咒主题曲》，再在传单风暴中护住照片")
+			_spawn_npc("sutang", "苏棠", 880, -1, false)
+			_spawn_npc("shenman", "沈曼", 1040, -1, false)
+			_spawn_interactable("d6_record_song", 520, "操作录音台对齐四段呼吸声（录制主题曲母带）")
+			_spawn_interactable("d6_protect_photo", 1320, "冲进纷飞的黑白传单中，拾起并护住周小念的照片")
+
+		# ---------------- DAY 7 ----------------
+		"day7_hotel":
+			_room_width = 1400.0
+			room_art.configure("shabby_hotel", _room_width, true)
+			player.set_bounds(120, 1280)
+			player.position = Vector2(220, room_art.floor_y)
+			AudioManager.set_atmosphere(44.0, 0.60, 0.60)
+			GameState.set_day_meta(7, "11:00", "小巷尽头破旧旅馆", "面对 72 万人生债务：签字卖房还债，斩断原主最深罪孽")
+			var wq := _spawn_npc("wanqing", "周晚晴", 880, -1, false)
+			wq.say("白医生说，只要拿到这笔钱，小念就能活下去……", 5.0)
+			_spawn_interactable("d7_pay_debt", 860, "揭穿白瑾骗局，签字卖房还清 72 万债务", "动杀心让债主消失（黑暗轮回）", true)
+			hud.show_deja_vu(18)
+
+		"day7_rental":
+			_room_width = 1400.0
+			room_art.configure("old_rental", _room_width, true)
+			player.set_bounds(120, 1280)
+			player.position = Vector2(240, room_art.floor_y)
+			AudioManager.set_atmosphere(40.0, 0.70, 0.65)
+			GameState.set_day_meta(7, "22:30", "老旧出租屋 · 终局前夜", "向陆知夏坦白当年往事解开顾青岚心结，迎接 00:00 终局之夜")
+			var zx := _spawn_npc("zhixia", "陆知夏", 680, -1, false)
+			zx.say("刚才陈凯打来电话……旧房里是不是我妈妈？", 5.0)
+			_spawn_npc("linwei", "林微", 980, -1, false)
+			_spawn_interactable("d7_confess_zhixia", 680, "向知夏坦白母亲病重时的真相“你没有做错任何事”", "回避挂断，保持沉默", false)
+			_spawn_interactable("d7_enter_midnight", 1180, "踏入 23:59 异化的公馆长廊（终局之夜）")
+			DayCutscenes.play_day7_chenkai_and_chairs(self)
+
+		"day7_abyss_boss":
+			_room_width = 1560.0
+			room_art.configure("eden_abyss", _room_width, false)
+			_mirror_boss_phase = 1
+			_mirror_hp = 3
+			room_art.extra_state["truth_mirror_hp"] = 3
+			room_art.extra_state["broken_chains"] = GameState.get_helper_count()
+			player.set_bounds(110, 1440)
+			player.position = Vector2(220, room_art.floor_y)
+			AudioManager.set_atmosphere(34.0, 0.0, 0.95)
+			AudioManager.set_heartbeat(128.0)
+			_blood_pulse = 0.45
+			GameState.set_day_meta(7, "00:00", "异化伊甸公馆 · 血色十人餐桌", "抵抗镜中陆沉残魂，在觉醒众人掩护下击碎真相之镜！")
+
+			_spawn_npc("linwei", "林微", 460, 1, false)
+			if GameState.is_guqinglan_resolved():
+				_spawn_npc("guqinglan", "顾青岚", 640, 1, true)
+			_spawn_npc("mirror_luchen", "镜中陆沉", 880, -1, true)
+			_spawn_npc("baijin", "白瑾", 1240, -1, true)
+			_spawn_npc("faceless_ghost", "裂面女鬼", 1310, -1, true)
+			_run_day7_abyss_intro()
+
+# ============================================================================
+# 实操交互核心路由
+# ============================================================================
+func _on_interact(id: String, is_sec: bool) -> void:
+	if _stage_locked:
+		return
+
+	match id:
+		# ---- DAY 1 ----
+		"d1_thank_linwei":
+			_countdown_tag = ""
+			hud.set_countdown("")
+			_disable_interactable("d1_thank_linwei")
+			_stage_locked = true
+			var lw: CharacterSprite = _npcs["linwei"]
+			if not is_sec:
+				GameState.linwei_thanked = true
+				hud.show_relation_feedback("林微", "她记住了你久违的那句谢谢", true)
+				player.sprite.say("……谢谢。", 2.2)
+				lw.say("……你刚才，说了谢谢？", 2.8)
+				hud.show_subtitle("你在床上虚弱道谢，林微怔住凝视许久后轻轻合门离开……", 3.5)
+				await get_tree().create_timer(1.4).timeout
+			else:
+				GameState.linwei_thanked = false
+				hud.show_relation_feedback("林微", "沉默让她眼底最后一点光熄灭了", false)
+				hud.show_subtitle("你闭眼沉默不语。她关上门离开，客厅传来压抑的轻泣……", 3.5)
+				await get_tree().create_timer(0.9).timeout
+			# 林微关门退出主卧
+			lw.facing = -1
+			lw.is_walking = true
+			var tw_exit := create_tween()
+			tw_exit.tween_property(lw, "position:x", 1065.0, 0.85)
+			await tw_exit.finished
+			lw.is_walking = false
+			lw.visible = false
+			AudioManager.play_sfx("interact")
+			# 关门后解锁下床行动！
+			player.sprite.is_lying_down = false
+			player.position = Vector2(1245, room_art.floor_y)
+			player.sprite.facing = -1
+			player.can_move = true
+			_stage_locked = false
+			hud.show_subtitle("卧室门已合上，客厅隐约传来低泣。向左下床走到主卧门缝处偷看。", 4.8)
+			_spawn_interactable("d1_door_crack", 1160, "透过主卧门缝窥探客厅沙发")
+
+		"d1_door_crack":
+			GameState.saw_password_door_crack = true
+			_disable_interactable("d1_door_crack")
+			await DayCutscenes.play_day1_door_crack_0414(self)
+			hud.show_subtitle("记住密码 0414！现在退回主卧大床装睡（凌晨 02:00 将至）。", 4.5, Color(0.98, 0.84, 0.45))
+			_spawn_interactable("d1_bed_stealth", 1345, "退回床上装睡（凌晨 02:00 将至）")
+
+		"d1_bed_stealth":
+			_disable_interactable("d1_bed_stealth")
+			await DayCutscenes.play_day1_0200_approach(self)
+			if not GameState.linwei_thanked:
+				_npcs["linwei"].knife_raise = 1.0
+				AudioManager.play_sfx("knife")
+				hud.show_subtitle("凌晨两点，黑暗中寒光一闪——她没有再犹豫。", 2.0, Color(0.98, 0.25, 0.25))
+				_trigger_death_delayed(1, 1.3)
+				return
+			hud.show_deja_vu(19)
+			breath_ui.start_challenge("凌晨 02:00 · 林微床边三次举刀", "举刀瞬间按住屏息按钮（PC按空格），落刀间隙松开换气", 3, 2.4, 1.8)
+			var ok: bool = await breath_ui.completed
+			player.sprite.is_lying_down = false
+			if ok:
+				_npcs["linwei"].knife_raise = 0.0
+				_npcs["linwei"].is_crouching = false
+				hud.show_subtitle("第三次举刀后，她颤抖着收刀离开。你活过了第一夜。", 3.5, Color(0.72, 0.92, 0.78))
+				await get_tree().create_timer(2.2).timeout
+				_load_stage("day2_elevator")
+			else:
+				GameState.trigger_death(19)
+
+		# ---- DAY 2 ----
+		"d2_exit_elevator":
+			if not GameState.phone_unlocked:
+				hud.show_subtitle("先点右上角手机图标（PC按 Tab）输入 0414 解锁手机，确认你的身份再出门！", 3.5, Color(0.98, 0.72, 0.42))
+				return
+			_load_stage("day2_street")
+
+		"d2_alley_mirror":
+			AudioManager.play_sfx("glass")
+			SceneManager.flash_screen(Color(0.85, 0.1, 0.12, 0.55), 0.4)
+			var g := _spawn_npc("faceless_ghost", "裂面女鬼", 1180, -1, true)
+			g.say("……把脸给我……", 2.5, Color(0.95, 0.25, 0.28))
+			await get_tree().create_timer(1.8).timeout
+			_load_stage("day2_office")
+
+		"d2_propose_game":
+			GameState.game_step_proposal = true
+			_disable_interactable("d2_propose_game")
+			_npcs["sutang"].dark_mode = true
+			_npcs["sutang"].say("被黑化女友追杀的恐怖恋爱游戏？学长，我来画死法草稿。", 4.5)
+			hud.show_subtitle("《七日情债》立项完成！现在向右走到大堂，穿鹅黄裙的夏小满正捧着黑咖啡等你。", 4.5)
+
+		"d2_xiaoman_coffee":
+			if is_sec:
+				GameState.trigger_death(3)
+				return
+			GameState.xiaoman_hotel_settled = true
+			_npcs["xiaoman"].say("你给我钱打发我？骗子！！", 3.0)
+			await get_tree().create_timer(1.5).timeout
+			_load_stage("day2_hotel_alley")
+
+		"d2_xiaoman_scold":
+			GameState.xiaoman_scolded = true
+			GameState.trigger_death(20)
+
+		"d2_save_cat_mop":
+			if not is_sec:
+				GameState.xiaoman_saved_cat_cleaned = true
+				GameState.sutang_saved_cat = true
+				hud.show_relation_feedback("夏小满", "抱开流浪猫并冲净毒咖啡", true)
+				room_art.extra_state["spill_cleaned"] = true
+				hud.show_subtitle("你抱开流浪猫并亲手冲净毒咖啡。暗处偷看的苏棠，在草稿旁多画了一只守着你的流浪猫。", 4.5, Color(0.75, 0.92, 0.80))
+			else:
+				hud.show_subtitle("你示意店员处理，独自走向傍晚街头。", 3.0)
+			_disable_interactable("d2_save_cat_mop")
+
+		"d2_sutang_stalk":
+			if is_sec:
+				GameState.trigger_death(4)
+				return
+			_npcs["sutang"].say("……我知道了，学长。", 2.5)
+			await get_tree().create_timer(1.4).timeout
+			_load_stage("day2_night_choice")
+
+		"d2_cook_and_bandage":
+			if is_sec:
+				GameState.trigger_death(21)
+				return
+			GameState.linwei_cooked_bandaged = true
+			hud.show_subtitle("你专注替林微包扎好割伤的脚踝，没有分心看手机。后半夜，二楼传来轻响……", 3.5)
+			await get_tree().create_timer(2.0).timeout
+			_load_stage("day2_midnight_alley")
+
+		"d2_go_bar":
+			if is_sec:
+				GameState.trigger_death(5)
+				return
+			GameState.knows_baijin_eden_intel = true
+			hud.show_subtitle("你在清吧滴酒不沾，套出白瑾暗中掌控伊甸美学公馆的情报后赶回家。深夜二楼传来脚步声……", 4.0)
+			await get_tree().create_timer(2.2).timeout
+			_load_stage("day2_midnight_alley")
+
+		"d2_protect_zhixia":
+			if not is_sec:
+				GameState.linwei_protected_zhixia = true
+				AudioManager.play_sfx("door_bang")
+				hud.show_subtitle("你冲进暗巷替知夏挡下拳脚，暗处尾随的林微目睹了一切。", 3.5)
+			_npcs["zhixia"].say("你身后站着一个没有脸的女人，她想要杀死你。", 4.5, Color(0.98, 0.65, 0.58))
+			await get_tree().create_timer(3.2).timeout
+			_load_stage("day3_office")
+
+		# ---- DAY 3 ----
+		"d3_monitor_drafts":
+			if is_sec:
+				GameState.trigger_death(6)
+				return
+			GameState.game_step_drafts = true
+			GameState.clue_monitor_pencil = true
+			GameState.save_meta()
+			_disable_interactable("d3_monitor_drafts")
+			hud.show_subtitle("擦掉显示器指纹的瞬间，屏幕里的铅笔线竟比苏棠的笔尖早动了一下！快去右侧闹鬼杂物室。", 5.0, Color(0.98, 0.80, 0.48))
+
+		"d3_enter_storage":
+			_load_stage("day3_storage")
+
+		"d3_take_broom":
+			_has_broom = true
+			room_art.extra_state["has_broom"] = true
+			_disable_interactable("d3_take_broom")
+			hud.show_subtitle("已拾取长柄扫把！现在走到废纸堆前安全距离，点击交互按钮挑翻重货架。", 4.0)
+
+		"d3_disarm_shelf":
+			if is_sec or not _has_broom:
+				GameState.trigger_death(7)
+				return
+			room_art.extra_state["shelf_fallen"] = true
+			AudioManager.play_sfx("door_bang")
+			trigger_camera_shake(9.0, 0.25)
+			GameState.shenman_storage_face_saved = true
+			hud.show_relation_feedback("沈曼", "替她保住体面并拆解货架机关", true)
+			var sm := _spawn_npc("shenman", "沈曼", 480, 1, false)
+			sm.say("你……竟然主动拦住苏棠替我圆场？", 4.0)
+			_disable_interactable("d3_disarm_shelf")
+			hud.show_subtitle("你用扫把远距离触发机关并替沈曼留足体面！现在去最右侧清扫蒙布古镜。", 4.5)
+
+		"d3_antique_mirror":
+			_disable_interactable("d3_antique_mirror")
+			room_art.extra_state["mirror_uncovered"] = true
+			AudioManager.play_sfx("glass")
+			_blood_pulse = 0.65
+			_spawn_npc("faceless_ghost", "裂面女鬼", 1120, -1, true)
+			hud.show_subtitle("旧布滑落，房门反锁！裂面女鬼正从古镜爬出！快连点挣脱按钮（PC连按 E/空格）狂拍房门呼救！", 5.0, Color(0.98, 0.30, 0.30))
+			hud.show_deja_vu(8)
+			player.can_move = false
+			qte_ui.start_mash("狂拍铁门呼救，撑到夕阳破门而入！", 7.5, 11.5, 14.0)
+			var survived: bool = await qte_ui.finished
+			if survived:
+				SceneManager.flash_screen(Color(1.0, 0.78, 0.42, 0.55), 0.5)
+				hud.show_subtitle("苏棠推开门，夕阳暖光击退了镜中异象！", 3.0)
+				await get_tree().create_timer(1.8).timeout
+				_load_stage("day3_overpass")
+			else:
+				GameState.trigger_death(8)
+
+		"d3_save_sutang":
+			_car_active = false
+			GameState.sutang_saved_truck = true
+			hud.show_relation_feedback("苏棠", "生死关头推开她并挡下货车", true)
+			AudioManager.play_sfx("car_horn")
+			trigger_camera_shake(10.0, 0.30)
+			SceneManager.flash_screen(Color(0.95, 0.92, 0.85, 0.5), 0.35)
+			hud.show_subtitle("你飞扑推开了苏棠！后背重重擦伤，手机摔落在地，她捡起了碎裂染血的眼镜……", 3.8)
+			await get_tree().create_timer(2.2).timeout
+			_load_stage("day3_home_standoff")
+
+		"d3_foyer_resolve":
+			if is_sec:
+				GameState.trigger_death(23)
+				return
+			_disable_interactable("d3_foyer_resolve")
+			hud.show_subtitle("你坦白救人掉手机并划清界限，化解了玄关三女对峙。走向右侧厨房面对林微。", 4.5)
+
+		"d3_kitchen_truth":
+			if is_sec:
+				GameState.trigger_death(9)
+				return
+			GameState.linwei_kitchen_honest = true
+			_npcs["linwei"].dark_mode = false
+			_npcs["linwei"].say("……转过身，我给你后背上药。", 3.5)
+			await get_tree().create_timer(2.2).timeout
+			_load_stage("day4_office")
+
+		# ---- DAY 4 ----
+		"d4_pink_coffee":
+			if is_sec:
+				GameState.trigger_death(16)
+				return
+			_disable_interactable("d4_pink_coffee")
+			hud.show_subtitle("你不动声色倒掉了迷药咖啡。快去调查苏棠的加密电脑！", 4.0)
+
+		"d4_hack_pc":
+			player.can_move = false
+			computer_ui.open_blueprint_hack()
+			var solved: bool = await computer_ui.puzzle_closed
+			player.can_move = true
+			if solved:
+				GameState.sutang_exposed_blueprint = true
+				_disable_interactable("d4_hack_pc")
+				hud.show_subtitle("你当面拆穿了《地下室改造图纸》并严格控距！现在前往右侧决定今晚去向。", 4.5)
+
+		"d4_evening_depart":
+			if is_sec:
+				GameState.trigger_death(10)
+				return
+			_load_stage("day4_villa")
+
+		"d4_fire_door":
+			GameState.trigger_death(13)
+
+		"d4_villa_tea":
+			GameState.trigger_death(24)
+
+		"d4_villa_water":
+			_villa_step = 1
+			_disable_interactable("d4_villa_water")
+			hud.show_subtitle("你避开醒酒茶倒了温水！沈曼假装失手泼了你一身红酒——用纸巾擦拭后去玄关告别，切勿靠近泳池和浴池！", 5.5)
+
+		"d4_villa_pool":
+			GameState.trigger_death(11)
+
+		"d4_villa_bath":
+			GameState.trigger_death(12)
+
+		"d4_villa_exit":
+			if is_sec:
+				GameState.trigger_death(25)
+				return
+			if _villa_step < 1:
+				hud.show_subtitle("先去右侧吧台倒杯温水破局，再回玄关坦诚告辞！", 3.5)
+				return
+			GameState.shenman_villa_passed = true
+			_npcs["shenman"].say("你果然已经不是那个陆沉了……小心白瑾。", 3.5)
+			await get_tree().create_timer(2.0).timeout
+			_load_stage("day4_rainy_school")
+
+		"d4_cab_1":
+			_disable_interactable("d4_cab_1")
+			hud.show_subtitle("1 号柜里全是发霉的旧成绩单，继续往右找。", 3.0)
+
+		"d4_cab_2":
+			_disable_interactable("d4_cab_2")
+			hud.show_subtitle("2 号柜里只有一张当年校长的表扬信，不是这个。", 3.0)
+
+		"d4_cab_3":
+			GameState.qinghuan_found_usb = true
+			hud.show_relation_feedback("许清欢", "找回替父亲平反的旧档 U 盘", true)
+			_disable_interactable("d4_cab_3")
+			room_art.trigger_lightning()
+			hud.show_subtitle("找到了！泛黄牛皮袋里藏着替许清欢父亲平反的旧档 U 盘！快向右撤离！", 4.8, Color(0.65, 0.95, 0.72))
+
+		"d4_school_exit":
+			if not is_sec:
+				GameState.xiaoman_er_stayed = true
+			await DayCutscenes.play_day4_oden_and_er(self, not is_sec)
+			_load_stage("day5_manor")
+
+		# ---- DAY 5 ----
+		"d5_blood_table":
+			_disable_interactable("d5_blood_table")
+			player.can_move = false
+			AudioManager.play_sfx("chainsaw")
+			breath_ui.start_challenge("血色十人餐桌 · 纪绯真电锯绕桌", "电锯掠过衣襟时按住屏息按钮（PC按空格）稳住心神，撑到喊卡！", 3, 2.5, 1.7)
+			var ok5: bool = await breath_ui.completed
+			player.can_move = true
+			if ok5:
+				GameState.game_step_promo = true
+				hud.show_subtitle("“卡！”宣传片成片保存。你可以检视右侧回放，或前往长廊面对纪绯。", 4.5, Color(0.75, 0.94, 0.80))
+			else:
+				GameState.trigger_death(14)
+
+		"d5_playback":
+			player.can_move = false
+			computer_ui.open_playback_align()
+			await computer_ui.puzzle_closed
+			player.can_move = true
+
+		"d5_jifei_hall":
+			if not is_sec:
+				GameState.jifei_stayed_compensated = true
+				hud.show_relation_feedback("纪绯", "归还转账凭证并签下真实赔偿承诺", true)
+				hud.show_subtitle("你交还两周前的原始转账凭证并签下赔偿承诺。卸妆后的纪绯用本名签字，第一次没有看镜头。", 4.5)
+			else:
+				hud.show_subtitle("你趁乱逃出了红玫瑰公馆，身后传来电锯冷冷的余音……", 3.5)
+			await get_tree().create_timer(2.3).timeout
+			_load_stage("day5_midnight_mirrors")
+
+		"d5_let_linwei_phone":
+			_disable_interactable("d5_let_linwei_phone")
+			GameState.qinghuan_school_bullying = true
+			if not is_sec:
+				GameState.linwei_answered_phone = true
+				hud.show_subtitle("林微接听电话后，把修好的全家福摆回桌上！现在午夜将至——快在 45 秒内封严全部 5 处反光面！", 5.5, Color(0.98, 0.82, 0.45))
+			else:
+				hud.show_subtitle("午夜将至！快在 45 秒内跑遍全屋，用黑布遮严全部 5 处反光面！", 5.0, Color(0.98, 0.55, 0.45))
+			_start_midnight_mirror_sealing()
+
+		"seal_mirror_foyer", "seal_mirror_table", "seal_mirror_tv", "seal_mirror_bath", "seal_mirror_vanity":
+			var key := id.replace("seal_", "")
+			if not room_art.sealed_mirrors.get(key, false):
+				room_art.sealed_mirrors[key] = true
+				GameState.mirrors_sealed_count += 1
+				_disable_interactable(id)
+				hud.show_subtitle("已用黑布封严（%d / 5）！" % GameState.mirrors_sealed_count, 2.0, Color(0.72, 0.92, 0.78))
+				if GameState.mirrors_sealed_count >= 5:
+					_countdown_tag = ""
+					hud.set_countdown("")
+					AudioManager.play_sfx("glass")
+					hud.show_subtitle("全部 5 处反光面封严！二楼突然传来巨响——知夏用闹钟砸碎了异化镜面：“她已经锁定你了。”", 4.5)
+					await get_tree().create_timer(3.0).timeout
+					_load_stage("day6_office")
+
+		# ---- DAY 6 ----
+		"d6_go_eden":
+			if is_sec:
+				GameState.trigger_death(26)
+				return
+			GameState.shenman_brought_team_eden = true
+			_load_stage("day6_eden_vip")
+
+		"d6_collar":
+			GameState.trigger_death(17)
+
+		"d6_silver_mirror":
+			_disable_interactable("d6_silver_mirror")
+			AudioManager.play_sfx("glass")
+			_npcs["baijin"].dark_mode = true
+			_npcs["baijin"].say("你竟敢拿镜子照我……我要你全家陪葬！！", 4.0, Color(0.98, 0.30, 0.32))
+			hud.show_subtitle("白瑾瓷娃娃般的脸皮下渗出极细血线裂痕！速回公司录音棚完成《诅咒主题曲》！", 4.0)
+			await get_tree().create_timer(2.6).timeout
+			_load_stage("day6_studio")
+
+		"d6_record_song":
+			player.can_move = false
+			audio_minigame.open_minigame()
+			var ok_song: bool = await audio_minigame.finished
+			player.can_move = true
+			_disable_interactable("d6_record_song")
+			if ok_song:
+				GameState.game_step_theme_song = true
+				GameState.sutang_heard_theme_song = true
+				GameState.shenman_heard_theme_song = true
+				hud.show_subtitle("《诅咒主题曲》母带完成！苏棠画了一扇能从里面打开的门，沈曼递出垫资合同。突然流鼻血、大堂传单漫天飞来！", 5.5, Color(0.98, 0.84, 0.52))
+			else:
+				hud.show_subtitle("你只带走了试听小样，游戏停在了最后一步之前……大堂突然漫天飞起黑白传单！", 4.5)
+
+		"d6_protect_photo":
+			hud.show_subtitle("你冲进人群护住了周小念的照片，丢掉工作身败名裂。第七天，必须找到周晚晴母女还清 72 万。", 4.0)
+			await get_tree().create_timer(2.4).timeout
+			_load_stage("day7_hotel")
+
+		# ---- DAY 7 ----
+		"d7_pay_debt":
+			if is_sec:
+				GameState.trigger_death(18)
+				return
+			GameState.paid_720k_debt = true
+			hud.show_subtitle("你签字低价卖房给陈凯，倾尽积蓄还清 72 万债务，一家人搬入简陋却温暖的老旧出租屋。", 4.0)
+			await get_tree().create_timer(2.4).timeout
+			_load_stage("day7_rental")
+
+		"d7_confess_zhixia":
+			_disable_interactable("d7_confess_zhixia")
+			if not is_sec:
+				GameState.confessed_past_to_zhixia = true
+				_npcs["zhixia"].say("……谢谢你告诉我，爸。", 4.0, Color(0.85, 0.94, 0.88))
+				hud.show_subtitle("知夏的心结彻底解开。23:59，纸箱一个个变成空椅，地板异化为伊甸公馆长廊！", 4.5)
+			else:
+				hud.show_subtitle("你选择了沉默。23:59，客厅灯灭，纸箱化作空椅……", 4.0)
+			room_art.extra_state["chairs_morphed"] = true
+
+		"d7_enter_midnight":
+			_load_stage("day7_abyss_boss")
+
+		"d7_fight_mirror_self":
+			_disable_interactable("d7_fight_mirror_self")
+			GameState.clue_0414_audio = true
+			GameState.save_meta()
+			player.can_move = false
+			hud.show_subtitle("播放 04/14 原声！镜中陆沉扑来夺舍——在游标进入红金区瞬间按下【精准反击】击溃原主残魂！", 5.0, Color(0.98, 0.50, 0.45))
+			qte_ui.start_timing_strike("精准反击 · 抹杀镜中原主陆沉残魂！", 3, 1.15, 0.14)
+			var win1: bool = await qte_ui.finished
+			player.can_move = true
+			if win1:
+				_mirror_boss_phase = 2
+				_npcs["mirror_luchen"].visible = false
+				trigger_camera_shake(14.0, 0.4)
+				SceneManager.flash_screen(Color(1.0, 0.90, 0.65, 0.6), 0.45)
+				hud.show_subtitle("原主残魂灰飞烟灭！在觉醒众人的掩护下，冲到最右侧连击 3 次击碎真相之镜！", 5.0, Color(0.98, 0.86, 0.48))
+			else:
+				GameState.trigger_death(27)
+
+		"d7_shatter_truth_mirror":
+			if _mirror_boss_phase < 2:
+				hud.show_subtitle("先击溃身前的镜中陆沉残魂，才能突破到真相之镜前！", 3.5, Color(0.98, 0.48, 0.45))
+				return
+			_mirror_hp -= 1
+			room_art.extra_state["truth_mirror_hp"] = _mirror_hp
+			AudioManager.play_sfx("glass")
+			trigger_camera_shake(11.0, 0.28)
+			SceneManager.flash_screen(Color(1.0, 0.94, 0.86, 0.55), 0.3)
+			if _mirror_hp > 0:
+				hud.show_subtitle("真相之镜裂痕蔓延！再击打 %d 次彻底粉碎它！" % _mirror_hp, 3.0, Color(0.98, 0.82, 0.48))
+			else:
+				_disable_interactable("d7_shatter_truth_mirror")
+				_stage_locked = true
+				AudioManager.set_heartbeat(0.0)
+				hud.show_subtitle("白瑾的纯白伪神像与真相之镜轰然崩塌！七日诅咒彻底终结……", 3.5, Color(1.0, 0.95, 0.80))
+				await get_tree().create_timer(2.4).timeout
+				var end_id := GameState.resolve_final_ending(true)
+				GameState.trigger_ending(end_id)
+
+func _start_midnight_mirror_sealing() -> void:
+	_spawn_interactable("seal_mirror_foyer", 190, "用黑布封严【1. 玄关全身镜】")
+	_spawn_interactable("seal_mirror_table", 555, "用黑布封严【2. 玻璃茶几】")
+	_spawn_interactable("seal_mirror_tv", 805, "用黑布封严【3. 黑屏电视】")
+	_spawn_interactable("seal_mirror_bath", 1155, "用黑布封严【4. 卫生间镜】")
+	_spawn_interactable("seal_mirror_vanity", 1475, "用黑布封严【5. 卧室梳妆镜】")
+	_countdown_tag = "d5_seal_mirrors"
+	_countdown_timer = 45.0
+
+func _disable_interactable(id: String) -> void:
+	for it in _interactables:
+		if it.interact_id == id:
+			it.completed = true
+			it.enabled = false
+
+func _trigger_death_delayed(death_id: int, delay_sec: float) -> void:
+	_stage_locked = true
+	await get_tree().create_timer(delay_sec).timeout
+	GameState.trigger_death(death_id)
+
+func _on_flashlight_toggled(is_on: bool) -> void:
+	if _dark_room_mode:
+		darkness_overlay.color.a = 0.28 if is_on else 0.80
+
+func _on_phone_unlocked() -> void:
+	hud.show_subtitle("手机已解锁！翻看三账号聊天与 04/14 相册后，向右走出电梯。", 4.5, Color(0.75, 0.92, 0.82))
+
+func _on_chapter_jump(day: int) -> void:
+	GameState.reset_run(day)
+	start_day(day)
+
+func _on_stage_jump(stage_id: String, day: int) -> void:
+	GameState.reset_run(day)
+	_stage_locked = false
+	death_screen.visible = false
+	ending_screen.visible = false
+	breath_ui.stop_challenge()
+	qte_ui.stop_qte()
+	audio_minigame.visible = false
+	computer_ui.visible = false
+	_load_stage(stage_id)
+
+func _on_death_triggered(death_id: int) -> void:
+	_stage_locked = true
+	player.can_move = false
+	AudioManager.set_heartbeat(0.0)
+	trigger_camera_shake(12.0, 0.32)
+	death_screen.show_death(death_id, GameState.last_death_was_new)
+
+func _on_ending_triggered(ending_id: String) -> void:
+	_stage_locked = true
+	player.can_move = false
+	AudioManager.set_heartbeat(0.0)
+	ending_screen.show_ending(ending_id)
+
+func _on_retry_day() -> void:
+	var d := GameState.current_day
+	GameState.reset_run(d)
+	start_day(d)
+
+func _on_restart_loop() -> void:
+	GameState.reset_run(1)
+	start_day(1)
+
+func _run_day1_prologue() -> void:
+	await DayCutscenes.play_day1_prologue(self)
+	if _stage_id != "day1_bedroom":
+		return
+	hud.show_subtitle("她手搭门把回眸。你浑身无力躺在床上——趁她关门前点击交互按钮低声说“谢谢”！", 5.5)
+	hud.show_deja_vu(1)
+	var it := _spawn_interactable("d1_thank_linwei", 1345, "在床上低声说“谢谢”", "闭眼保持沉默装作昏睡", true)
+	it.interact_radius = 120.0
+	_countdown_tag = "d1_thank_window"
+	_countdown_timer = 14.0
+
+func _run_day2_intro() -> void:
+	await DayCutscenes.play_day2_morning_home(self)
+	hud.show_subtitle("金属轿厢映出你疲惫陌生的脸。点右上角手机图标（PC按 Tab）用 0414 解锁手机，看看原主陆沉究竟是什么人。", 5.5)
+
+func _run_day7_abyss_intro() -> void:
+	await DayCutscenes.play_day7_abyss_awakening(self)
+	if _stage_id != "day7_abyss_boss":
+		return
+	var helpers := GameState.get_helper_count()
+	hud.show_subtitle("当前觉醒援手：%d 人（需至少 2 人稳住锁链）。播放 04/14 原声并击溃镜中陆沉！" % helpers, 6.0, Color(0.98, 0.82, 0.52))
+	if helpers < 2:
+		_countdown_tag = "d7_no_helpers"
+		_countdown_timer = 3.2
+	else:
+		_spawn_interactable("d7_fight_mirror_self", 850, "播放 04/14 原声并正面反击镜中陆沉残魂")
+		_spawn_interactable("d7_shatter_truth_mirror", 1340, "挥击击碎白瑾伪神像与真相之镜")
+
+func _on_breath_wave_changed(in_danger: bool, _wave_idx: int) -> void:
+	if _stage_id == "day1_bedroom" and _npcs.has("linwei"):
+		var lw: CharacterSprite = _npcs["linwei"]
+		var tw := create_tween()
+		tw.tween_property(lw, "knife_raise", 1.0 if in_danger else 0.18, 0.32 if in_danger else 0.48).set_trans(Tween.TRANS_BACK if in_danger else Tween.TRANS_SINE)
+		if in_danger:
+			AudioManager.play_sfx("knife", 0.35)
+			trigger_camera_shake(6.5, 0.22)
+			_blood_pulse = 0.42
+			SceneManager.flash_screen(Color(0.85, 0.12, 0.16, 0.20), 0.24)
+		else:
+			_blood_pulse = 0.08
+
+func _process(delta: float) -> void:
+	# 自动同步主角与当前背景图的透视比例（包含过场临时切场景）
+	if player.sprite and absf(player.sprite.scene_scale - room_art.char_scale) > 0.001:
+		player.sprite.scene_scale = room_art.char_scale
+	# 相机平滑跟随横版场景 + 打击/惊吓震屏
+	var half_w := 640.0
+	var allow_follow_in_cutscene: bool = (_stage_id == "day1_bedroom" and player.sprite.is_lying_down and not GameState.saw_password_door_crack)
+	if not cutscene_ui.is_playing or allow_follow_in_cutscene:
+		var target_cam_x := clampf(player.position.x, half_w, maxf(half_w, _room_width - half_w))
+		camera.position.x = lerpf(camera.position.x, target_cam_x, minf(1.0, delta * 8.0))
+	if _cam_shake_t > 0.0:
+		_cam_shake_t = maxf(0.0, _cam_shake_t - delta)
+		camera.offset = Vector2(randf_range(-_cam_shake_amp, _cam_shake_amp), randf_range(-_cam_shake_amp * 0.65, _cam_shake_amp * 0.65))
+		if _cam_shake_t <= 0.0:
+			_cam_shake_amp = 0.0
+			camera.offset = Vector2.ZERO
+	camera.position.y = 360.0
+
+	hud.set_stamina(player.stamina)
+	var modal_open: bool = cutscene_ui.is_playing or phone_ui.visible or audio_minigame.visible or computer_ui.visible or death_screen.visible or ending_screen.visible or breath_ui.visible or qte_ui.visible
+	hud.set_touch_controls_allowed(not modal_open)
+
+	# 后处理 Shader 动态联动
+	var mat := post_fx.material as ShaderMaterial
+	if mat:
+		mat.set_shader_parameter("decay_darkness", GameState.body_decay * 0.55)
+		mat.set_shader_parameter("blood_pulse", _blood_pulse)
+		mat.set_shader_parameter("glitch_amount", _glitch_amount)
+
+	# 过场演出期间暂停常规操作与手机热键
+	if cutscene_ui.is_playing:
+		return
+
+	# 手机热键
+	if Input.is_action_just_pressed("toggle_phone") and not death_screen.visible and not ending_screen.visible:
+		phone_ui.toggle_phone()
+
+	if _stage_locked or phone_ui.visible or audio_minigame.visible or computer_ui.visible:
+		return
+
+	# Day 2 斑马线轿车触发点
+	if _stage_id == "day2_street" and not _car_active and _car_node == null and player.position.x > 470.0:
+		_spawn_vehicle_hazard(1450.0, 560.0, 2, false)
+		hud.show_subtitle("苏棠的轿车高速冲上斑马线！立刻按住冲刺（PC按 Shift）向右闪避！", 2.5, Color(0.98, 0.28, 0.28))
+
+	# 移动车辆碰撞判定（支持 Shift 冲刺无敌帧闪避）
+	if _car_active and _car_node != null:
+		_car_node.position.x -= _car_speed * delta
+		if _stage_id == "day2_street":
+			if absf(_car_node.position.x - player.position.x) < 62.0 and not player.is_dashing:
+				_car_active = false
+				GameState.trigger_death(2)
+				return
+			elif _car_node.position.x < -200.0:
+				_car_active = false
+				hud.show_subtitle("死里逃生！向右跑进碎镜暗巷！", 3.5, Color(0.72, 0.94, 0.80))
+		elif _stage_id == "day3_overpass":
+			if _car_node.position.x <= 990.0:
+				_car_active = false
+				DayCutscenes.play_day3_bloody_glasses_death22(self)
+				return
+
+	# 手电筒照射暗处墙面浮现隐藏血字线索
+	if UV_SECRETS.has(_stage_id):
+		var sec: Dictionary = UV_SECRETS[_stage_id]
+		var sx: float = float(sec["x"])
+		room_art.uv_secret_text = str(sec["text"])
+		room_art.uv_secret_x = sx
+		var lit: bool = player.flashlight_on and absf(player.position.x - sx) < 220.0
+		room_art.uv_reveal_alpha = lerpf(room_art.uv_reveal_alpha, 1.0 if lit else 0.0, minf(1.0, delta * 6.0))
+		if lit and not _uv_secret_found_in_stage:
+			_uv_secret_found_in_stage = true
+			AudioManager.play_sfx("clue")
+			hud.show_subtitle(str(sec["hint"]), 4.8, Color(0.98, 0.42, 0.44))
+
+	# Day 5~7 躯壳机能枯竭（body_decay）渐进幻觉演出
+	if GameState.body_decay >= 0.52 and not breath_ui.visible and not qte_ui.visible:
+		_decay_hallucination_cd -= delta
+		if _decay_hallucination_cd <= 0.0:
+			_decay_hallucination_cd = randf_range(18.0, 26.0)
+			_glitch_amount = 0.42
+			AudioManager.play_sfx("tinnitus" if randf() < 0.5 else "whisper", randf_range(-0.7, 0.7))
+			var whispers := [
+				"一阵尖锐耳鸣掠过——这具躯壳的倒计时快走到尽头了……",
+				"视野边缘闪过重影，镜子里仿佛有人在替你微笑。",
+				"手机在兜里莫名震了一下，屏幕上闪过“00 正在看着你”。"
+			]
+			hud.show_subtitle(whispers[randi() % whispers.size()], 3.2, Color(0.88, 0.72, 0.76))
+			var tw_g := create_tween()
+			tw_g.tween_property(self, "_glitch_amount", 0.0, 0.45)
+
+	# 暴雨闪电周期
+	if _stage_id == "day4_rainy_school":
+		_lightning_cd -= delta
+		if _lightning_cd <= 0.0:
+			_lightning_cd = randf_range(4.5, 8.0)
+			room_art.trigger_lightning()
+			trigger_camera_shake(5.0, 0.25)
+
+	# 倒计时事件
+	if _countdown_tag != "":
+		_countdown_timer -= delta
+		if _countdown_tag == "d5_seal_mirrors":
+			hud.set_countdown("午夜封镜倒计时：%.1f 秒（已封 %d/5）" % [maxf(0.0, _countdown_timer), GameState.mirrors_sealed_count])
+		elif _countdown_tag == "d1_thank_window":
+			hud.set_countdown("林微即将关门离去：%.1f 秒" % maxf(0.0, _countdown_timer))
+		if _countdown_timer <= 0.0:
+			var tag := _countdown_tag
+			_countdown_tag = ""
+			hud.set_countdown("")
+			if tag == "d1_thank_window":
+				_on_interact("d1_thank_linwei", true)
+			elif tag == "d5_seal_mirrors":
+				GameState.trigger_death(15)
+				return
+			elif tag == "d7_no_helpers":
+				GameState.trigger_death(27)
+				return
+
+	# 查找最近的可交互物体
+	var best: Interactable = null
+	var best_dist := 9999.0
+	for it in _interactables:
+		if not it.enabled:
+			it.is_focused = false
+			continue
+		var d := absf(it.position.x - player.position.x)
+		if d <= it.interact_radius and d < best_dist:
+			best = it
+			best_dist = d
+		it.is_focused = false
+
+	_focused_interactable = best
+	hud.set_focused_interactable(_focused_interactable)
+	if _focused_interactable != null:
+		_focused_interactable.is_focused = true
+		if Input.is_action_just_pressed("interact"):
+			_focused_interactable.fire(false)
+		elif Input.is_action_just_pressed("secondary_action"):
+			_focused_interactable.fire(true)
