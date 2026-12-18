@@ -46,13 +46,14 @@ jobs:
           mv /tmp/templates_raw/templates/* ~/.local/share/godot/export_templates/4.8.stable/
           rm -rf /tmp/godot-dl /tmp/templates_raw
 
-      - name: Bundle Open-Source Chinese Font for Web
+      - name: Bundle Open-Source Chinese & Symbol Fonts for Web
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq fonts-wqy-microhei
+          sudo apt-get install -y -qq fonts-wqy-microhei fonts-dejavu-core
           mkdir -p assets/fonts
           cp /usr/share/fonts/truetype/wqy/wqy-microhei.ttc assets/fonts/zh_cn.ttc
-          ls -lh assets/fonts/zh_cn.ttc
+          cp /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf assets/fonts/symbols.ttf
+          ls -lh assets/fonts/
 
       - name: Import Assets & Export Web (HTML5)
         run: |

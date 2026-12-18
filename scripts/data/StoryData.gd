@@ -436,6 +436,25 @@ static func build_horror_theme() -> Theme:
 		])
 		sfont.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
 		font = sfont
+
+	# 挂载符号/箭头/图标回退字体（彻底解决网页端 ▸ ▾ ◀ ▶ ⚠ ★ ✓ ● ◆ 等图标显示方块问题）
+	var sym_font: Font = null
+	for spath: String in ["res://assets/fonts/symbols.ttf", "res://assets/fonts/symbols.otf"]:
+		if ResourceLoader.exists(spath):
+			var sr: Resource = load(spath)
+			if sr is Font:
+				sym_font = sr as Font
+				break
+		if FileAccess.file_exists(spath):
+			var sff := FontFile.new()
+			sff.data = FileAccess.get_file_as_bytes(spath)
+			if not sff.data.is_empty():
+				sff.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
+				sym_font = sff
+				break
+	if sym_font != null and font is FontFile:
+		(font as FontFile).fallbacks = [sym_font]
+
 	theme.default_font = font
 	theme.default_font_size = 18
 

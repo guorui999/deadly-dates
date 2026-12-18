@@ -117,7 +117,7 @@ func _build_ui() -> void:
 	top_h.add_child(_lbl_speaker)
 
 	var btn_skip := Button.new()
-	btn_skip.text = "跳过 ▸"
+	btn_skip.text = "跳过 >>"
 	btn_skip.flat = true
 	btn_skip.focus_mode = Control.FOCUS_NONE
 	btn_skip.add_theme_font_size_override("font_size", 12)
@@ -141,7 +141,7 @@ func _build_ui() -> void:
 	text_row.add_child(_lbl_text)
 
 	_lbl_next = Label.new()
-	_lbl_next.text = "▾"
+	_lbl_next.text = "▼"
 	_lbl_next.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_lbl_next.add_theme_font_size_override("font_size", 14)
 	_lbl_next.add_theme_color_override("font_color", Color(0.95, 0.82, 0.52, 0.80))
