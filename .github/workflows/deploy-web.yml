@@ -46,13 +46,34 @@ jobs:
           mv /tmp/templates_raw/templates/* ~/.local/share/godot/export_templates/4.8.stable/
           rm -rf /tmp/godot-dl /tmp/templates_raw
 
-      - name: Bundle Open-Source Chinese & Symbol Fonts for Web
+      - name: Bundle Subsetted Chinese & Symbol Fonts for Web
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq fonts-wqy-microhei fonts-dejavu-core
+          sudo apt-get install -y -qq fonts-wqy-microhei fonts-dejavu-core python3-fonttools
           mkdir -p assets/fonts
-          cp /usr/share/fonts/truetype/wqy/wqy-microhei.ttc assets/fonts/zh_cn.ttc
-          cp /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf assets/fonts/symbols.ttf
+          python3 - << 'EOF'
+          import pathlib
+          chars = set()
+          for root in ("scripts", "scenes"):
+              for p in pathlib.Path(root).rglob("*"):
+                  if p.suffix in (".gd", ".tscn"):
+                      chars.update(p.read_text(encoding="utf-8", errors="ignore"))
+          # 保留 ASCII、常用中文标点、箭头与界面符号
+          for start, end in [(0x0020, 0x007E), (0x2000, 0x206F), (0x2190, 0x21FF), (0x25A0, 0x25FF), (0x2600, 0x26FF), (0x2700, 0x27BF), (0x3000, 0x303F), (0xFF00, 0xFFEF)]:
+              for cp in range(start, end + 1):
+                  chars.add(chr(cp))
+          pathlib.Path("/tmp/game_chars.txt").write_text("".join(sorted(chars)), encoding="utf-8")
+          print(f"Collected {len(chars)} unique characters for font subsetting")
+          EOF
+          pyftsubset /usr/share/fonts/truetype/wqy/wqy-microhei.ttc \
+            --font-number=0 \
+            --text-file=/tmp/game_chars.txt \
+            --output-file=assets/fonts/zh_cn.ttf \
+            || cp /usr/share/fonts/truetype/wqy/wqy-microhei.ttc assets/fonts/zh_cn.ttc
+          pyftsubset /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf \
+            --unicodes="U+0020-007E,U+2000-206F,U+2190-21FF,U+25A0-25FF,U+2600-26FF,U+2700-27BF" \
+            --output-file=assets/fonts/symbols.ttf \
+            || cp /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf assets/fonts/symbols.ttf
           ls -lh assets/fonts/
 
       - name: Import Assets & Export Web (HTML5)
