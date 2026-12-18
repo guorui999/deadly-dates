@@ -78,8 +78,8 @@ func _build_ui() -> void:
 	_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_panel.offset_left = _base_panel_left
 	_panel.offset_right = _base_panel_right
-	_panel.offset_top = -346
-	_panel.offset_bottom = -222
+	_panel.offset_top = -156
+	_panel.offset_bottom = -22
 	var p_sb := StyleBoxFlat.new()
 	p_sb.bg_color = Color(0.04, 0.05, 0.08, 0.56)
 	p_sb.border_color = Color(0.88, 0.76, 0.52, 0.52)

@@ -344,19 +344,25 @@ func _transition_to_stage(stage_id: String) -> void:
 		func():
 			_stage_locked = false
 			_load_stage(stage_id)
-			camera.position.x = clampf(player.position.x, 640.0, maxf(640.0, _room_width - 640.0)),
+			var init_half_w: float = (get_viewport_rect().size.x * 0.5) / maxf(0.1, camera.zoom.x)
+			camera.position.x = clampf(player.position.x, init_half_w, maxf(init_half_w, _room_width - init_half_w)),
 		style,
 		opts
 	)
 	_play_entry_polish(bool(info.get("walk_in", false)))
 
+func _get_base_camera_zoom() -> Vector2:
+	var vp_sz: Vector2 = get_viewport_rect().size
+	return Vector2(1.78, 1.78) if vp_sz.y > vp_sz.x else Vector2.ONE
+
 func _play_entry_polish(walk_in: bool) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
-	# 入场镜头微推呼吸感（1.035 -> 1.00）
-	camera.zoom = Vector2(1.035, 1.035)
+	# 入场镜头微推呼吸感（在竖屏 1.42x 放大基底上做微推）
+	var base_z: Vector2 = _get_base_camera_zoom()
+	camera.zoom = base_z * 1.035
 	var cam_tw := create_tween()
-	cam_tw.tween_property(camera, "zoom", Vector2.ONE, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	cam_tw.tween_property(camera, "zoom", base_z, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	# 从门边自然走入 2 步
 	if walk_in and player.can_move and not cutscene_ui.is_playing:
 		var target_x: float = player.position.x
@@ -387,7 +393,7 @@ func _load_stage(stage_id: String) -> void:
 	if _stealth_ctrl:
 		_stealth_ctrl.clear_stage()
 	if camera:
-		camera.zoom = Vector2.ONE
+		camera.zoom = _get_base_camera_zoom()
 	var st_info: Dictionary = STAGE_TRANSITIONS.get(stage_id, {})
 	if st_info.has("loc"):
 		GameState.unlock_location(str(st_info["loc"]))
@@ -730,13 +736,14 @@ func _load_stage(stage_id: String) -> void:
 func _on_cutscene_mood_changed(mood: String) -> void:
 	if camera == null or DisplayServer.get_name() == "headless":
 		return
-	var target_z := Vector2.ONE
+	var base_z: Vector2 = _get_base_camera_zoom()
+	var target_z: Vector2 = base_z
 	match mood:
 		"yandere":
-			target_z = Vector2(1.09, 1.09)
+			target_z = base_z * 1.09
 			trigger_camera_shake(4.5, 0.20)
 		"broken":
-			target_z = Vector2(1.04, 1.04)
+			target_z = base_z * 1.04
 	if _cam_zoom_tween and _cam_zoom_tween.is_valid():
 		_cam_zoom_tween.kill()
 	_cam_zoom_tween = create_tween()
@@ -1484,7 +1491,7 @@ func _process(delta: float) -> void:
 	# 自动同步主角与当前背景图的透视比例（包含过场临时切场景）
 	if player.sprite and absf(player.sprite.scene_scale - room_art.char_scale) > 0.001:
 		player.sprite.scene_scale = room_art.char_scale
-	# 相机平滑跟随横版场景 + 竖屏上下留黑分区（上方65%为完整横版探索区，下方35%为纯UI操作区）
+	# 相机平滑跟随横版场景：竖屏 1.78x 全屏铺满（100% 高度 0..1280，零上下黑边，底栏半透明浮于底部）
 	var vp_sz: Vector2 = get_viewport_rect().size
 	var half_w: float = (vp_sz.x * 0.5) / maxf(0.1, camera.zoom.x)
 	var allow_follow_in_cutscene: bool = (_stage_id == "day1_bedroom" and player.sprite.is_lying_down and not GameState.saw_password_door_crack)
@@ -1497,7 +1504,7 @@ func _process(delta: float) -> void:
 		if _cam_shake_t <= 0.0:
 			_cam_shake_amp = 0.0
 			camera.offset = Vector2.ZERO
-	camera.position.y = 530.0 if vp_sz.y > vp_sz.x else 360.0
+	camera.position.y = 360.0
 
 	hud.set_stamina(player.stamina)
 	var modal_open: bool = cutscene_ui.is_playing or city_map_ui.is_open or hud.is_inspect_open() or phone_ui.visible or audio_minigame.visible or computer_ui.visible or death_screen.visible or ending_screen.visible or breath_ui.visible or qte_ui.visible

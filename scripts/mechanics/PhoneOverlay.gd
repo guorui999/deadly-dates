@@ -222,13 +222,15 @@ func _build_ui() -> void:
 	bg.pressed.connect(func(): visible = false)
 	add_child(bg)
 
-	# 手机整体容器（含左右物理侧键）
+	# 手机整体容器（含左右物理侧键；竖屏 720x1280 下居中放大至 1.48x 铺满约 80% 屏幕）
 	_phone_root = Control.new()
 	_phone_root.set_anchors_preset(Control.PRESET_CENTER)
 	_phone_root.offset_left = -196
 	_phone_root.offset_right = 196
 	_phone_root.offset_top = -342
 	_phone_root.offset_bottom = 342
+	_phone_root.pivot_offset = Vector2(196, 342)
+	_phone_root.scale = Vector2(1.48, 1.48)
 	add_child(_phone_root)
 
 	# 左侧物理静音键 & 音量键

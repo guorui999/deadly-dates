@@ -31,8 +31,8 @@ func _build_ui() -> void:
 	panel.set_anchors_preset(Control.PRESET_CENTER)
 	panel.offset_left = -336
 	panel.offset_right = 336
-	panel.offset_top = -310
-	panel.offset_bottom = 310
+	panel.offset_top = -360
+	panel.offset_bottom = 360
 	var p_sb := StyleBoxFlat.new()
 	p_sb.bg_color = Color(0.06, 0.055, 0.075, 0.97)
 	p_sb.border_color = Color(0.84, 0.24, 0.28, 0.68)
@@ -131,11 +131,13 @@ func _build_ui() -> void:
 	mid_h.add_child(right_v)
 
 	_lbl_title = Label.new()
-	_lbl_title.add_theme_font_size_override("font_size", 28)
+	_lbl_title.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_lbl_title.add_theme_font_size_override("font_size", 26)
 	_lbl_title.add_theme_color_override("font_color", Color(0.97, 0.92, 0.86))
 	right_v.add_child(_lbl_title)
 
 	_lbl_meta = Label.new()
+	_lbl_meta.autowrap_mode = TextServer.AUTOWRAP_WORD
 	_lbl_meta.add_theme_font_size_override("font_size", 13)
 	_lbl_meta.add_theme_color_override("font_color", Color(0.68, 0.72, 0.78))
 	right_v.add_child(_lbl_meta)

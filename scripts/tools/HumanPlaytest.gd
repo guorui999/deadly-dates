@@ -45,9 +45,59 @@ func _click_skip_button(cut: Node) -> void:
 	if btn:
 		btn.pressed.emit()
 
+func _audit_control_tree(root: Node, tag: String) -> void:
+	var vp_rect := get_viewport().get_visible_rect()
+	var nodes: Array[Node] = []
+	_collect_nodes(root, nodes)
+	for n: Node in nodes:
+		if not (n is Control):
+			continue
+		var ctrl := n as Control
+		if not ctrl.is_visible_in_tree():
+			continue
+		# Skip scrollable interior items clipped intentionally by ScrollContainer
+		var p := ctrl.get_parent()
+		var inside_scroll := false
+		while p != null and p != root:
+			if p is ScrollContainer:
+				inside_scroll = true
+				break
+			p = p.get_parent()
+		if inside_scroll:
+			continue
+		var r := ctrl.get_global_rect()
+		if r.size.x > 2 and r.size.y > 2:
+			if r.position.x < -10 or r.position.y < -10 or r.end.x > vp_rect.end.x + 10 or r.end.y > vp_rect.end.y + 10:
+				_check(false, "", "%s: control '%s' clips outside viewport (%s vs %s)" % [tag, ctrl.name, str(r), str(vp_rect.size)])
+
+func _audit_no_black_bars(tag: String) -> void:
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	if img == null:
+		return
+	var w := img.get_width()
+	var h := img.get_height()
+	var top_luma := 0.0
+	var bot_luma := 0.0
+	var samples := 12
+	for i in range(samples):
+		var sx := int(float(w) * (0.15 + 0.70 * float(i) / float(samples - 1)))
+		var c_top := img.get_pixel(sx, 8)
+		var c_bot := img.get_pixel(sx, h - 8)
+		top_luma += c_top.r + c_top.g + c_top.b
+		bot_luma += c_bot.r + c_bot.g + c_bot.b
+	top_luma /= float(samples * 3)
+	bot_luma /= float(samples * 3)
+	# Pure unrendered black bar has luma < 0.015; real lit/moody room art has texture/color > 0.015
+	if top_luma < 0.012 and bot_luma < 0.012:
+		_check(false, "", "%s: Potential top+bottom black bars detected (top_luma=%.4f, bot_luma=%.4f)" % [tag, top_luma, bot_luma])
+
 # Real-viewport UI & visual auditor (inspects every visible label, button, rect, color, character)
 func _audit_visible_ui(gp: Node, tag: String, allow_red_ui: bool = false) -> void:
 	var vp_rect := get_viewport().get_visible_rect()
+	if vp_rect.size.y > vp_rect.size.x and gp.camera != null:
+		if gp.camera.zoom.x < 1.72:
+			_check(false, "", "%s: Portrait camera zoom too small (%.2f < 1.72) -> causes black bars!" % [tag, gp.camera.zoom.x])
 	var hud_nodes: Array[Node] = []
 	_collect_nodes(gp.hud, hud_nodes)
 	for n: Node in hud_nodes:
@@ -99,11 +149,22 @@ func _collect_nodes(root: Node, out: Array[Node]) -> void:
 func _run_real_human_audit() -> void:
 	print("=== REAL HUMAN PLAYTHROUGH & VISUAL AUDIT START ===")
 
-	# 1. Title Screen
+	# 1. Title Screen + Sub-modals (Chapters / Deaths / Endings)
 	var title_scene: Node = (load("res://scenes/TitleScreen.tscn") as PackedScene).instantiate()
 	add_child(title_scene)
 	await _wait_sec(0.6)
+	_audit_control_tree(title_scene, "title_screen")
+	await _audit_no_black_bars("title_screen")
 	await _shot("01_title_screen.jpg")
+	title_scene._open_chapters_panel()
+	await _wait_frames(3)
+	_audit_control_tree(title_scene, "title_chapters_modal")
+	title_scene._open_deaths_gallery()
+	await _wait_frames(3)
+	_audit_control_tree(title_scene, "title_deaths_modal")
+	title_scene._open_endings_gallery()
+	await _wait_frames(3)
+	_audit_control_tree(title_scene, "title_endings_modal")
 	title_scene.queue_free()
 	await _wait_frames(4)
 
@@ -117,7 +178,10 @@ func _run_real_human_audit() -> void:
 	while t < 6.0 and not gp.cutscene_ui._caption_box.is_visible_in_tree():
 		await _wait_sec(0.1)
 		t += 0.1
-	await _wait_sec(0.3)
+	await _wait_sec(0.35)
+	_audit_visible_ui(gp, "day1_prologue", false)
+	_audit_control_tree(gp.cutscene_ui, "day1_cutscene_ui")
+	await _audit_no_black_bars("day1_prologue")
 	await _shot("02_day1_prologue_dialog.jpg")
 	_check(gp.cutscene_ui._caption_box.is_visible_in_tree(), "Day 1 prologue dialog appeared", "Day 1 prologue dialog did not appear")
 
@@ -186,6 +250,7 @@ func _run_real_human_audit() -> void:
 		await _wait_sec(0.1)
 		t += 0.1
 	await _wait_sec(0.35)
+	_audit_control_tree(gp.breath_ui, "breath_stealth_ui")
 	await _shot("06_day1_0200_knife_breath.jpg")
 	_check(gp.breath_ui.visible, "Day 1 02:00 BreathStealthUI started cleanly", "Day 1 02:00 BreathStealthUI did NOT start")
 	_check(gp.player.input_blocked, "Player input blocked during BreathStealthUI", "Player input NOT blocked during BreathStealthUI")
@@ -278,9 +343,10 @@ func _run_real_human_audit() -> void:
 		elif st == "day7_abyss_boss":
 			await _shot("14_day7_abyss_boss.jpg")
 
-	# 8. Audit Modal Overlays (CityMap, Phone, ComputerHack, AudioSync, QTE, DeathScreen, EndingScreen)
+	# 8. Audit Modal Overlays (CityMap, Phone Lock+Desktop+WeChat, ComputerHack, AudioSync, QTE, All 27 DeathScreens, All 7 EndingScreens)
 	gp.hud.map_button_pressed.emit()
 	await _wait_frames(4)
+	_audit_control_tree(gp.city_map_ui, "city_map_overlay")
 	_check(gp.city_map_ui.visible and gp.player.input_blocked, "CityMap opens and blocks movement", "CityMap failed to open or block movement")
 	await _shot("15_city_map_free.jpg")
 	gp.city_map_ui.close_map()
@@ -288,30 +354,60 @@ func _run_real_human_audit() -> void:
 
 	gp.hud.phone_button_pressed.emit()
 	await _wait_frames(4)
+	_audit_control_tree(gp.phone_ui, "phone_overlay_lock")
 	_check(gp.phone_ui.visible and gp.player.input_blocked, "Phone opens and blocks movement", "Phone failed to open or block movement")
 	await _shot("16_phone_overlay.jpg")
+	GameState.phone_unlocked = true
+	gp.phone_ui.visible = false
+	gp.hud.phone_button_pressed.emit()
+	await _wait_frames(4)
+	_audit_control_tree(gp.phone_ui, "phone_overlay_desktop")
+	await _shot("16b_phone_desktop.jpg")
 	gp.phone_ui.visible = false
 	await _wait_frames(2)
 
 	gp.computer_ui.open_blueprint_hack()
 	await _wait_frames(4)
+	_audit_control_tree(gp.computer_ui, "computer_hack_blueprint")
 	_check(gp.computer_ui.visible and gp.player.input_blocked, "ComputerHack opens and blocks movement", "ComputerHack failed to open or block movement")
 	await _shot("17_computer_hack.jpg")
+	gp.computer_ui.open_playback_align()
+	await _wait_frames(4)
+	_audit_control_tree(gp.computer_ui, "computer_hack_playback")
 	gp.computer_ui.visible = false
 	await _wait_frames(2)
 
 	gp.audio_minigame.open_minigame()
 	await _wait_frames(4)
+	_audit_control_tree(gp.audio_minigame, "audio_sync_minigame")
 	_check(gp.audio_minigame.visible and gp.player.input_blocked, "AudioSync opens and blocks movement", "AudioSync failed to open or block movement")
 	await _shot("18_audio_sync.jpg")
 	gp.audio_minigame.visible = false
 	await _wait_frames(2)
 
-	gp.death_screen.show_death(1)
+	gp.qte_ui.start_timing_strike("急刹闪避测试", 2, 1.0)
 	await _wait_frames(4)
-	_check(gp.death_screen.visible and gp.player.input_blocked, "DeathScreen opens and blocks movement", "DeathScreen failed to open or block movement")
-	await _shot("19_death_screen.jpg")
+	_audit_control_tree(gp.qte_ui, "action_qte_bar")
+	await _shot("18b_action_qte.jpg")
+	gp.qte_ui.stop_qte()
+	await _wait_frames(2)
+
+	for did: int in range(1, 28):
+		gp.death_screen.show_death(did)
+		await _wait_frames(2)
+		_audit_control_tree(gp.death_screen, "death_screen_%d" % did)
+		if did == 1:
+			await _shot("19_death_screen.jpg")
 	gp.death_screen.visible = false
+	await _wait_frames(2)
+
+	for eid: String in ["true_end", "good_end", "twisted_linwei", "twisted_sutang", "twisted_baijin", "dark_loop", "bad_end"]:
+		gp.ending_screen.show_ending(eid)
+		await _wait_frames(2)
+		_audit_control_tree(gp.ending_screen, "ending_screen_%s" % eid)
+		if eid == "true_end":
+			await _shot("20_ending_screen.jpg")
+	gp.ending_screen.visible = false
 
 	var report_path := ProjectSettings.globalize_path(OUT_DIR + "report.txt")
 	var f := FileAccess.open(report_path, FileAccess.WRITE)

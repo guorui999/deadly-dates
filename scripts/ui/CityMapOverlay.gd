@@ -108,13 +108,13 @@ func _build_ui() -> void:
 	add_child(rc)
 	_road_layer = rc
 
-	# 顶部信息栏
+	# 顶部信息栏（适配 720px 竖屏宽度）
 	var top_bar := PanelContainer.new()
 	top_bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	top_bar.offset_left = 44
-	top_bar.offset_right = -44
+	top_bar.offset_left = 20
+	top_bar.offset_right = -20
 	top_bar.offset_top = 18
-	top_bar.offset_bottom = 86
+	top_bar.offset_bottom = 92
 	var tb_sb := StyleBoxFlat.new()
 	tb_sb.bg_color = Color(0.06, 0.075, 0.11, 0.90)
 	tb_sb.border_color = Color(0.88, 0.76, 0.50, 0.55)
@@ -142,6 +142,7 @@ func _build_ui() -> void:
 	tv.add_child(_lbl_header)
 
 	_lbl_bridge = Label.new()
+	_lbl_bridge.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_lbl_bridge.add_theme_font_size_override("font_size", 13)
 	_lbl_bridge.add_theme_color_override("font_color", Color(0.76, 0.80, 0.88))
 	tv.add_child(_lbl_bridge)

@@ -459,4 +459,20 @@ func _draw() -> void:
 		draw_arc(Vector2(_sound_wave_x, _floor_y - 36.0), r, 0.0, TAU, 36, Color(0.95, 0.86, 0.58, a), 2.2, true)
 
 	# 4. 巡逻者的动态扇形视线锥 + 头顶警觉度弧
-	if _stalker != null and is_instance_v
+	if _stalker != null and is_instance_valid(_stalker):
+		var eye_pos := Vector2(_stalker.position.x, _floor_y - 88.0 * _stalker.scene_scale)
+		var base_range: float = float(_config.get("vision_range", 240.0))
+		var eff_range: float = base_range * (0.55 if _lights_cut_timer > 0.0 else 1.0)
+		var dir_f := float(_stalker_dir)
+		var cone_col := Color(0.96, 0.22, 0.24, 0.14 + _alert_level * 0.24) if (_chasing or _alert_level > 0.15) else Color(0.95, 0.82, 0.56, 0.12)
+		var pts := PackedVector2Array([
+			eye_pos,
+			Vector2(eye_pos.x + dir_f * eff_range, _floor_y - 125.0),
+			Vector2(eye_pos.x + dir_f * eff_range, _floor_y + 4.0)
+		])
+		draw_colored_polygon(pts, cone_col)
+		# 头顶警觉环
+		if _alert_level > 0.05:
+			var head_p := Vector2(_stalker.position.x, _floor_y - 146.0 * _stalker.scene_scale)
+			var arc_col := Color(0.98, 0.24, 0.26, 0.92) if _chasing else Color(0.96, 0.78, 0.36, 0.88)
+			draw_arc(head_p, 11.0, -PI * 0.5, -PI * 0.5 + TAU * _alert_level, 20, arc_col, 3.0, true)

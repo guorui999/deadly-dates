@@ -106,30 +106,7 @@ func _detect_mobile_or_touch() -> bool:
 		or OS.has_feature("web_ios")
 
 func _build_ui() -> void:
-	# 竖屏上下专属暗色UI承托区（顶栏 0..110 + 底栏 830..1280，确保所有UI绝不遮挡中间横版实景探索区）
-	var top_deck := ColorRect.new()
-	top_deck.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	top_deck.offset_top = 0
-	top_deck.offset_bottom = 110
-	top_deck.color = Color(0.032, 0.036, 0.052, 0.96)
-	top_deck.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(top_deck)
-
-	var bottom_deck := ColorRect.new()
-	bottom_deck.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	bottom_deck.offset_top = -450
-	bottom_deck.offset_bottom = 0
-	bottom_deck.color = Color(0.032, 0.036, 0.052, 0.97)
-	bottom_deck.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bottom_deck)
-
-	var deck_line := ColorRect.new()
-	deck_line.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	deck_line.offset_top = -450
-	deck_line.offset_bottom = -449
-	deck_line.color = Color(0.88, 0.76, 0.50, 0.35)
-	deck_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(deck_line)
+	# 全屏实景探索模式：无任何上下黑框，所有 HUD 元素半透明轻浮于画面边缘
 
 	# 左上角：现代半透明毛玻璃浮签（香槟金左侧竖线 + 日期地点 + 一行目标，适配720px窄屏）
 	var meta_card := PanelContainer.new()
@@ -288,19 +265,20 @@ func _build_ui() -> void:
 	_lbl_deja.visible = false
 	add_child(_lbl_deja)
 
-	# 底部操作区：竖向堆叠交互胶囊（完整容纳720px竖屏长中文选项，绝不溢出）
+	# 底部悬浮半透明交互胶囊（直接浮于全屏画面底部，贴近底边不遮挡人物）
 	_interact_bar = VBoxContainer.new()
 	_interact_bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_interact_bar.offset_left = -336
 	_interact_bar.offset_right = 336
-	_interact_bar.offset_top = -384
-	_interact_bar.offset_bottom = -204
-	_interact_bar.alignment = BoxContainer.ALIGNMENT_CENTER
-	_interact_bar.add_theme_constant_override("separation", 8)
+	_interact_bar.offset_top = -234
+	_interact_bar.offset_bottom = -84
+	_interact_bar.alignment = BoxContainer.ALIGNMENT_END
+	_interact_bar.add_theme_constant_override("separation", 6)
 	_interact_bar.visible = false
 	add_child(_interact_bar)
 
-	_btn_evidence = _make_choice_pill(Color(0.54, 0.90, 0.72), Color(0.09, 0.14, 0.14, 0.94))
+	_btn_evidence = _make_choice_pill(Color(0.54, 0.90, 0.72), Color(0.08, 0.14, 0.14, 0.78))
+	_btn_evidence.custom_minimum_size = Vector2(0, 38)
 	_btn_evidence.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_btn_evidence.visible = false
 	_btn_evidence.pressed.connect(func():
@@ -311,7 +289,8 @@ func _build_ui() -> void:
 	)
 	_interact_bar.add_child(_btn_evidence)
 
-	_btn_primary = _make_choice_pill(Color(0.90, 0.78, 0.52), Color(0.11, 0.12, 0.15, 0.92))
+	_btn_primary = _make_choice_pill(Color(0.90, 0.78, 0.52), Color(0.08, 0.10, 0.14, 0.76))
+	_btn_primary.custom_minimum_size = Vector2(0, 38)
 	_btn_primary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_btn_primary.pressed.connect(func():
 		if _current_interactable != null and is_instance_valid(_current_interactable):
@@ -321,7 +300,8 @@ func _build_ui() -> void:
 	)
 	_interact_bar.add_child(_btn_primary)
 
-	_btn_secondary = _make_choice_pill(Color(0.90, 0.78, 0.52), Color(0.11, 0.12, 0.15, 0.92))
+	_btn_secondary = _make_choice_pill(Color(0.90, 0.78, 0.52), Color(0.08, 0.10, 0.14, 0.76))
+	_btn_secondary.custom_minimum_size = Vector2(0, 38)
 	_btn_secondary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_btn_secondary.pressed.connect(func():
 		if _current_interactable != null and is_instance_valid(_current_interactable):
@@ -331,27 +311,29 @@ func _build_ui() -> void:
 	)
 	_interact_bar.add_child(_btn_secondary)
 
-	# 底部操作区电影字幕（居中于按钮与触屏摇杆之间）
+	# 底部悬浮电影字幕（自带暗色描边与投影，直接浮于全屏实景最下方）
 	_lbl_sub = Label.new()
 	_lbl_sub.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_lbl_sub.offset_top = -194
-	_lbl_sub.offset_bottom = -102
+	_lbl_sub.offset_top = -76
+	_lbl_sub.offset_bottom = -14
 	_lbl_sub.offset_left = 24
 	_lbl_sub.offset_right = -24
 	_lbl_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_lbl_sub.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_lbl_sub.autowrap_mode = TextServer.AUTOWRAP_WORD
 	_lbl_sub.add_theme_font_size_override("font_size", 16)
-	_lbl_sub.add_theme_color_override("font_color", Color(0.96, 0.94, 0.90))
+	_lbl_sub.add_theme_color_override("font_color", Color(0.98, 0.96, 0.92))
+	_lbl_sub.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.04, 0.90))
+	_lbl_sub.add_theme_constant_override("outline_size", 4)
 	add_child(_lbl_sub)
 
-	# 潜行掩体 / 房间机关快捷按钮条（置于底部操作区顶沿，不遮挡房间画面）
+	# 潜行掩体 / 房间机关悬浮按钮条（靠近时半透明浮现于底部选项上方）
 	_stealth_bar = HBoxContainer.new()
 	_stealth_bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_stealth_bar.offset_left = 20
 	_stealth_bar.offset_right = -20
-	_stealth_bar.offset_top = -436
-	_stealth_bar.offset_bottom = -394
+	_stealth_bar.offset_top = -282
+	_stealth_bar.offset_bottom = -242
 	_stealth_bar.alignment = BoxContainer.ALIGNMENT_CENTER
 	_stealth_bar.add_theme_constant_override("separation", 10)
 	_stealth_bar.visible = false

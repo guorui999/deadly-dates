@@ -53,7 +53,7 @@ var _lbl_next: Label
 var _advance_pressed: bool = false
 var _pulse: float = 0.0
 var _active_mood: String = "gentle"
-var _bust_base_pos: Vector2 = Vector2(24, 836)
+var _bust_base_pos: Vector2 = Vector2(20, 944)
 var _typewriter_done: bool = true
 
 func _ready() -> void:
@@ -100,11 +100,11 @@ func _build_ui() -> void:
 	_tc_sub.add_theme_color_override("font_color", Color(0.86, 0.78, 0.58))
 	tc_v.add_child(_tc_sub)
 
-	# 角色情绪特写半身画框（紧贴对话栏左上方，随台词情绪切换光影与微颤）
+	# 角色情绪特写半身画框（紧凑尺寸轻贴左下角，不遮挡中央实景）
 	_stage_bust_panel = PanelContainer.new()
 	_stage_bust_panel.position = _bust_base_pos
-	_stage_bust_panel.size = Vector2(184, 214)
-	_stage_bust_panel.pivot_offset = Vector2(92, 107)
+	_stage_bust_panel.size = Vector2(150, 174)
+	_stage_bust_panel.pivot_offset = Vector2(75, 87)
 	_stage_bust_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stage_bust_panel.visible = false
 	var bp_sb := StyleBoxFlat.new()
@@ -153,11 +153,11 @@ func _build_ui() -> void:
 	_caption_box.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_caption_box.offset_left = -340
 	_caption_box.offset_right = 340
-	_caption_box.offset_top = -222
-	_caption_box.offset_bottom = -96
+	_caption_box.offset_top = -156
+	_caption_box.offset_bottom = -20
 	_caption_box.visible = false
 	var cb_sb := StyleBoxFlat.new()
-	cb_sb.bg_color = Color(0.05, 0.06, 0.09, 0.90)
+	cb_sb.bg_color = Color(0.04, 0.05, 0.08, 0.78)
 	cb_sb.border_color = Color(0.86, 0.74, 0.48, 0.55)
 	cb_sb.border_width_top = 2
 	cb_sb.border_width_left = 1

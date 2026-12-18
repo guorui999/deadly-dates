@@ -18,8 +18,8 @@ class DustOverlay extends Control:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		for i: int in range(36):
 			_motes.append({
-				"x": randf() * 1280.0,
-				"y": randf() * 720.0,
+				"x": randf() * 720.0,
+				"y": randf() * 1280.0,
 				"r": randf_range(1.0, 2.4),
 				"spd": randf_range(5.0, 14.0),
 				"ph": randf() * TAU
@@ -79,19 +79,20 @@ func _build_ui() -> void:
 		bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 		add_child(bg)
 
-	# 2. 丝滑水平渐隐暗角（从左至右自然过渡，彻底告别生硬竖切黑块）
+	# 2. 竖屏上下渐隐电影暗角（中部透出主视觉插画，上下自然压暗衬托标题与菜单）
 	var grad := Gradient.new()
-	grad.offsets = PackedFloat32Array([0.0, 0.34, 0.62, 1.0])
+	grad.offsets = PackedFloat32Array([0.0, 0.28, 0.54, 0.80, 1.0])
 	grad.colors = PackedColorArray([
-		Color(0.015, 0.018, 0.026, 0.86),
-		Color(0.015, 0.018, 0.026, 0.62),
+		Color(0.015, 0.018, 0.026, 0.78),
+		Color(0.015, 0.018, 0.026, 0.18),
 		Color(0.015, 0.018, 0.026, 0.14),
-		Color(0.015, 0.018, 0.026, 0.0)
+		Color(0.015, 0.018, 0.026, 0.72),
+		Color(0.015, 0.018, 0.026, 0.92)
 	])
 	var gtex := GradientTexture2D.new()
 	gtex.gradient = grad
-	gtex.fill_from = Vector2(0.0, 0.5)
-	gtex.fill_to = Vector2(1.0, 0.5)
+	gtex.fill_from = Vector2(0.5, 0.0)
+	gtex.fill_to = Vector2(0.5, 1.0)
 	var vignette := TextureRect.new()
 	vignette.texture = gtex
 	vignette.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -110,40 +111,46 @@ func _build_ui() -> void:
 	_dust_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_dust_layer)
 
-	# 4. 左侧电影级标题排版 + 无框极简竖排游戏菜单
-	var left_v := VBoxContainer.new()
-	left_v.position = Vector2(92, 118)
-	left_v.custom_minimum_size = Vector2(460, 500)
-	left_v.add_theme_constant_override("separation", 0)
-	add_child(left_v)
+	# 4A. 上半区居中电影海报式标题排版（适配 720x1280 竖屏构图）
+	var header_v := VBoxContainer.new()
+	header_v.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	header_v.offset_left = 44
+	header_v.offset_right = -44
+	header_v.offset_top = 112
+	header_v.offset_bottom = 390
+	header_v.add_theme_constant_override("separation", 0)
+	add_child(header_v)
 
 	# 顶部细猩红英文副标
 	var sub := Label.new()
 	sub.text = "D E A D L Y   D A T E S  ·  7   D A Y S"
-	sub.add_theme_font_size_override("font_size", 12)
-	sub.add_theme_color_override("font_color", Color(0.84, 0.28, 0.30, 0.90))
-	left_v.add_child(sub)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.add_theme_font_size_override("font_size", 13)
+	sub.add_theme_color_override("font_color", Color(0.88, 0.30, 0.32, 0.92))
+	header_v.add_child(sub)
 
 	var sp1 := Control.new()
-	sp1.custom_minimum_size = Vector2(0, 12)
-	left_v.add_child(sp1)
+	sp1.custom_minimum_size = Vector2(0, 14)
+	header_v.add_child(sp1)
 
 	# 主标题（衬线宋体 + 柔和投影 + 纵深层次）
 	var title_main := Label.new()
 	title_main.text = "七日情债"
+	title_main.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if _serif_font:
 		title_main.add_theme_font_override("font", _serif_font)
-	title_main.add_theme_font_size_override("font_size", 64)
-	title_main.add_theme_color_override("font_color", Color(0.96, 0.92, 0.85))
-	title_main.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.75))
+	title_main.add_theme_font_size_override("font_size", 76)
+	title_main.add_theme_color_override("font_color", Color(0.97, 0.93, 0.86))
+	title_main.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.80))
 	title_main.add_theme_constant_override("shadow_offset_x", 2)
-	title_main.add_theme_constant_override("shadow_offset_y", 4)
-	left_v.add_child(title_main)
+	title_main.add_theme_constant_override("shadow_offset_y", 5)
+	header_v.add_child(title_main)
 
-	# 副标题与细红线装饰
+	# 副标题与左右细红线装饰
 	var sub_row := HBoxContainer.new()
-	sub_row.add_theme_constant_override("separation", 12)
-	left_v.add_child(sub_row)
+	sub_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	sub_row.add_theme_constant_override("separation", 14)
+	header_v.add_child(sub_row)
 
 	var red_bar := ColorRect.new()
 	red_bar.color = Color(0.76, 0.16, 0.20, 0.90)
@@ -155,30 +162,38 @@ func _build_ui() -> void:
 	title_sub.text = "二十七种完美死法"
 	if _serif_font:
 		title_sub.add_theme_font_override("font", _serif_font)
-	title_sub.add_theme_font_size_override("font_size", 22)
-	title_sub.add_theme_color_override("font_color", Color(0.84, 0.76, 0.64, 0.92))
+	title_sub.add_theme_font_size_override("font_size", 24)
+	title_sub.add_theme_color_override("font_color", Color(0.86, 0.78, 0.66, 0.94))
 	sub_row.add_child(title_sub)
+
+	var red_bar_r := ColorRect.new()
+	red_bar_r.color = Color(0.76, 0.16, 0.20, 0.90)
+	red_bar_r.custom_minimum_size = Vector2(36, 2)
+	red_bar_r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sub_row.add_child(red_bar_r)
 
 	var sp2 := Control.new()
 	sp2.custom_minimum_size = Vector2(0, 18)
-	left_v.add_child(sp2)
+	header_v.add_child(sp2)
 
 	var quote := Label.new()
 	quote.text = "“他不是陆沉。”"
+	quote.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if _serif_font:
 		quote.add_theme_font_override("font", _serif_font)
-	quote.add_theme_font_size_override("font_size", 16)
-	quote.add_theme_color_override("font_color", Color(0.68, 0.66, 0.66, 0.85))
-	left_v.add_child(quote)
+	quote.add_theme_font_size_override("font_size", 18)
+	quote.add_theme_color_override("font_color", Color(0.76, 0.74, 0.74, 0.88))
+	header_v.add_child(quote)
 
-	var sp3 := Control.new()
-	sp3.custom_minimum_size = Vector2(0, 52)
-	left_v.add_child(sp3)
-
-	# 真正的独立悬疑游戏竖排无框菜单（拒绝网页红按钮和调试D1~D7排布！）
+	# 4B. 下半区极简竖排无框游戏菜单（适配竖屏单手点击热区）
 	var menu_v := VBoxContainer.new()
-	menu_v.add_theme_constant_override("separation", 10)
-	left_v.add_child(menu_v)
+	menu_v.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	menu_v.offset_left = -210
+	menu_v.offset_right = 210
+	menu_v.offset_top = -380
+	menu_v.offset_bottom = -86
+	menu_v.add_theme_constant_override("separation", 12)
+	add_child(menu_v)
 
 	menu_v.add_child(_make_menu_item("开始七日轮回", true, func(): _start_day(1)))
 	menu_v.add_child(_make_menu_item("章节回溯", false, _open_chapters_panel))
@@ -186,25 +201,25 @@ func _build_ui() -> void:
 	menu_v.add_child(_make_menu_item("结局图鉴  (%d / 7)" % GameState.discovered_endings.size(), false, _open_endings_gallery))
 	menu_v.add_child(_make_menu_item("退出游戏", false, func(): get_tree().quit()))
 
-	# 底部极淡版本落款
+	# 底部居中极淡版本落款
 	var ver := Label.new()
 	ver.text = "支持 键鼠 / 触屏 双端操作"
-	ver.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	ver.offset_left = 92
-	ver.offset_top = -40
-	ver.offset_bottom = -16
-	ver.add_theme_font_size_override("font_size", 12)
-	ver.add_theme_color_override("font_color", Color(0.56, 0.58, 0.62, 0.58))
+	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ver.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	ver.offset_top = -46
+	ver.offset_bottom = -20
+	ver.add_theme_font_size_override("font_size", 13)
+	ver.add_theme_color_override("font_color", Color(0.60, 0.62, 0.66, 0.62))
 	add_child(ver)
 
-	# 5. 二级收纳弹窗（章节回溯 / 死法画册 / 结局图鉴）
+	# 5. 二级收纳弹窗（章节回溯 / 死法画册 / 结局图鉴，适配 720x1280 留白边距）
 	_gallery_panel = PanelContainer.new()
 	_gallery_panel.visible = false
 	_gallery_panel.set_anchors_preset(Control.PRESET_CENTER)
-	_gallery_panel.offset_left = -360
-	_gallery_panel.offset_right = 360
-	_gallery_panel.offset_top = -250
-	_gallery_panel.offset_bottom = 250
+	_gallery_panel.offset_left = -332
+	_gallery_panel.offset_right = 332
+	_gallery_panel.offset_top = -430
+	_gallery_panel.offset_bottom = 430
 	var g_sb := StyleBoxFlat.new()
 	g_sb.bg_color = Color(0.05, 0.055, 0.075, 0.94)
 	g_sb.border_color = Color(0.84, 0.72, 0.48, 0.45)
