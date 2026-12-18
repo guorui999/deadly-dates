@@ -214,13 +214,13 @@ func _build_ui() -> void:
 	_rel_desc.add_theme_color_override("font_color", Color(0.86, 0.90, 0.94))
 	rv.add_child(_rel_desc)
 
-	# 顶部中央：限时倒计时
+	# 顶部中央：限时倒计时（统一香槟金，不再用红字提示危险）
 	_lbl_timer = Label.new()
 	_lbl_timer.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	_lbl_timer.offset_top = 18
 	_lbl_timer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_lbl_timer.add_theme_font_size_override("font_size", 20)
-	_lbl_timer.add_theme_color_override("font_color", Color(0.98, 0.34, 0.34))
+	_lbl_timer.add_theme_font_size_override("font_size", 19)
+	_lbl_timer.add_theme_color_override("font_color", Color(0.94, 0.84, 0.58))
 	_lbl_timer.visible = false
 	add_child(_lbl_timer)
 
@@ -249,14 +249,18 @@ func _build_ui() -> void:
 	_btn_primary = _make_choice_pill(Color(0.90, 0.78, 0.52), Color(0.11, 0.12, 0.15, 0.90))
 	_btn_primary.pressed.connect(func():
 		if _current_interactable != null and is_instance_valid(_current_interactable):
-			_current_interactable.fire(false)
+			var target := _current_interactable
+			set_focused_interactable(null)
+			target.fire(false)
 	)
 	_interact_bar.add_child(_btn_primary)
 
 	_btn_secondary = _make_choice_pill(Color(0.90, 0.78, 0.52), Color(0.11, 0.12, 0.15, 0.90))
 	_btn_secondary.pressed.connect(func():
 		if _current_interactable != null and is_instance_valid(_current_interactable):
-			_current_interactable.fire(true)
+			var target := _current_interactable
+			set_focused_interactable(null)
+			target.fire(true)
 	)
 	_interact_bar.add_child(_btn_secondary)
 

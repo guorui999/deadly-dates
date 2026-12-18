@@ -682,6 +682,8 @@ func _load_stage(stage_id: String) -> void:
 func _on_interact(id: String, is_sec: bool) -> void:
 	if _stage_locked:
 		return
+	_focused_interactable = null
+	hud.set_focused_interactable(null)
 
 	match id:
 		# ---- DAY 1 ----
@@ -740,12 +742,21 @@ func _on_interact(id: String, is_sec: bool) -> void:
 			hud.show_deja_vu(19)
 			breath_ui.start_challenge("凌晨 02:00 · 林微床边三次举刀", "举刀瞬间按住屏息按钮（PC按空格），落刀间隙松开换气", 3, 2.4, 1.8)
 			var ok: bool = await breath_ui.completed
-			player.sprite.is_lying_down = false
 			if ok:
-				_npcs["linwei"].knife_raise = 0.0
-				_npcs["linwei"].is_crouching = false
-				hud.show_subtitle("第三次举刀后，她颤抖着收刀离开。你活过了第一夜。", 3.5, Color(0.72, 0.92, 0.78))
-				await get_tree().create_timer(1.6).timeout
+				_stage_locked = true
+				player.can_move = false
+				var lw_night: CharacterSprite = _npcs["linwei"]
+				lw_night.knife_raise = 0.0
+				lw_night.is_crouching = false
+				lw_night.facing = -1
+				lw_night.is_walking = true
+				var tw_leave := create_tween()
+				tw_leave.tween_property(lw_night, "position:x", 1065.0, 1.1)
+				hud.show_subtitle("第三次举刀后，她颤抖着收刀退出了卧室。你在被窝里僵卧到天明，活过了第一夜。", 3.5, Color(0.72, 0.92, 0.78))
+				await tw_leave.finished
+				lw_night.is_walking = false
+				lw_night.visible = false
+				await get_tree().create_timer(0.55).timeout
 				_transition_to_stage("day2_elevator")
 			else:
 				GameState.trigger_death(19)
@@ -1224,6 +1235,9 @@ func _disable_interactable(id: String) -> void:
 		if it.interact_id == id:
 			it.completed = true
 			it.enabled = false
+			if _focused_interactable == it:
+				_focused_interactable = null
+				hud.set_focused_interactable(null)
 
 func _trigger_death_delayed(death_id: int, delay_sec: float) -> void:
 	_stage_locked = true
@@ -1278,7 +1292,7 @@ func _run_day1_prologue() -> void:
 	await DayCutscenes.play_day1_prologue(self)
 	if _stage_id != "day1_bedroom":
 		return
-	hud.show_subtitle("她手搭门把回眸。你浑身无力躺在床上——趁她关门前点击交互按钮低声说“谢谢”！", 5.5)
+	hud.show_subtitle("她手搭门把回眸，静静望着床上的你。门随时会合上……", 5.5)
 	hud.show_deja_vu(1)
 	var it := _spawn_interactable("d1_thank_linwei", 1345, "在床上低声说“谢谢”", "闭眼保持沉默装作昏睡", true)
 	it.interact_radius = 120.0
@@ -1360,6 +1374,9 @@ func _process(delta: float) -> void:
 		_m_key_held = false
 
 	if _stage_locked or city_map_ui.is_open or phone_ui.visible or audio_minigame.visible or computer_ui.visible:
+		if _focused_interactable != null:
+			_focused_interactable = null
+		hud.set_focused_interactable(null)
 		return
 
 	# Day 2 斑马线轿车触发点

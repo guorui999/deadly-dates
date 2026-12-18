@@ -126,6 +126,8 @@ func _build_ui() -> void:
 	btn_skip.pressed.connect(func():
 		is_skipped = true
 		_advance_pressed = true
+		_caption_box.visible = false
+		_title_card.visible = false
 	)
 	top_h.add_child(btn_skip)
 
@@ -159,6 +161,8 @@ func _input(event: InputEvent) -> void:
 		if event.keycode == KEY_ESCAPE:
 			is_skipped = true
 			_advance_pressed = true
+			_caption_box.visible = false
+			_title_card.visible = false
 		elif event.keycode == KEY_SPACE or event.keycode == KEY_E or event.keycode == KEY_ENTER:
 			_advance_pressed = true
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
@@ -197,6 +201,9 @@ func show_title_card(main_text: String, sub_text: String, duration: float = 2.6)
 	tw.tween_property(_title_card, "color:a", 0.96, 0.4)
 	await tw.finished
 	await wait_beat(duration)
+	if is_skipped:
+		_title_card.visible = false
+		return
 	var tw2 := create_tween()
 	tw2.tween_property(_title_card, "color:a", 0.0, 0.45)
 	await tw2.finished
