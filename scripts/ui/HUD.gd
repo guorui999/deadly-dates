@@ -276,8 +276,8 @@ func _build_ui() -> void:
 	_interact_bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_interact_bar.offset_left = -336
 	_interact_bar.offset_right = 336
-	_interact_bar.offset_top = -316
-	_interact_bar.offset_bottom = -114
+	_interact_bar.offset_top = -384
+	_interact_bar.offset_bottom = -198
 	_interact_bar.alignment = BoxContainer.ALIGNMENT_END
 	_interact_bar.add_theme_constant_override("separation", 8)
 	_interact_bar.visible = false
@@ -317,20 +317,20 @@ func _build_ui() -> void:
 	)
 	_interact_bar.add_child(_btn_secondary)
 
-	# 底部悬浮电影字幕（手机大字号 21px + 强描边）
+	# 底部悬浮电影字幕（位于虚拟按键上方，避免遮挡，Web中文按字符换行）
 	_lbl_sub = Label.new()
 	_lbl_sub.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_lbl_sub.offset_top = -104
-	_lbl_sub.offset_bottom = -16
-	_lbl_sub.offset_left = 20
-	_lbl_sub.offset_right = -20
+	_lbl_sub.offset_top = -194
+	_lbl_sub.offset_bottom = -114
+	_lbl_sub.offset_left = 22
+	_lbl_sub.offset_right = -22
 	_lbl_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_lbl_sub.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_lbl_sub.autowrap_mode = TextServer.AUTOWRAP_WORD
-	_lbl_sub.add_theme_font_size_override("font_size", 21)
+	_lbl_sub.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	_lbl_sub.add_theme_font_size_override("font_size", 20)
 	_lbl_sub.add_theme_color_override("font_color", Color(0.98, 0.96, 0.92))
-	_lbl_sub.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.04, 0.94))
-	_lbl_sub.add_theme_constant_override("outline_size", 5)
+	_lbl_sub.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.04, 0.96))
+	_lbl_sub.add_theme_constant_override("outline_size", 6)
 	add_child(_lbl_sub)
 
 	# 潜行掩体 / 房间机关悬浮按钮条（大热区，位于选项上方）
@@ -338,8 +338,8 @@ func _build_ui() -> void:
 	_stealth_bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_stealth_bar.offset_left = 18
 	_stealth_bar.offset_right = -18
-	_stealth_bar.offset_top = -376
-	_stealth_bar.offset_bottom = -322
+	_stealth_bar.offset_top = -444
+	_stealth_bar.offset_bottom = -390
 	_stealth_bar.alignment = BoxContainer.ALIGNMENT_CENTER
 	_stealth_bar.add_theme_constant_override("separation", 10)
 	_stealth_bar.visible = false
@@ -537,13 +537,15 @@ func _build_inspect_panel() -> void:
 	top_row.add_child(_inspect_tag)
 
 	_inspect_title = Label.new()
-	_inspect_title.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_inspect_title.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	_inspect_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_inspect_title.add_theme_font_size_override("font_size", 24)
 	_inspect_title.add_theme_color_override("font_color", Color(0.96, 0.87, 0.64))
 	vb.add_child(_inspect_title)
 
 	_inspect_body = Label.new()
-	_inspect_body.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_inspect_body.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	_inspect_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_inspect_body.custom_minimum_size = Vector2(580, 0)
 	_inspect_body.add_theme_font_size_override("font_size", 19)
 	_inspect_body.add_theme_color_override("font_color", Color(0.92, 0.91, 0.88))
@@ -562,6 +564,7 @@ func _build_inspect_panel() -> void:
 func _make_choice_pill(border_col: Color, bg_col: Color) -> Button:
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_NONE
+	b.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	b.custom_minimum_size = Vector2(160, 52)
 	b.add_theme_font_size_override("font_size", 19)
 	b.add_theme_color_override("font_color", Color(0.98, 0.96, 0.92))
@@ -831,7 +834,7 @@ func show_inspect_panel(title: String, body: String, heroine_tag: String, is_new
 	_inspect_body.text = body
 	_inspect_tag.text = "关联人物：" + heroine_tag
 	if is_new_clue:
-		_inspect_badge.text = "★ 新线索已收入手机 · 线索板"
+		_inspect_badge.text = "★ 新线索已记入手机 · 备忘录"
 		_inspect_badge.add_theme_color_override("font_color", Color(0.48, 0.92, 0.68))
 	else:
 		_inspect_badge.text = "● 已收录环境线索"

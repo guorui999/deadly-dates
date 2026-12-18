@@ -84,7 +84,7 @@ func _ready() -> void:
 	_lbl_bridge = Label.new()
 	_lbl_bridge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_lbl_bridge.custom_minimum_size = Vector2(680, 0)
-	_lbl_bridge.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_lbl_bridge.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	_lbl_bridge.add_theme_font_size_override("font_size", 15)
 	_lbl_bridge.add_theme_color_override("font_color", Color(0.76, 0.78, 0.84))
 	vb.add_child(_lbl_bridge)

@@ -89,7 +89,7 @@ func _build_ui() -> void:
 
 	var desc := Label.new()
 	desc.text = "拖动四条呼吸音轨，当红噪收敛为【翠绿纯波】即进入共振区，全部锁定后按下录制母带。"
-	desc.autowrap_mode = TextServer.AUTOWRAP_WORD
+	desc.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	desc.add_theme_font_size_override("font_size", 17)
 	desc.add_theme_color_override("font_color", Color(0.84, 0.88, 0.94))
 	vbox.add_child(desc)

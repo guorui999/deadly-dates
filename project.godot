@@ -10,7 +10,7 @@ config_version=5
 
 [application]
 
-config/name="七日情债：27种完美死法"
+config/name="七日情债"
 config/description="以《返校》《烟火》为参考的横版实操恐怖悬疑探索游戏"
 run/main_scene="res://scenes/Main.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")

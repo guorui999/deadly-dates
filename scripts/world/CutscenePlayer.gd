@@ -80,23 +80,25 @@ func _build_ui() -> void:
 
 	var tc_v := VBoxContainer.new()
 	tc_v.set_anchors_preset(Control.PRESET_CENTER)
-	tc_v.offset_left = -420
-	tc_v.offset_right = 420
-	tc_v.offset_top = -80
-	tc_v.offset_bottom = 80
+	tc_v.offset_left = -330
+	tc_v.offset_right = 330
+	tc_v.offset_top = -100
+	tc_v.offset_bottom = 100
 	tc_v.alignment = BoxContainer.ALIGNMENT_CENTER
 	tc_v.add_theme_constant_override("separation", 12)
 	_title_card.add_child(tc_v)
 
 	_tc_main = Label.new()
+	_tc_main.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	_tc_main.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_tc_main.add_theme_font_size_override("font_size", 34)
+	_tc_main.add_theme_font_size_override("font_size", 32)
 	_tc_main.add_theme_color_override("font_color", Color(0.96, 0.90, 0.80))
 	tc_v.add_child(_tc_main)
 
 	_tc_sub = Label.new()
+	_tc_sub.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	_tc_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_tc_sub.add_theme_font_size_override("font_size", 16)
+	_tc_sub.add_theme_font_size_override("font_size", 18)
 	_tc_sub.add_theme_color_override("font_color", Color(0.86, 0.78, 0.58))
 	tc_v.add_child(_tc_sub)
 
@@ -155,6 +157,7 @@ func _build_ui() -> void:
 	_caption_box.offset_right = 342
 	_caption_box.offset_top = -204
 	_caption_box.offset_bottom = -18
+	_caption_box.clip_contents = true
 	_caption_box.visible = false
 	var cb_sb := StyleBoxFlat.new()
 	cb_sb.bg_color = Color(0.04, 0.05, 0.08, 0.78)
@@ -225,8 +228,10 @@ func _build_ui() -> void:
 	cv.add_child(text_row)
 
 	_lbl_text = Label.new()
-	_lbl_text.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_lbl_text.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	_lbl_text.custom_minimum_size = Vector2(10, 0)
 	_lbl_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_lbl_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_lbl_text.add_theme_font_size_override("font_size", 23)
 	_lbl_text.add_theme_color_override("font_color", Color(0.96, 0.95, 0.92))
 	text_row.add_child(_lbl_text)

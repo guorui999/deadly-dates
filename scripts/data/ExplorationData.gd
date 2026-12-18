@@ -634,7 +634,7 @@ const STAGE_PICKUPS: Dictionary = {
 			"x": 430.0,
 			"day": 1,
 			"name": "黄铜暗格钥匙",
-			"icon": "🔑",
+			"icon": "◆",
 			"prompt": "拾取茶几底的黄铜暗格钥匙",
 			"desc": "沾着茶渍的小铜钥匙，能打开客厅电视柜最下层的反锁暗格。"
 		}
@@ -645,7 +645,7 @@ const STAGE_PICKUPS: Dictionary = {
 			"x": 290.0,
 			"day": 2,
 			"name": "星渊高权限工牌",
-			"icon": "🪪",
+			"icon": "◆",
 			"prompt": "拾取前台遗落的高权限工牌",
 			"desc": "印着沈曼签发编号的磁卡，可刷开办公层右侧的加密项目档案柜。"
 		}
@@ -656,7 +656,7 @@ const STAGE_PICKUPS: Dictionary = {
 			"x": 920.0,
 			"day": 3,
 			"name": "备用陶瓷保险丝",
-			"icon": "⚡",
+			"icon": "◆",
 			"prompt": "从维修工具箱拾取备用保险丝",
 			"desc": "15A 工业保险丝，可带进杂物室修复老化电路，削弱暗影压迫。"
 		}
@@ -667,7 +667,7 @@ const STAGE_PICKUPS: Dictionary = {
 			"x": 220.0,
 			"day": 4,
 			"name": "三号柜铜钥匙",
-			"icon": "🗝️",
+			"icon": "◆",
 			"prompt": "拾取讲台抽屉里的三号柜铜钥匙",
 			"desc": "许清欢偷偷留下的老式钥匙，可无声开启最右侧三号档案柜，免惊动怨灵。"
 		}
@@ -678,7 +678,7 @@ const STAGE_PICKUPS: Dictionary = {
 			"x": 240.0,
 			"day": 5,
 			"name": "黑色遮光胶带",
-			"icon": "📼",
+			"icon": "◆",
 			"prompt": "拾取玄关工具袋里的黑色遮光胶带",
 			"desc": "加厚哑光工业胶带，可迅速封死客厅反光镜面，压制镜中剥皮影。"
 		}
@@ -689,7 +689,7 @@ const STAGE_PICKUPS: Dictionary = {
 			"x": 260.0,
 			"day": 6,
 			"name": "空镇静剂安瓿瓶",
-			"icon": "🧪",
+			"icon": "◆",
 			"prompt": "拾取角落推车上的空镇静剂安瓿瓶",
 			"desc": "标签写着“04/14 容器维持剂”，可用来净化白瑾释放的神经迷雾或当面质证。"
 		}
@@ -700,7 +700,7 @@ const STAGE_PICKUPS: Dictionary = {
 			"x": 460.0,
 			"day": 7,
 			"name": "04/14 银镜碎片",
-			"icon": "🪞",
+			"icon": "◆",
 			"prompt": "拾取窗台缝隙里的 04/14 银镜碎片",
 			"desc": "残留着真实倒影的古银镜片，在深渊终局可直接击碎镜中陆沉一道护盾。"
 		}

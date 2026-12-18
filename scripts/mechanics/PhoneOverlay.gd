@@ -442,7 +442,7 @@ func _build_lock_screen(parent_v: VBoxContainer) -> void:
 
 	_lbl_lock_notif = Label.new()
 	_lbl_lock_notif.text = "微信 · 刚刚\n00：你收到了一条未读消息"
-	_lbl_lock_notif.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lbl_lock_notif.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	_lbl_lock_notif.add_theme_font_size_override("font_size", 12)
 	_lbl_lock_notif.add_theme_color_override("font_color", Color(0.92, 0.94, 0.98, 0.94))
 	notif_card.add_child(_lbl_lock_notif)
@@ -1190,7 +1190,8 @@ func _render_active_app() -> void:
 			_lbl_header.text = "江城头条"
 			_render_news()
 		"deaths":
-			_lbl_header.text = "死法画册 (%d/27)" % GameState.get_death_count()
+			var d_cnt: int = GameState.get_death_count()
+			_lbl_header.text = "死法画册" if d_cnt == 0 else ("死法画册 (%d)" % d_cnt)
 			_render_deaths()
 		"clues":
 			var exp_data = preload("res://scripts/data/ExplorationData.gd")
@@ -1580,7 +1581,7 @@ func _render_chat_detail(entry: Dictionary) -> void:
 		var txt: String = str(m["text"])
 		var ml := Label.new()
 		ml.text = txt
-		ml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ml.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 		ml.custom_minimum_size = Vector2(minf(216.0, maxf(44.0, float(txt.length()) * 15.0)), 0)
 		ml.add_theme_font_size_override("font_size", 15)
 		ml.add_theme_color_override("font_color", Color(0.05, 0.11, 0.07) if is_me else Color(0.93, 0.94, 0.97))
@@ -1643,7 +1644,7 @@ func _render_chat_detail(entry: Dictionary) -> void:
 				rb.text = str(ch_d["label"])
 				rb.focus_mode = Control.FOCUS_NONE
 				rb.alignment = HORIZONTAL_ALIGNMENT_LEFT
-				rb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				rb.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 				rb.add_theme_font_size_override("font_size", 14)
 				rb.add_theme_color_override("font_color", Color(0.94, 0.95, 0.98))
 				var bsb := StyleBoxFlat.new()
@@ -1692,7 +1693,7 @@ func _append_chat_bubble(parent: VBoxContainer, avatar_name: String, txt: String
 	bub.add_theme_stylebox_override("panel", b_sb)
 	var ml := Label.new()
 	ml.text = txt
-	ml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ml.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	ml.custom_minimum_size = Vector2(minf(216.0, maxf(44.0, float(txt.length()) * 14.0)), 0)
 	ml.add_theme_font_size_override("font_size", 13)
 	ml.add_theme_color_override("font_color", Color(0.05, 0.11, 0.07) if is_me else Color(0.93, 0.94, 0.97))
@@ -1746,14 +1747,14 @@ func _render_moments() -> void:
 
 		var la := Label.new()
 		la.text = "%s · %s\n%s" % [str(item["post_a_author"]), str(item["post_a_time"]), str(item["post_a_text"])]
-		la.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		la.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 		la.add_theme_font_size_override("font_size", 12)
 		la.add_theme_color_override("font_color", Color(0.84, 0.86, 0.90))
 		cv2.add_child(la)
 
 		var lb := Label.new()
 		lb.text = "%s · %s\n%s" % [str(item["post_b_author"]), str(item["post_b_time"]), str(item["post_b_text"])]
-		lb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lb.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 		lb.add_theme_font_size_override("font_size", 12)
 		lb.add_theme_color_override("font_color", Color(0.84, 0.86, 0.90))
 		cv2.add_child(lb)
@@ -1761,7 +1762,7 @@ func _render_moments() -> void:
 		if exposed:
 			var ld := Label.new()
 			ld.text = "【已记入备忘录】" + str(item["deduction"])
-			ld.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			ld.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 			ld.add_theme_font_size_override("font_size", 12)
 			ld.add_theme_color_override("font_color", Color(0.56, 0.92, 0.72))
 			cv2.add_child(ld)
@@ -2119,14 +2120,14 @@ func _add_app_card(parent: VBoxContainer, title_txt: String, body_txt: String, a
 	p.add_child(v)
 	var lt := Label.new()
 	lt.text = title_txt
-	lt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lt.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	lt.add_theme_font_size_override("font_size", 14)
 	lt.add_theme_color_override("font_color", accent)
 	v.add_child(lt)
 	if body_txt != "":
 		var lb := Label.new()
 		lb.text = body_txt
-		lb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lb.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 		lb.add_theme_font_size_override("font_size", 13)
 		lb.add_theme_color_override("font_color", Color(0.84, 0.86, 0.90))
 		v.add_child(lb)

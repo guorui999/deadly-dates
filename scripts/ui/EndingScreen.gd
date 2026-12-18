@@ -53,13 +53,13 @@ func _build_ui() -> void:
 	vbox.add_child(_lbl_cat)
 
 	_lbl_title = Label.new()
-	_lbl_title.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_lbl_title.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	_lbl_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_lbl_title.add_theme_font_size_override("font_size", 34)
 	vbox.add_child(_lbl_title)
 
 	_lbl_body = Label.new()
-	_lbl_body.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_lbl_body.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	_lbl_body.add_theme_font_size_override("font_size", 22)
 	_lbl_body.add_theme_color_override("font_color", Color(0.92, 0.90, 0.86))
 	vbox.add_child(_lbl_body)
@@ -69,7 +69,7 @@ func _build_ui() -> void:
 	vbox.add_child(spacer)
 
 	_lbl_stats = Label.new()
-	_lbl_stats.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_lbl_stats.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	_lbl_stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_lbl_stats.add_theme_font_size_override("font_size", 18)
 	_lbl_stats.add_theme_color_override("font_color", Color(0.72, 0.78, 0.82))

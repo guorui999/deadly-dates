@@ -433,7 +433,7 @@ func _load_stage(stage_id: String) -> void:
 			player.set_bounds(120, 1480)
 			player.position = Vector2(415, room_art.floor_y)
 			AudioManager.set_atmosphere(46.0, 0.0, 0.35)
-			GameState.set_day_meta(1, "23:45", "云景公馆 1402 · 客厅→主卧", "宿醉醒来被拖进主卧：林微关灯回眸时把握时机表态")
+			GameState.set_day_meta(1, "23:45", "云景公馆 1402 · 客厅→主卧", "宿醉初醒，先看看客厅里的动静")
 			_spawn_npc("linwei", "林微", 650, -1, false)
 			_run_day1_prologue()
 

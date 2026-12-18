@@ -52,9 +52,11 @@ SHOT: 14_day7_abyss_boss.jpg
 SHOT: 15_city_map_free.jpg
 [PASS] Phone opens and blocks movement
 SHOT: 16_phone_overlay.jpg
+SHOT: 16b_phone_desktop.jpg
 [PASS] ComputerHack opens and blocks movement
 SHOT: 17_computer_hack.jpg
 [PASS] AudioSync opens and blocks movement
 SHOT: 18_audio_sync.jpg
-[PASS] DeathScreen opens and blocks movement
+SHOT: 18b_action_qte.jpg
 SHOT: 19_death_screen.jpg
+SHOT: 20_ending_screen.jpg

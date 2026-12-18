@@ -127,7 +127,7 @@ func open_blueprint_hack() -> void:
 
 	var clue := Label.new()
 	clue.text = "文件夹已被加密锁定，旁边的台历上隐约留着红笔圈画的痕迹。\n请输入 4 位数字密码："
-	clue.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	clue.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	clue.add_theme_font_size_override("font_size", 18)
 	_content_box.add_child(clue)
 
@@ -141,7 +141,7 @@ func open_blueprint_hack() -> void:
 
 	_msg_lbl = Label.new()
 	_msg_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_msg_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_msg_lbl.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	_msg_lbl.add_theme_font_size_override("font_size", 18)
 	_content_box.add_child(_msg_lbl)
 
@@ -213,7 +213,7 @@ func open_playback_align() -> void:
 
 	var desc := Label.new()
 	desc.text = "回放中，第十把空椅旁有人做出与你镜像相反的动作。\n观察下方监视器，拖动时间轴让两只手与虎口处的旧伤完全重合："
-	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	desc.add_theme_font_size_override("font_size", 17)
 	_content_box.add_child(desc)
 
@@ -230,7 +230,7 @@ func open_playback_align() -> void:
 
 	_msg_lbl = Label.new()
 	_msg_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_msg_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_msg_lbl.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	_content_box.add_child(_msg_lbl)
 
 	_frame_slider.value_changed.connect(func(v: float):

@@ -131,13 +131,13 @@ func _build_ui() -> void:
 	mid_h.add_child(right_v)
 
 	_lbl_title = Label.new()
-	_lbl_title.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_lbl_title.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	_lbl_title.add_theme_font_size_override("font_size", 28)
 	_lbl_title.add_theme_color_override("font_color", Color(0.97, 0.92, 0.86))
 	right_v.add_child(_lbl_title)
 
 	_lbl_meta = Label.new()
-	_lbl_meta.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_lbl_meta.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	_lbl_meta.add_theme_font_size_override("font_size", 17)
 	_lbl_meta.add_theme_color_override("font_color", Color(0.72, 0.76, 0.82))
 	right_v.add_child(_lbl_meta)
@@ -148,13 +148,13 @@ func _build_ui() -> void:
 	right_v.add_child(sep)
 
 	_lbl_comment = Label.new()
-	_lbl_comment.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_lbl_comment.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	_lbl_comment.add_theme_font_size_override("font_size", 21)
 	_lbl_comment.add_theme_color_override("font_color", Color(0.94, 0.86, 0.78))
 	right_v.add_child(_lbl_comment)
 
 	_lbl_deja = Label.new()
-	_lbl_deja.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_lbl_deja.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	_lbl_deja.add_theme_font_size_override("font_size", 18)
 	_lbl_deja.add_theme_color_override("font_color", Color(0.96, 0.78, 0.46))
 	right_v.add_child(_lbl_deja)

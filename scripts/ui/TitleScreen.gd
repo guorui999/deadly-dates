@@ -159,7 +159,7 @@ func _build_ui() -> void:
 	sub_row.add_child(red_bar)
 
 	var title_sub := Label.new()
-	title_sub.text = "二十七种完美死法"
+	title_sub.text = "夜半镜影 · 情债难偿"
 	if _serif_font:
 		title_sub.add_theme_font_override("font", _serif_font)
 	title_sub.add_theme_font_size_override("font_size", 24)
@@ -195,10 +195,10 @@ func _build_ui() -> void:
 	menu_v.add_theme_constant_override("separation", 12)
 	add_child(menu_v)
 
-	menu_v.add_child(_make_menu_item("开始七日轮回", true, func(): _start_day(1)))
-	menu_v.add_child(_make_menu_item("章节回溯", false, _open_chapters_panel))
-	menu_v.add_child(_make_menu_item("死法画册  (%d / 27)" % GameState.get_death_count(), false, _open_deaths_gallery))
-	menu_v.add_child(_make_menu_item("结局图鉴  (%d / 7)" % GameState.discovered_endings.size(), false, _open_endings_gallery))
+	menu_v.add_child(_make_menu_item("开始游戏", true, func(): _start_day(1)))
+	menu_v.add_child(_make_menu_item("章节选择", false, _open_chapters_panel))
+	menu_v.add_child(_make_menu_item("死法画册", false, _open_deaths_gallery))
+	menu_v.add_child(_make_menu_item("结局图鉴", false, _open_endings_gallery))
 	menu_v.add_child(_make_menu_item("退出游戏", false, func(): get_tree().quit()))
 
 	# 底部居中极淡版本落款
@@ -317,7 +317,7 @@ func _clear_gallery() -> void:
 
 func _open_chapters_panel() -> void:
 	_clear_gallery()
-	_gallery_title.text = "章节回溯"
+	_gallery_title.text = "章节选择"
 	var day_titles: Array[String] = [
 		"Day 1 · 云景公馆 1402（宿醉归家与凌晨两点）",
 		"Day 2 · 星渊办公室与雨夜斑马线",
@@ -351,33 +351,48 @@ func _open_chapters_panel() -> void:
 
 func _open_deaths_gallery() -> void:
 	_clear_gallery()
-	_gallery_title.text = "苏棠死法画册 (%d / 27)" % GameState.get_death_count()
-	for i: int in range(1, 28):
-		var d: Dictionary = StoryData.DEATHS[i]
-		var l := Label.new()
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD
-		l.add_theme_font_size_override("font_size", 17)
-		if GameState.discovered_deaths.has(str(i)):
+	var cnt: int = GameState.get_death_count()
+	_gallery_title.text = "死法画册" if cnt == 0 else ("死法画册 · 已收录 %d 条" % cnt)
+	if cnt == 0:
+		var empty_l := Label.new()
+		empty_l.text = "尚未收录任何异常死法记录。"
+		empty_l.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+		empty_l.add_theme_font_size_override("font_size", 17)
+		empty_l.add_theme_color_override("font_color", Color(0.58, 0.60, 0.66))
+		_gallery_box.add_child(empty_l)
+	else:
+		for i: int in range(1, 28):
+			if not GameState.discovered_deaths.has(str(i)):
+				continue
+			var d: Dictionary = StoryData.DEATHS[i]
+			var l := Label.new()
+			l.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+			l.add_theme_font_size_override("font_size", 17)
 			l.text = "#%02d 【%s】（Day %d · %s）—— %s" % [i, d["name"], d["day"], d["character"], d["comment"]]
 			l.add_theme_color_override("font_color", Color(0.95, 0.85, 0.78))
-		else:
-			l.text = "#%02d ？？？ （Day %d · 尚未触发）" % [i, d["day"]]
-			l.add_theme_color_override("font_color", Color(0.48, 0.50, 0.54))
-		_gallery_box.add_child(l)
+			_gallery_box.add_child(l)
 	_gallery_panel.visible = true
 
 func _open_endings_gallery() -> void:
 	_clear_gallery()
-	_gallery_title.text = "七大结局图鉴 (%d / 7)" % GameState.discovered_endings.size()
-	for key: String in StoryData.ENDINGS.keys():
-		var e: Dictionary = StoryData.ENDINGS[key]
-		var l := Label.new()
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD
-		if GameState.discovered_endings.has(key):
+	var ecnt: int = GameState.discovered_endings.size()
+	_gallery_title.text = "结局图鉴" if ecnt == 0 else ("结局图鉴 · 已达成 %d 个" % ecnt)
+	if ecnt == 0:
+		var empty_e := Label.new()
+		empty_e.text = "尚未达成任何结局。"
+		empty_e.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+		empty_e.add_theme_font_size_override("font_size", 17)
+		empty_e.add_theme_color_override("font_color", Color(0.58, 0.60, 0.66))
+		_gallery_box.add_child(empty_e)
+	else:
+		for key: String in StoryData.ENDINGS.keys():
+			if not GameState.discovered_endings.has(key):
+				continue
+			var e: Dictionary = StoryData.ENDINGS[key]
+			var l := Label.new()
+			l.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+			l.add_theme_font_size_override("font_size", 17)
 			l.text = "%s %s\n%s" % [e["category"], e["title"], e["epilogue"]]
 			l.add_theme_color_override("font_color", e["color"])
-		else:
-			l.text = "%s ？？？ （尚未达成）" % e["category"]
-			l.add_theme_color_override("font_color", Color(0.48, 0.50, 0.54))
-		_gallery_box.add_child(l)
+			_gallery_box.add_child(l)
 	_gallery_panel.visible = true

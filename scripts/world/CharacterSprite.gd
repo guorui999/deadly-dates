@@ -244,17 +244,28 @@ func _process(delta: float) -> void:
 			_sprite.position = Vector2(tremble_x, 0.0)
 			_current_frame = 1 if knife_raise >= 0.52 else 0
 			_apply_sheet("knife", _knife_sheet, 2, _current_frame)
-		elif is_dragging and _drag_sheet != null:
+		elif is_dragging and (_crouch_sheet != null or _drag_sheet != null):
 			_sprite.flip_h = (facing < 0)
-			_sprite.rotation = lerpf(_sprite.rotation, 0.0, minf(1.0, delta * 14.0))
-			_sprite.position = Vector2.ZERO
-			if is_walking:
-				_frame_timer += delta * 5.6
-				_current_frame = int(floor(_frame_timer)) % 2
+			var heave_x: float = (sin(_frame_timer * PI) * 3.0 * (-s)) if is_walking else 0.0
+			_sprite.rotation = lerpf(_sprite.rotation, 0.12 * s, minf(1.0, delta * 14.0))
+			_sprite.position = Vector2(heave_x, 8.0)
+			if _crouch_sheet != null:
+				if is_walking:
+					_frame_timer += delta * 5.2
+					_current_frame = 1 + (int(floor(_frame_timer)) % 2)
+					_apply_sheet("crouch_walk", _crouch_sheet, 3, _current_frame)
+				else:
+					_frame_timer = 0.0
+					_current_frame = 0
+					_apply_sheet("crouch", _crouch_sheet, 3, 0)
 			else:
-				_frame_timer = 0.0
-				_current_frame = 0
-			_apply_sheet("drag", _drag_sheet, 2, _current_frame)
+				if is_walking:
+					_frame_timer += delta * 5.6
+					_current_frame = int(floor(_frame_timer)) % 2
+				else:
+					_frame_timer = 0.0
+					_current_frame = 0
+				_apply_sheet("drag", _drag_sheet, 2, _current_frame)
 		elif dark_mode and _chainsaw_sheet != null:
 			_sprite.flip_h = (facing < 0)
 			_sprite.rotation = lerpf(_sprite.rotation, 0.0, minf(1.0, delta * 14.0))

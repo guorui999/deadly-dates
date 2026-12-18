@@ -58,15 +58,15 @@ static func play_day1_prologue(dir: Node) -> void:
 	if not cut.is_skipped:
 		lw.is_walking = true
 		var tw_walk := dir.create_tween()
-		tw_walk.tween_property(lw, "position:x", 475.0, 1.3)
+		tw_walk.tween_property(lw, "position:x", 505.0, 1.3)
 		await tw_walk.finished
 		if not is_instance_valid(lw): return
 		lw.is_walking = false
 		lw.is_dragging = true
-		lw.facing = 1
+		lw.facing = -1
 		AudioManager.play_sfx("footstep")
 		lw.say("……又喝成这样。", 2.5)
-		await cut.caption("林微", "穿着围裙的女人俯身发力，抓住你的双臂——", 2.2)
+		await cut.caption("林微", "穿着围裙的女人俯身半蹲，双手扣住你的脚踝往后发力——", 2.2)
 	if not is_instance_valid(lw): return
 
 	var drag_steps: int = 5
@@ -77,11 +77,12 @@ static func play_day1_prologue(dir: Node) -> void:
 			break
 		var frac: float = float(i) / float(drag_steps)
 		var target_px: float = lerpf(start_x, end_x, frac)
+		lw.facing = -1
 		lw.is_walking = true
 		AudioManager.play_sfx("footstep")
 		var tw_d := dir.create_tween().set_parallel(true)
 		tw_d.tween_property(player, "position:x", target_px, 0.72).set_trans(Tween.TRANS_SINE)
-		tw_d.tween_property(lw, "position:x", target_px + 65.0, 0.72).set_trans(Tween.TRANS_SINE)
+		tw_d.tween_property(lw, "position:x", target_px + 90.0, 0.72).set_trans(Tween.TRANS_SINE)
 		await tw_d.finished
 		if not is_instance_valid(lw): return
 		lw.is_walking = false
@@ -89,12 +90,12 @@ static func play_day1_prologue(dir: Node) -> void:
 			AudioManager.play_sfx("breath")
 			await cut.caption("【过场】", "衣背擦过冰冷地板与碎瓷边缘，你的视线在昏暗客厅里剧烈摇晃。玄关镜、茶几、黑屏电视在余光中一闪而过。", 3.0)
 		elif i == 4:
-			await cut.caption("【过场】", "她喘着粗气，一步步把你拖进走廊尽头的主卧。", 2.2)
+			await cut.caption("【过场】", "她喘着粗气，半蹲着一步步把你倒拖进走廊尽头的主卧。", 2.2)
 
 	if not is_instance_valid(lw): return
-	player.position = Vector2(1395, dir.room_art.bed_y)
+	player.position = Vector2(1385, dir.room_art.bed_y)
 	player.sprite.is_lying_down = true
-	player.sprite.facing = 1
+	player.sprite.facing = -1
 	lw.position = Vector2(1255, dir.room_art.floor_y)
 	lw.is_dragging = false
 	lw.is_walking = false
@@ -128,9 +129,9 @@ static func play_day1_prologue(dir: Node) -> void:
 	await cut.caption("【过场】", "啪嗒——卧室灯熄灭了。窗外冷蓝月光漫进来，她手搭门把停住，回头静静看了躺在床上的你一眼。", 3.5)
 
 	await cut.end_cutscene(mat)
-	player.position = Vector2(1395, dir.room_art.bed_y)
+	player.position = Vector2(1385, dir.room_art.bed_y)
 	player.sprite.is_lying_down = true
-	player.sprite.facing = 1
+	player.sprite.facing = -1
 	if mat:
 		mat.set_shader_parameter("drunk_wobble", 0.0)
 	player.can_move = false
