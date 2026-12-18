@@ -62,74 +62,63 @@ func _build_ui() -> void:
 	_panel = PanelContainer.new()
 	_panel.theme = GameState.ui_theme
 	_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_panel.offset_left = -310
-	_panel.offset_right = 310
-	_panel.offset_top = -156
+	_panel.offset_left = -332
+	_panel.offset_right = 332
+	_panel.offset_top = -204
 	_panel.offset_bottom = -20
 	var p_sb := StyleBoxFlat.new()
-	p_sb.bg_color = Color(0.05, 0.06, 0.09, 0.58)
-	p_sb.border_color = Color(0.96, 0.78, 0.44, 0.62)
+	p_sb.bg_color = Color(0.05, 0.06, 0.09, 0.72)
+	p_sb.border_color = Color(0.96, 0.78, 0.44, 0.72)
 	p_sb.border_width_top = 2
 	p_sb.border_width_left = 1
 	p_sb.border_width_right = 1
 	p_sb.border_width_bottom = 1
-	p_sb.set_corner_radius_all(12)
-	p_sb.shadow_color = Color(0, 0, 0, 0.35)
-	p_sb.shadow_size = 10
-	p_sb.content_margin_left = 16
-	p_sb.content_margin_right = 16
-	p_sb.content_margin_top = 8
-	p_sb.content_margin_bottom = 8
+	p_sb.set_corner_radius_all(14)
+	p_sb.shadow_color = Color(0, 0, 0, 0.40)
+	p_sb.shadow_size = 12
+	p_sb.content_margin_left = 18
+	p_sb.content_margin_right = 18
+	p_sb.content_margin_top = 12
+	p_sb.content_margin_bottom = 12
 	_panel.add_theme_stylebox_override("panel", p_sb)
 	add_child(_panel)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 6)
+	vbox.add_theme_constant_override("separation", 8)
 	_panel.add_child(vbox)
 
 	_lbl_title = Label.new()
 	_lbl_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_lbl_title.add_theme_font_size_override("font_size", 15)
+	_lbl_title.add_theme_font_size_override("font_size", 20)
 	_lbl_title.add_theme_color_override("font_color", Color(0.98, 0.82, 0.48))
 	vbox.add_child(_lbl_title)
 
 	_bar = ProgressBar.new()
 	_bar.max_value = 100.0
-	_bar.custom_minimum_size = Vector2(0, 16)
+	_bar.custom_minimum_size = Vector2(0, 18)
 	vbox.add_child(_bar)
 
 	_timing_view = TimingStrikeView.new()
-	_timing_view.custom_minimum_size = Vector2(0, 24)
+	_timing_view.custom_minimum_size = Vector2(0, 32)
 	_timing_view.visible = false
 	vbox.add_child(_timing_view)
 
 	_lbl_timer = Label.new()
 	_lbl_timer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_timer.add_theme_font_size_override("font_size", 17)
 	vbox.add_child(_lbl_timer)
 
 	_btn_tap = Button.new()
-	_btn_tap.text = "连点挣脱"
+	_btn_tap.text = "精准反击"
 	_btn_tap.focus_mode = Control.FOCUS_NONE
-	_btn_tap.custom_minimum_size = Vector2(0, 46)
-	_btn_tap.add_theme_font_size_override("font_size", 16)
+	_btn_tap.custom_minimum_size = Vector2(0, 64)
+	_btn_tap.add_theme_font_size_override("font_size", 21)
 	_btn_tap.pressed.connect(_on_trigger_input)
 	vbox.add_child(_btn_tap)
 
-func start_mash(title: String, duration: float = 7.0, gain: float = 11.5, decay: float = 15.0) -> void:
-	_mode = "mash"
-	_lbl_title.text = title
-	_time_left = duration
-	_gain_per_tap = gain
-	_decay_rate = decay
-	_progress = 12.0
-	_combo = 0
-	_bar.visible = true
-	_timing_view.visible = false
-	_btn_tap.text = "连点挣脱（PC 连按 E / 空格）"
-	_input_grace = 0.24
-	_active = true
-	visible = true
-	AudioManager.set_heartbeat(132.0)
+func start_mash(title: String, _duration: float = 7.0, _gain: float = 11.5, _decay: float = 15.0) -> void:
+	# 已精简无脑狂点 QTE：统一转为更适合手机端体验的精准时机挣脱（3 次命中）
+	start_timing_strike(title, 3, 1.05, 0.16)
 
 func start_timing_strike(title: String, rounds: int = 3, speed: float = 1.15, sweet_half: float = 0.13) -> void:
 	_mode = "timing"

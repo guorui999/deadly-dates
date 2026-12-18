@@ -245,7 +245,7 @@ func _build_ui() -> void:
 	_gallery_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if _serif_font:
 		_gallery_title.add_theme_font_override("font", _serif_font)
-	_gallery_title.add_theme_font_size_override("font_size", 20)
+	_gallery_title.add_theme_font_size_override("font_size", 24)
 	_gallery_title.add_theme_color_override("font_color", Color(0.96, 0.88, 0.72))
 	g_hdr.add_child(_gallery_title)
 
@@ -253,7 +253,8 @@ func _build_ui() -> void:
 	close_b.text = "✕ 关闭"
 	close_b.flat = true
 	close_b.focus_mode = Control.FOCUS_NONE
-	close_b.add_theme_font_size_override("font_size", 14)
+	close_b.custom_minimum_size = Vector2(100, 44)
+	close_b.add_theme_font_size_override("font_size", 18)
 	close_b.add_theme_color_override("font_color", Color(0.75, 0.78, 0.84))
 	close_b.add_theme_color_override("font_hover_color", Color(0.98, 0.84, 0.56))
 	close_b.pressed.connect(func(): _gallery_panel.visible = false)
@@ -269,7 +270,7 @@ func _build_ui() -> void:
 	g_root.add_child(sc)
 	_gallery_box = VBoxContainer.new()
 	_gallery_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_gallery_box.add_theme_constant_override("separation", 8)
+	_gallery_box.add_theme_constant_override("separation", 10)
 	sc.add_child(_gallery_box)
 
 func _make_menu_item(label_txt: String, is_primary: bool, cb: Callable) -> Control:
@@ -278,8 +279,8 @@ func _make_menu_item(label_txt: String, is_primary: bool, cb: Callable) -> Contr
 
 	var marker := Label.new()
 	marker.text = "◆"
-	marker.custom_minimum_size = Vector2(16, 0)
-	marker.add_theme_font_size_override("font_size", 13)
+	marker.custom_minimum_size = Vector2(18, 0)
+	marker.add_theme_font_size_override("font_size", 16)
 	marker.add_theme_color_override("font_color", Color(0.86, 0.24, 0.28, 1.0 if is_primary else 0.0))
 	row.add_child(marker)
 
@@ -288,10 +289,10 @@ func _make_menu_item(label_txt: String, is_primary: bool, cb: Callable) -> Contr
 	b.flat = true
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(260, 38)
+	b.custom_minimum_size = Vector2(280, 50)
 	if _serif_font:
 		b.add_theme_font_override("font", _serif_font)
-	b.add_theme_font_size_override("font_size", 22 if is_primary else 18)
+	b.add_theme_font_size_override("font_size", 26 if is_primary else 22)
 	b.add_theme_color_override("font_color", Color(0.98, 0.93, 0.84) if is_primary else Color(0.76, 0.78, 0.82))
 	b.add_theme_color_override("font_hover_color", Color(1.0, 0.86, 0.62))
 	b.add_theme_color_override("font_pressed_color", Color(0.92, 0.34, 0.36))
@@ -331,8 +332,8 @@ func _open_chapters_panel() -> void:
 		b.text = "  " + day_titles[d - 1]
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(0, 42)
-		b.add_theme_font_size_override("font_size", 15)
+		b.custom_minimum_size = Vector2(0, 54)
+		b.add_theme_font_size_override("font_size", 18)
 		b.add_theme_color_override("font_color", Color(0.92, 0.90, 0.86))
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = Color(0.09, 0.10, 0.14, 0.85)
@@ -355,6 +356,7 @@ func _open_deaths_gallery() -> void:
 		var d: Dictionary = StoryData.DEATHS[i]
 		var l := Label.new()
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD
+		l.add_theme_font_size_override("font_size", 17)
 		if GameState.discovered_deaths.has(str(i)):
 			l.text = "#%02d 【%s】（Day %d · %s）—— %s" % [i, d["name"], d["day"], d["character"], d["comment"]]
 			l.add_theme_color_override("font_color", Color(0.95, 0.85, 0.78))

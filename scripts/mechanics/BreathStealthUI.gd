@@ -74,31 +74,31 @@ func _build_ui() -> void:
 
 	_panel = PanelContainer.new()
 	_panel.theme = GameState.ui_theme
-	_panel.custom_minimum_size = Vector2(672, 118)
+	_panel.custom_minimum_size = Vector2(672, 168)
 	_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_panel.offset_left = _base_panel_left
 	_panel.offset_right = _base_panel_right
-	_panel.offset_top = -156
-	_panel.offset_bottom = -22
+	_panel.offset_top = -204
+	_panel.offset_bottom = -20
 	var p_sb := StyleBoxFlat.new()
-	p_sb.bg_color = Color(0.04, 0.05, 0.08, 0.56)
-	p_sb.border_color = Color(0.88, 0.76, 0.52, 0.52)
+	p_sb.bg_color = Color(0.04, 0.05, 0.08, 0.72)
+	p_sb.border_color = Color(0.88, 0.76, 0.52, 0.65)
 	p_sb.border_width_top = 2
 	p_sb.border_width_left = 1
 	p_sb.border_width_right = 1
 	p_sb.border_width_bottom = 1
-	p_sb.set_corner_radius_all(12)
-	p_sb.shadow_color = Color(0, 0, 0, 0.35)
-	p_sb.shadow_size = 10
-	p_sb.content_margin_left = 16
-	p_sb.content_margin_right = 16
-	p_sb.content_margin_top = 8
-	p_sb.content_margin_bottom = 8
+	p_sb.set_corner_radius_all(14)
+	p_sb.shadow_color = Color(0, 0, 0, 0.42)
+	p_sb.shadow_size = 12
+	p_sb.content_margin_left = 18
+	p_sb.content_margin_right = 18
+	p_sb.content_margin_top = 12
+	p_sb.content_margin_bottom = 12
 	_panel.add_theme_stylebox_override("panel", p_sb)
 	add_child(_panel)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 5)
+	vbox.add_theme_constant_override("separation", 8)
 	_panel.add_child(vbox)
 
 	var top_row := HBoxContainer.new()
@@ -106,7 +106,7 @@ func _build_ui() -> void:
 	vbox.add_child(top_row)
 
 	_lbl_title = Label.new()
-	_lbl_title.add_theme_font_size_override("font_size", 14)
+	_lbl_title.add_theme_font_size_override("font_size", 19)
 	_lbl_title.add_theme_color_override("font_color", Color(0.96, 0.88, 0.72))
 	top_row.add_child(_lbl_title)
 
@@ -114,13 +114,13 @@ func _build_ui() -> void:
 	_lbl_wave.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_lbl_wave.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_lbl_wave.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_lbl_wave.add_theme_font_size_override("font_size", 12)
-	_lbl_wave.add_theme_color_override("font_color", Color(0.82, 0.85, 0.90, 0.88))
+	_lbl_wave.add_theme_font_size_override("font_size", 16)
+	_lbl_wave.add_theme_color_override("font_color", Color(0.84, 0.88, 0.94, 0.92))
 	top_row.add_child(_lbl_wave)
 
 	_lbl_state = Label.new()
 	_lbl_state.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_lbl_state.add_theme_font_size_override("font_size", 15)
+	_lbl_state.add_theme_font_size_override("font_size", 20)
 	vbox.add_child(_lbl_state)
 
 	var ctrl_row := HBoxContainer.new()
@@ -129,41 +129,41 @@ func _build_ui() -> void:
 
 	var oxy_box := VBoxContainer.new()
 	oxy_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	oxy_box.add_theme_constant_override("separation", 2)
+	oxy_box.add_theme_constant_override("separation", 4)
 	ctrl_row.add_child(oxy_box)
 	var l1 := Label.new()
 	l1.text = "气息"
-	l1.add_theme_font_size_override("font_size", 11)
-	l1.add_theme_color_override("font_color", Color(0.82, 0.88, 0.94, 0.90))
+	l1.add_theme_font_size_override("font_size", 16)
+	l1.add_theme_color_override("font_color", Color(0.84, 0.90, 0.96, 0.94))
 	oxy_box.add_child(l1)
 	_bar_oxy = ProgressBar.new()
 	_bar_oxy.max_value = 100.0
 	_bar_oxy.value = 100.0
 	_bar_oxy.show_percentage = false
-	_bar_oxy.custom_minimum_size = Vector2(0, 9)
+	_bar_oxy.custom_minimum_size = Vector2(0, 14)
 	oxy_box.add_child(_bar_oxy)
 
 	var exp_box := VBoxContainer.new()
 	exp_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	exp_box.add_theme_constant_override("separation", 2)
+	exp_box.add_theme_constant_override("separation", 4)
 	ctrl_row.add_child(exp_box)
 	var l2 := Label.new()
 	l2.text = "暴露"
-	l2.add_theme_font_size_override("font_size", 11)
-	l2.add_theme_color_override("font_color", Color(0.92, 0.82, 0.82, 0.90))
+	l2.add_theme_font_size_override("font_size", 16)
+	l2.add_theme_color_override("font_color", Color(0.96, 0.84, 0.84, 0.94))
 	exp_box.add_child(l2)
 	_bar_exp = ProgressBar.new()
 	_bar_exp.max_value = 100.0
 	_bar_exp.value = 0.0
 	_bar_exp.show_percentage = false
-	_bar_exp.custom_minimum_size = Vector2(0, 9)
+	_bar_exp.custom_minimum_size = Vector2(0, 14)
 	exp_box.add_child(_bar_exp)
 
 	var btn_hold := Button.new()
-	btn_hold.text = "按住屏息 [空格]"
+	btn_hold.text = "按住屏息"
 	btn_hold.focus_mode = Control.FOCUS_NONE
-	btn_hold.custom_minimum_size = Vector2(150, 32)
-	btn_hold.add_theme_font_size_override("font_size", 13)
+	btn_hold.custom_minimum_size = Vector2(188, 56)
+	btn_hold.add_theme_font_size_override("font_size", 20)
 	var b_sb := StyleBoxFlat.new()
 	b_sb.bg_color = Color(0.10, 0.13, 0.18, 0.72)
 	b_sb.border_color = Color(0.90, 0.78, 0.52, 0.75)

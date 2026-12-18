@@ -137,78 +137,82 @@ func _build_ui() -> void:
 	th.add_child(tv)
 
 	_lbl_header = Label.new()
-	_lbl_header.add_theme_font_size_override("font_size", 20)
+	_lbl_header.add_theme_font_size_override("font_size", 24)
 	_lbl_header.add_theme_color_override("font_color", Color(0.96, 0.87, 0.64))
 	tv.add_child(_lbl_header)
 
 	_lbl_bridge = Label.new()
 	_lbl_bridge.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_lbl_bridge.add_theme_font_size_override("font_size", 13)
+	_lbl_bridge.add_theme_font_size_override("font_size", 16)
 	_lbl_bridge.add_theme_color_override("font_color", Color(0.76, 0.80, 0.88))
 	tv.add_child(_lbl_bridge)
 
 	_lbl_status = Label.new()
 	_lbl_status.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_lbl_status.add_theme_font_size_override("font_size", 14)
+	_lbl_status.add_theme_font_size_override("font_size", 17)
 	_lbl_status.add_theme_color_override("font_color", Color(0.94, 0.82, 0.54))
 	th.add_child(_lbl_status)
 
 	_btn_close = Button.new()
-	_btn_close.text = "返回场景 [M]"
+	_btn_close.text = "返回"
 	_btn_close.focus_mode = Control.FOCUS_NONE
-	_btn_close.custom_minimum_size = Vector2(118, 36)
+	_btn_close.custom_minimum_size = Vector2(104, 46)
 	var cb := StyleBoxFlat.new()
 	cb.bg_color = Color(0.11, 0.13, 0.18, 0.92)
 	cb.border_color = Color(0.84, 0.74, 0.52, 0.65)
 	cb.set_border_width_all(1)
-	cb.set_corner_radius_all(8)
+	cb.set_corner_radius_all(10)
 	_btn_close.add_theme_stylebox_override("normal", cb)
 	var cb_h := cb.duplicate() as StyleBoxFlat
 	cb_h.bg_color = Color(0.18, 0.21, 0.28, 0.96)
 	_btn_close.add_theme_stylebox_override("hover", cb_h)
-	_btn_close.add_theme_font_size_override("font_size", 13)
+	_btn_close.add_theme_font_size_override("font_size", 18)
 	_btn_close.pressed.connect(close_map)
 	th.add_child(_btn_close)
 
-	# 3x4 城市地点卡片网格（适配 720x1280 竖屏一屏完整展示 12 处地点，绝不重叠）
-	var card_w: float = 212.0
-	var card_h: float = 236.0
-	var gap_x: float = 18.0
-	var gap_y: float = 22.0
-	var start_x: float = (720.0 - (card_w * 3.0 + gap_x * 2.0)) * 0.5
-	var start_y: float = 114.0
+	# 2 列大卡片滚动网格（手机竖屏清晰大字、易点击不拥挤）
+	var scroll := ScrollContainer.new()
+	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
+	scroll.offset_left = 20
+	scroll.offset_right = -20
+	scroll.offset_top = 114
+	scroll.offset_bottom = -20
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(scroll)
 
-	var idx_i: int = 0
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 16)
+	grid.add_theme_constant_override("v_separation", 16)
+	scroll.add_child(grid)
+
 	for loc in LOCATIONS:
 		var loc_id: String = str(loc["id"])
-		var col_i: int = idx_i % 3
-		var row_i: int = idx_i / 3
-		idx_i += 1
-		var px: float = start_x + float(col_i) * (card_w + gap_x)
-		var py: float = start_y + float(row_i) * (card_h + gap_y)
 
 		var panel := PanelContainer.new()
-		panel.position = Vector2(px, py)
-		panel.size = Vector2(card_w, card_h)
+		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		panel.custom_minimum_size = Vector2(0, 214)
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = Color(0.07, 0.085, 0.12, 0.95)
 		sb.border_color = Color(0.28, 0.31, 0.38, 0.65)
 		sb.set_border_width_all(2)
-		sb.set_corner_radius_all(10)
-		sb.content_margin_left = 6
-		sb.content_margin_right = 6
-		sb.content_margin_top = 6
-		sb.content_margin_bottom = 6
+		sb.set_corner_radius_all(12)
+		sb.content_margin_left = 8
+		sb.content_margin_right = 8
+		sb.content_margin_top = 8
+		sb.content_margin_bottom = 8
 		panel.add_theme_stylebox_override("panel", sb)
-		add_child(panel)
+		grid.add_child(panel)
 
 		var vb := VBoxContainer.new()
-		vb.add_theme_constant_override("separation", 5)
+		vb.add_theme_constant_override("separation", 6)
 		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		panel.add_child(vb)
 
 		var thumb_box := Control.new()
-		thumb_box.custom_minimum_size = Vector2(card_w - 16.0, 102.0)
+		thumb_box.custom_minimum_size = Vector2(0, 122.0)
+		thumb_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		thumb_box.clip_contents = true
 		thumb_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vb.add_child(thumb_box)
@@ -229,16 +233,16 @@ func _build_ui() -> void:
 
 		var badge_bg := PanelContainer.new()
 		badge_bg.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-		badge_bg.offset_left = -104
+		badge_bg.offset_left = -126
 		badge_bg.offset_right = -6
 		badge_bg.offset_top = 6
-		badge_bg.offset_bottom = 28
+		badge_bg.offset_bottom = 34
 		badge_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var b_sb := StyleBoxFlat.new()
-		b_sb.bg_color = Color(0.04, 0.05, 0.08, 0.82)
-		b_sb.set_corner_radius_all(6)
-		b_sb.content_margin_left = 6
-		b_sb.content_margin_right = 6
+		b_sb.bg_color = Color(0.04, 0.05, 0.08, 0.86)
+		b_sb.set_corner_radius_all(8)
+		b_sb.content_margin_left = 8
+		b_sb.content_margin_right = 8
 		b_sb.content_margin_top = 2
 		b_sb.content_margin_bottom = 2
 		badge_bg.add_theme_stylebox_override("panel", b_sb)
@@ -246,7 +250,7 @@ func _build_ui() -> void:
 
 		var badge := Label.new()
 		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		badge.add_theme_font_size_override("font_size", 11)
+		badge.add_theme_font_size_override("font_size", 15)
 		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		badge_bg.add_child(badge)
 
@@ -257,14 +261,15 @@ func _build_ui() -> void:
 		var title := Label.new()
 		title.text = str(loc["name"])
 		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		title.add_theme_font_size_override("font_size", 15)
+		title.add_theme_font_size_override("font_size", 20)
 		title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		info_h.add_child(title)
 
 		var sub := Label.new()
 		sub.text = str(loc["sub"])
-		sub.add_theme_font_size_override("font_size", 11)
-		sub.add_theme_color_override("font_color", Color(0.62, 0.66, 0.74))
+		sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		sub.add_theme_font_size_override("font_size", 15)
+		sub.add_theme_color_override("font_color", Color(0.68, 0.72, 0.80))
 		sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vb.add_child(sub)
 
@@ -292,8 +297,7 @@ func _build_ui() -> void:
 			"veil": lock_veil,
 			"title": title,
 			"sub": sub,
-			"badge": badge,
-			"center": Vector2(px + card_w * 0.5, py + card_h * 0.5)
+			"badge": badge
 		}
 
 func open_browse(current_loc_id: String) -> void:
@@ -435,12 +439,17 @@ func _on_card_pressed(loc_id: String) -> void:
 	AudioManager.play_sfx("footstep")
 	location_selected.emit(loc_id)
 
+func _card_center(loc_id: String, canvas: Control) -> Vector2:
+	var panel: Control = _cards[loc_id]["panel"]
+	return panel.get_global_rect().get_center() - canvas.global_position
+
 func _draw_city_roads(canvas: Control) -> void:
-	# 极简城市经纬网格
-	for gx: int in range(0, 1280, 64):
-		canvas.draw_line(Vector2(gx, 90), Vector2(gx, 720), Color(0.18, 0.22, 0.30, 0.12), 1.0)
-	for gy: int in range(100, 720, 64):
-		canvas.draw_line(Vector2(0, gy), Vector2(1280, gy), Color(0.18, 0.22, 0.30, 0.12), 1.0)
+	# 极简城市经纬网格（适配 720x1280 竖屏）
+	var sz: Vector2 = canvas.size
+	for gx: int in range(0, int(sz.x) + 1, 64):
+		canvas.draw_line(Vector2(gx, 100), Vector2(gx, sz.y), Color(0.18, 0.22, 0.30, 0.12), 1.0)
+	for gy: int in range(100, int(sz.y) + 1, 64):
+		canvas.draw_line(Vector2(0, gy), Vector2(sz.x, gy), Color(0.18, 0.22, 0.30, 0.12), 1.0)
 
 	# 地点间道路连线
 	for edge in ROAD_EDGES:
@@ -448,16 +457,16 @@ func _draw_city_roads(canvas: Control) -> void:
 		var b_id: String = str(edge[1])
 		if not _cards.has(a_id) or not _cards.has(b_id):
 			continue
-		var pa: Vector2 = _cards[a_id]["center"]
-		var pb: Vector2 = _cards[b_id]["center"]
+		var pa: Vector2 = _card_center(a_id, canvas)
+		var pb: Vector2 = _card_center(b_id, canvas)
 		var both_open: bool = GameState.is_location_unlocked(a_id) and GameState.is_location_unlocked(b_id)
 		var col: Color = Color(0.84, 0.72, 0.46, 0.32) if both_open else Color(0.24, 0.28, 0.36, 0.24)
 		canvas.draw_line(pa, pb, col, 2.0, true)
 
 	# 关键剧情行程高亮连线（从当前位置指向亮起目标）
 	if _travel_mode and _cards.has(_current_loc_id) and _cards.has(_required_loc_id) and _current_loc_id != _required_loc_id:
-		var p1: Vector2 = _cards[_current_loc_id]["center"]
-		var p2: Vector2 = _cards[_required_loc_id]["center"]
+		var p1: Vector2 = _card_center(_current_loc_id, canvas)
+		var p2: Vector2 = _card_center(_required_loc_id, canvas)
 		var pulse: float = 0.55 + 0.45 * sin(_pulse_time * 4.5)
 		canvas.draw_line(p1, p2, Color(0.98, 0.85, 0.52, 0.35 + 0.45 * pulse), 3.2, true)
 		var t: float = fmod(_pulse_time * 0.75, 1.0)

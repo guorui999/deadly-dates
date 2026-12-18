@@ -47,6 +47,13 @@ var _stealth_bar: HBoxContainer
 var _btn_hide: Button
 var _btn_gadget: Button
 var _lbl_hidden_badge: Label
+var _inv_bar: HBoxContainer
+var _hide_peek_overlay: Control
+var _scare_layer: Control
+var _scare_portrait: TextureRect
+var _scare_flash: ColorRect
+var _scare_timer: float = 0.0
+var _peek_tension: float = 0.0
 
 # 手机/触屏端自动启用的极简半透明虚拟按键层（电脑端自动隐藏）
 var _touch_root: Control
@@ -95,7 +102,9 @@ func _ready() -> void:
 	_build_touch_controls()
 	_refresh_touch_visibility()
 	GameState.state_changed.connect(_refresh_meta)
+	GameState.inventory_changed.connect(_refresh_inventory)
 	_refresh_meta()
+	_refresh_inventory()
 
 func _detect_mobile_or_touch() -> bool:
 	return DisplayServer.is_touchscreen_available() \
@@ -135,17 +144,17 @@ func _build_ui() -> void:
 	meta_card.add_child(tl)
 
 	_lbl_meta = Label.new()
-	_lbl_meta.custom_minimum_size = Vector2(520, 0)
+	_lbl_meta.custom_minimum_size = Vector2(500, 0)
 	_lbl_meta.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_lbl_meta.add_theme_font_size_override("font_size", 15)
+	_lbl_meta.add_theme_font_size_override("font_size", 19)
 	_lbl_meta.add_theme_color_override("font_color", Color(0.96, 0.87, 0.66))
 	tl.add_child(_lbl_meta)
 
 	_lbl_obj = Label.new()
-	_lbl_obj.custom_minimum_size = Vector2(520, 0)
+	_lbl_obj.custom_minimum_size = Vector2(500, 0)
 	_lbl_obj.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_lbl_obj.add_theme_font_size_override("font_size", 12)
-	_lbl_obj.add_theme_color_override("font_color", Color(0.86, 0.90, 0.94, 0.92))
+	_lbl_obj.add_theme_font_size_override("font_size", 16)
+	_lbl_obj.add_theme_color_override("font_color", Color(0.86, 0.90, 0.94, 0.94))
 	tl.add_child(_lbl_obj)
 
 	_bar_stamina = ProgressBar.new()
@@ -236,49 +245,46 @@ func _build_ui() -> void:
 	rh.add_child(rv)
 
 	_rel_title = Label.new()
-	_rel_title.add_theme_font_size_override("font_size", 13)
+	_rel_title.add_theme_font_size_override("font_size", 16)
 	_rel_title.add_theme_color_override("font_color", Color(0.96, 0.86, 0.56))
 	rv.add_child(_rel_title)
 
 	_rel_desc = Label.new()
-	_rel_desc.add_theme_font_size_override("font_size", 12)
+	_rel_desc.add_theme_font_size_override("font_size", 15)
 	_rel_desc.add_theme_color_override("font_color", Color(0.86, 0.90, 0.94))
 	rv.add_child(_rel_desc)
 
-	# 顶部中央：限时倒计时（置于顶栏暗色带内，不遮挡房间画面）
+	# 顶部中央：限时倒计时
 	_lbl_timer = Label.new()
 	_lbl_timer.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	_lbl_timer.offset_top = 74
+	_lbl_timer.offset_top = 84
 	_lbl_timer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_lbl_timer.add_theme_font_size_override("font_size", 17)
-	_lbl_timer.add_theme_color_override("font_color", Color(0.94, 0.84, 0.58))
+	_lbl_timer.add_theme_font_size_override("font_size", 22)
+	_lbl_timer.add_theme_color_override("font_color", Color(0.98, 0.86, 0.54))
+	_lbl_timer.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.04, 0.92))
+	_lbl_timer.add_theme_constant_override("outline_size", 4)
 	_lbl_timer.visible = false
 	add_child(_lbl_timer)
 
-	# 既视感闪回提示
+	# 既视感闪回提示（已瘦身隐藏，避免与顶栏倒计时/隐蔽状态重叠）
 	_lbl_deja = Label.new()
-	_lbl_deja.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	_lbl_deja.offset_top = 82
-	_lbl_deja.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_lbl_deja.add_theme_font_size_override("font_size", 13)
-	_lbl_deja.add_theme_color_override("font_color", Color(0.96, 0.72, 0.48))
 	_lbl_deja.visible = false
 	add_child(_lbl_deja)
 
-	# 底部悬浮半透明交互胶囊（直接浮于全屏画面底部，贴近底边不遮挡人物）
+	# 底部悬浮半透明交互胶囊（手机大字号大热区，上移避让触控键与底部字幕）
 	_interact_bar = VBoxContainer.new()
 	_interact_bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_interact_bar.offset_left = -336
 	_interact_bar.offset_right = 336
-	_interact_bar.offset_top = -234
-	_interact_bar.offset_bottom = -84
+	_interact_bar.offset_top = -316
+	_interact_bar.offset_bottom = -114
 	_interact_bar.alignment = BoxContainer.ALIGNMENT_END
-	_interact_bar.add_theme_constant_override("separation", 6)
+	_interact_bar.add_theme_constant_override("separation", 8)
 	_interact_bar.visible = false
 	add_child(_interact_bar)
 
-	_btn_evidence = _make_choice_pill(Color(0.54, 0.90, 0.72), Color(0.08, 0.14, 0.14, 0.78))
-	_btn_evidence.custom_minimum_size = Vector2(0, 38)
+	_btn_evidence = _make_choice_pill(Color(0.54, 0.90, 0.72), Color(0.08, 0.14, 0.14, 0.84))
+	_btn_evidence.custom_minimum_size = Vector2(0, 52)
 	_btn_evidence.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_btn_evidence.visible = false
 	_btn_evidence.pressed.connect(func():
@@ -289,8 +295,8 @@ func _build_ui() -> void:
 	)
 	_interact_bar.add_child(_btn_evidence)
 
-	_btn_primary = _make_choice_pill(Color(0.90, 0.78, 0.52), Color(0.08, 0.10, 0.14, 0.76))
-	_btn_primary.custom_minimum_size = Vector2(0, 38)
+	_btn_primary = _make_choice_pill(Color(0.90, 0.78, 0.52), Color(0.08, 0.10, 0.14, 0.84))
+	_btn_primary.custom_minimum_size = Vector2(0, 52)
 	_btn_primary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_btn_primary.pressed.connect(func():
 		if _current_interactable != null and is_instance_valid(_current_interactable):
@@ -300,8 +306,8 @@ func _build_ui() -> void:
 	)
 	_interact_bar.add_child(_btn_primary)
 
-	_btn_secondary = _make_choice_pill(Color(0.90, 0.78, 0.52), Color(0.08, 0.10, 0.14, 0.76))
-	_btn_secondary.custom_minimum_size = Vector2(0, 38)
+	_btn_secondary = _make_choice_pill(Color(0.90, 0.78, 0.52), Color(0.08, 0.10, 0.14, 0.84))
+	_btn_secondary.custom_minimum_size = Vector2(0, 52)
 	_btn_secondary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_btn_secondary.pressed.connect(func():
 		if _current_interactable != null and is_instance_valid(_current_interactable):
@@ -311,42 +317,42 @@ func _build_ui() -> void:
 	)
 	_interact_bar.add_child(_btn_secondary)
 
-	# 底部悬浮电影字幕（自带暗色描边与投影，直接浮于全屏实景最下方）
+	# 底部悬浮电影字幕（手机大字号 21px + 强描边）
 	_lbl_sub = Label.new()
 	_lbl_sub.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_lbl_sub.offset_top = -76
-	_lbl_sub.offset_bottom = -14
-	_lbl_sub.offset_left = 24
-	_lbl_sub.offset_right = -24
+	_lbl_sub.offset_top = -104
+	_lbl_sub.offset_bottom = -16
+	_lbl_sub.offset_left = 20
+	_lbl_sub.offset_right = -20
 	_lbl_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_lbl_sub.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_lbl_sub.autowrap_mode = TextServer.AUTOWRAP_WORD
-	_lbl_sub.add_theme_font_size_override("font_size", 16)
+	_lbl_sub.add_theme_font_size_override("font_size", 21)
 	_lbl_sub.add_theme_color_override("font_color", Color(0.98, 0.96, 0.92))
-	_lbl_sub.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.04, 0.90))
-	_lbl_sub.add_theme_constant_override("outline_size", 4)
+	_lbl_sub.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.04, 0.94))
+	_lbl_sub.add_theme_constant_override("outline_size", 5)
 	add_child(_lbl_sub)
 
-	# 潜行掩体 / 房间机关悬浮按钮条（靠近时半透明浮现于底部选项上方）
+	# 潜行掩体 / 房间机关悬浮按钮条（大热区，位于选项上方）
 	_stealth_bar = HBoxContainer.new()
 	_stealth_bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_stealth_bar.offset_left = 20
-	_stealth_bar.offset_right = -20
-	_stealth_bar.offset_top = -282
-	_stealth_bar.offset_bottom = -242
+	_stealth_bar.offset_left = 18
+	_stealth_bar.offset_right = -18
+	_stealth_bar.offset_top = -376
+	_stealth_bar.offset_bottom = -322
 	_stealth_bar.alignment = BoxContainer.ALIGNMENT_CENTER
 	_stealth_bar.add_theme_constant_override("separation", 10)
 	_stealth_bar.visible = false
 	add_child(_stealth_bar)
 
-	_btn_hide = _make_choice_pill(Color(0.86, 0.78, 0.56), Color(0.06, 0.08, 0.12, 0.82))
-	_btn_hide.custom_minimum_size = Vector2(140, 38)
+	_btn_hide = _make_choice_pill(Color(0.86, 0.78, 0.56), Color(0.06, 0.08, 0.12, 0.86))
+	_btn_hide.custom_minimum_size = Vector2(160, 50)
 	_btn_hide.visible = false
 	_btn_hide.pressed.connect(func(): stealth_hide_pressed.emit())
 	_stealth_bar.add_child(_btn_hide)
 
-	_btn_gadget = _make_choice_pill(Color(0.46, 0.88, 0.74), Color(0.06, 0.11, 0.12, 0.82))
-	_btn_gadget.custom_minimum_size = Vector2(140, 38)
+	_btn_gadget = _make_choice_pill(Color(0.46, 0.88, 0.74), Color(0.06, 0.11, 0.12, 0.86))
+	_btn_gadget.custom_minimum_size = Vector2(160, 50)
 	_btn_gadget.visible = false
 	_btn_gadget.pressed.connect(func(): stealth_gadget_pressed.emit())
 	_stealth_bar.add_child(_btn_gadget)
@@ -354,12 +360,55 @@ func _build_ui() -> void:
 	_lbl_hidden_badge = Label.new()
 	_lbl_hidden_badge.text = "● 已隐蔽在暗影中（移动或按 F 走出）"
 	_lbl_hidden_badge.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	_lbl_hidden_badge.offset_top = 82
+	_lbl_hidden_badge.offset_top = 114
 	_lbl_hidden_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_lbl_hidden_badge.add_theme_font_size_override("font_size", 13)
-	_lbl_hidden_badge.add_theme_color_override("font_color", Color(0.56, 0.90, 0.76, 0.92))
+	_lbl_hidden_badge.add_theme_font_size_override("font_size", 17)
+	_lbl_hidden_badge.add_theme_color_override("font_color", Color(0.56, 0.94, 0.78, 0.95))
+	_lbl_hidden_badge.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.04, 0.92))
+	_lbl_hidden_badge.add_theme_constant_override("outline_size", 4)
 	_lbl_hidden_badge.visible = false
 	add_child(_lbl_hidden_badge)
+
+	# 左上角元信息下方：随身物理道具悬浮栏（无道具时自动隐藏，最多显示当前持有道具）
+	_inv_bar = HBoxContainer.new()
+	_inv_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_inv_bar.position = Vector2(14, 68)
+	_inv_bar.custom_minimum_size = Vector2(0, 28)
+	_inv_bar.add_theme_constant_override("separation", 6)
+	_inv_bar.visible = false
+	add_child(_inv_bar)
+
+	# 躲藏窥视狭缝遮罩（仅躲进掩体时浮现，左右门缝暗影+中央窥视窗，增强恐怖压迫感）
+	_hide_peek_overlay = HidePeekOverlay.new()
+	_hide_peek_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_hide_peek_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hide_peek_overlay.visible = false
+	add_child(_hide_peek_overlay)
+	move_child(_hide_peek_overlay, 0)
+
+	# 短促惊吓闪影层（追逐发现 / 走廊黑影 / 死亡瞬间 0.30 秒冲击演出）
+	_scare_layer = Control.new()
+	_scare_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_scare_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_scare_layer.visible = false
+	add_child(_scare_layer)
+
+	_scare_flash = ColorRect.new()
+	_scare_flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_scare_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_scare_flash.color = Color(0.55, 0.04, 0.08, 0.42)
+	_scare_layer.add_child(_scare_flash)
+
+	_scare_portrait = TextureRect.new()
+	_scare_portrait.set_anchors_preset(Control.PRESET_CENTER)
+	_scare_portrait.offset_left = -220
+	_scare_portrait.offset_right = 220
+	_scare_portrait.offset_top = -320
+	_scare_portrait.offset_bottom = 320
+	_scare_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_scare_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_scare_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_scare_layer.add_child(_scare_portrait)
 
 	_build_phone_ping_banner()
 	_build_inspect_panel()
@@ -415,14 +464,14 @@ func _build_phone_ping_banner() -> void:
 
 	_ping_sender = Label.new()
 	_ping_sender.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ping_sender.add_theme_font_size_override("font_size", 12)
+	_ping_sender.add_theme_font_size_override("font_size", 15)
 	_ping_sender.add_theme_color_override("font_color", Color(0.48, 0.92, 0.68))
 	vb.add_child(_ping_sender)
 
 	_ping_preview = Label.new()
 	_ping_preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ping_preview.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_ping_preview.add_theme_font_size_override("font_size", 13)
+	_ping_preview.add_theme_font_size_override("font_size", 16)
 	_ping_preview.add_theme_color_override("font_color", Color(0.94, 0.95, 0.97))
 	vb.add_child(_ping_preview)
 
@@ -436,7 +485,7 @@ func _build_inspect_panel() -> void:
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.focus_mode = Control.FOCUS_NONE
 	var bg_sb := StyleBoxFlat.new()
-	bg_sb.bg_color = Color(0.02, 0.025, 0.04, 0.62)
+	bg_sb.bg_color = Color(0.02, 0.025, 0.04, 0.66)
 	bg.add_theme_stylebox_override("normal", bg_sb)
 	bg.add_theme_stylebox_override("hover", bg_sb)
 	bg.add_theme_stylebox_override("pressed", bg_sb)
@@ -449,24 +498,24 @@ func _build_inspect_panel() -> void:
 	_inspect_layer.add_child(center)
 
 	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(620, 0)
+	card.custom_minimum_size = Vector2(640, 0)
 	var csb := StyleBoxFlat.new()
 	csb.bg_color = Color(0.06, 0.07, 0.10, 0.96)
 	csb.border_color = Color(0.90, 0.78, 0.50, 0.88)
 	csb.set_border_width_all(1)
 	csb.border_width_top = 3
-	csb.set_corner_radius_all(14)
+	csb.set_corner_radius_all(16)
 	csb.content_margin_left = 24
 	csb.content_margin_right = 24
-	csb.content_margin_top = 20
-	csb.content_margin_bottom = 20
+	csb.content_margin_top = 22
+	csb.content_margin_bottom = 22
 	csb.shadow_color = Color(0, 0, 0, 0.60)
 	csb.shadow_size = 18
 	card.add_theme_stylebox_override("panel", csb)
 	center.add_child(card)
 
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 12)
+	vb.add_theme_constant_override("separation", 14)
 	card.add_child(vb)
 
 	var top_row := HBoxContainer.new()
@@ -474,7 +523,7 @@ func _build_inspect_panel() -> void:
 	vb.add_child(top_row)
 
 	_inspect_badge = Label.new()
-	_inspect_badge.add_theme_font_size_override("font_size", 12)
+	_inspect_badge.add_theme_font_size_override("font_size", 16)
 	_inspect_badge.add_theme_color_override("font_color", Color(0.48, 0.92, 0.68))
 	top_row.add_child(_inspect_badge)
 
@@ -483,20 +532,20 @@ func _build_inspect_panel() -> void:
 	top_row.add_child(sp)
 
 	_inspect_tag = Label.new()
-	_inspect_tag.add_theme_font_size_override("font_size", 12)
+	_inspect_tag.add_theme_font_size_override("font_size", 16)
 	_inspect_tag.add_theme_color_override("font_color", Color(0.76, 0.80, 0.88))
 	top_row.add_child(_inspect_tag)
 
 	_inspect_title = Label.new()
 	_inspect_title.autowrap_mode = TextServer.AUTOWRAP_WORD
-	_inspect_title.add_theme_font_size_override("font_size", 20)
+	_inspect_title.add_theme_font_size_override("font_size", 24)
 	_inspect_title.add_theme_color_override("font_color", Color(0.96, 0.87, 0.64))
 	vb.add_child(_inspect_title)
 
 	_inspect_body = Label.new()
 	_inspect_body.autowrap_mode = TextServer.AUTOWRAP_WORD
-	_inspect_body.custom_minimum_size = Vector2(560, 0)
-	_inspect_body.add_theme_font_size_override("font_size", 15)
+	_inspect_body.custom_minimum_size = Vector2(580, 0)
+	_inspect_body.add_theme_font_size_override("font_size", 19)
 	_inspect_body.add_theme_color_override("font_color", Color(0.92, 0.91, 0.88))
 	vb.add_child(_inspect_body)
 
@@ -505,16 +554,16 @@ func _build_inspect_panel() -> void:
 	vb.add_child(foot)
 
 	var btn_ok := _make_choice_pill(Color(0.90, 0.78, 0.52), Color(0.12, 0.14, 0.19, 0.94))
-	btn_ok.text = "收起线索 [E / Esc]"
-	btn_ok.custom_minimum_size = Vector2(168, 38)
+	btn_ok.text = "收起线索"
+	btn_ok.custom_minimum_size = Vector2(180, 50)
 	btn_ok.pressed.connect(close_inspect_panel)
 	foot.add_child(btn_ok)
 
 func _make_choice_pill(border_col: Color, bg_col: Color) -> Button:
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(148, 42)
-	b.add_theme_font_size_override("font_size", 15)
+	b.custom_minimum_size = Vector2(160, 52)
+	b.add_theme_font_size_override("font_size", 19)
 	b.add_theme_color_override("font_color", Color(0.98, 0.96, 0.92))
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = bg_col
@@ -601,34 +650,34 @@ func _build_touch_controls() -> void:
 
 	var dpad := HBoxContainer.new()
 	dpad.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	dpad.offset_left = 24
-	dpad.offset_top = -92
-	dpad.offset_right = 196
-	dpad.offset_bottom = -20
-	dpad.add_theme_constant_override("separation", 16)
+	dpad.offset_left = 18
+	dpad.offset_top = -104
+	dpad.offset_right = 224
+	dpad.offset_bottom = -18
+	dpad.add_theme_constant_override("separation", 14)
 	_touch_root.add_child(dpad)
-	dpad.add_child(_make_action_btn("◀", "move_left", Vector2(72, 64), Color(0.08, 0.10, 0.15, 0.62), true))
-	dpad.add_child(_make_action_btn("▶", "move_right", Vector2(72, 64), Color(0.08, 0.10, 0.15, 0.62), true))
+	dpad.add_child(_make_action_btn("◀", "move_left", Vector2(92, 78), Color(0.08, 0.10, 0.15, 0.66), true))
+	dpad.add_child(_make_action_btn("▶", "move_right", Vector2(92, 78), Color(0.08, 0.10, 0.15, 0.66), true))
 
 	var right_h := HBoxContainer.new()
 	right_h.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	right_h.offset_left = -246
-	right_h.offset_right = -20
-	right_h.offset_top = -84
-	right_h.offset_bottom = -20
+	right_h.offset_left = -286
+	right_h.offset_right = -18
+	right_h.offset_top = -94
+	right_h.offset_bottom = -18
 	right_h.alignment = BoxContainer.ALIGNMENT_END
-	right_h.add_theme_constant_override("separation", 12)
+	right_h.add_theme_constant_override("separation", 10)
 	_touch_root.add_child(right_h)
-	right_h.add_child(_make_action_btn("手电", "flashlight", Vector2(64, 56), Color(0.10, 0.13, 0.20, 0.64), false))
-	right_h.add_child(_make_action_btn("冲刺", "sprint", Vector2(64, 56), Color(0.16, 0.20, 0.30, 0.68), true))
-	right_h.add_child(_make_action_btn("屏息", "hold_breath", Vector2(68, 56), Color(0.18, 0.14, 0.22, 0.68), true))
+	right_h.add_child(_make_action_btn("手电", "flashlight", Vector2(82, 68), Color(0.10, 0.13, 0.20, 0.68), false))
+	right_h.add_child(_make_action_btn("冲刺", "sprint", Vector2(82, 68), Color(0.16, 0.20, 0.30, 0.72), true))
+	right_h.add_child(_make_action_btn("屏息", "hold_breath", Vector2(86, 68), Color(0.18, 0.14, 0.22, 0.72), true))
 
 func _make_action_btn(label_txt: String, action_name: String, min_sz: Vector2, bg_col: Color, holdable: bool) -> Button:
 	var btn := Button.new()
 	btn.text = label_txt
 	btn.custom_minimum_size = min_sz
 	btn.focus_mode = Control.FOCUS_NONE
-	btn.add_theme_font_size_override("font_size", 14)
+	btn.add_theme_font_size_override("font_size", 18)
 	btn.add_theme_color_override("font_color", Color(0.95, 0.96, 0.98))
 
 	var sb := StyleBoxFlat.new()
@@ -687,12 +736,9 @@ func show_subtitle(text: String, duration: float = 4.2, col: Color = Color(0.96,
 	_lbl_sub.add_theme_color_override("font_color", col)
 	_sub_timer = duration
 
-func show_deja_vu(death_id: int) -> void:
-	var txt: String = GameState.get_deja_vu_hint(death_id)
-	if txt != "":
-		_lbl_deja.text = txt
-		_lbl_deja.visible = true
-		_deja_timer = 5.0
+func show_deja_vu(_death_id: int) -> void:
+	# 已精简顶部既视感飘字，避免与倒计时/道具栏叠字；既视感线索统一保留在死亡页与轮回残影中
+	pass
 
 func set_countdown(text: String) -> void:
 	if text == "":
@@ -714,6 +760,55 @@ func set_stealth_prompts(hide_txt: String, gadget_txt: String, is_hidden: bool) 
 		_btn_gadget.text = pf_g + gadget_txt
 	_stealth_bar.visible = _btn_hide.visible or _btn_gadget.visible
 	_lbl_hidden_badge.visible = is_hidden
+	if _hide_peek_overlay:
+		_hide_peek_overlay.visible = is_hidden
+
+func set_stealth_tension(tension: float) -> void:
+	_peek_tension = clampf(tension, 0.0, 1.0)
+	if _hide_peek_overlay and _hide_peek_overlay.visible:
+		_hide_peek_overlay.set("tension", _peek_tension)
+		_hide_peek_overlay.queue_redraw()
+
+func trigger_jumpscare(char_id: String, intensity: float = 1.0) -> void:
+	if DisplayServer.get_name() == "headless" or _scare_layer == null:
+		return
+	var tex: Texture2D = GameAssets.get_portrait(char_id)
+	_scare_portrait.texture = tex
+	_scare_portrait.visible = (tex != null)
+	_scare_portrait.modulate = Color(1.0, 0.35, 0.38, clampf(0.42 + intensity * 0.48, 0.35, 0.92))
+	_scare_flash.color = Color(0.65, 0.04, 0.08, clampf(0.18 + intensity * 0.36, 0.16, 0.56))
+	_scare_layer.visible = true
+	_scare_layer.modulate.a = 1.0
+	_scare_timer = 0.22 + intensity * 0.12
+
+func _refresh_inventory() -> void:
+	if _inv_bar == null:
+		return
+	for c in _inv_bar.get_children():
+		c.queue_free()
+	var items: Array = GameState.get_inventory_list()
+	_inv_bar.visible = not items.is_empty()
+	for i in range(mini(items.size(), 3)):
+		var it: Dictionary = items[i]
+		var chip := PanelContainer.new()
+		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.08, 0.10, 0.15, 0.84)
+		sb.border_color = Color(0.92, 0.80, 0.50, 0.78)
+		sb.set_border_width_all(1)
+		sb.set_corner_radius_all(8)
+		sb.content_margin_left = 8
+		sb.content_margin_right = 9
+		sb.content_margin_top = 3
+		sb.content_margin_bottom = 3
+		chip.add_theme_stylebox_override("panel", sb)
+		var lbl := Label.new()
+		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lbl.text = "◆ %s" % str(it.get("name", "道具"))
+		lbl.add_theme_font_size_override("font_size", 15)
+		lbl.add_theme_color_override("font_color", Color(0.98, 0.90, 0.68))
+		chip.add_child(lbl)
+		_inv_bar.add_child(chip)
 
 func show_phone_ping(sender: String, preview: String, contact_name: String = "") -> void:
 	if _ping_btn == null:
@@ -781,3 +876,42 @@ func _process(delta: float) -> void:
 			_ping_btn.modulate.a = maxf(0.0, _ping_timer / 0.6)
 		if _ping_timer <= 0.0:
 			_ping_btn.visible = false
+	if _scare_timer > 0.0:
+		_scare_timer -= delta
+		if _scare_layer:
+			_scare_layer.modulate.a = clampf(_scare_timer / 0.24, 0.0, 1.0)
+			if _scare_portrait and _scare_portrait.visible:
+				_scare_portrait.position = Vector2(randf_range(-12.0, 12.0), randf_range(-8.0, 8.0))
+			if _scare_timer <= 0.0:
+				_scare_layer.visible = false
+				if _scare_portrait:
+					_scare_portrait.position = Vector2.ZERO
+
+class HidePeekOverlay extends Control:
+	var tension: float = 0.0
+	var _t: float = 0.0
+	func _process(delta: float) -> void:
+		if visible:
+			_t += delta
+			queue_redraw()
+	func _draw() -> void:
+		var w: float = size.x
+		var h: float = size.y
+		var breath: float = sin(_t * (2.6 + tension * 4.2)) * 8.0
+		var slit_w: float = clampf(w * 0.24 - tension * 22.0 + breath * 0.4, 86.0, 185.0)
+		# 左右门缝/柜壁暗影（中央留出窥视视野窗，不遮挡潜行观察）
+		draw_rect(Rect2(0, 0, slit_w, h), Color(0.015, 0.018, 0.028, 0.78), true)
+		draw_rect(Rect2(w - slit_w, 0, slit_w, h), Color(0.015, 0.018, 0.028, 0.78), true)
+		# 竖向柜门百叶暗条纹理
+		for i in range(4):
+			var lx: float = slit_w - 18.0 - float(i) * 26.0
+			if lx > 0.0:
+				draw_line(Vector2(lx, 0), Vector2(lx, h), Color(0.0, 0.0, 0.0, 0.45), 4.0)
+			var rx: float = (w - slit_w) + 18.0 + float(i) * 26.0
+			if rx < w:
+				draw_line(Vector2(rx, 0), Vector2(rx, h), Color(0.0, 0.0, 0.0, 0.45), 4.0)
+		# 追踪者擦肩逼近时的暗红心跳边缘辉光
+		if tension > 0.35:
+			var a: float = (tension - 0.35) * (0.45 + 0.25 * sin(_t * 9.0))
+			draw_line(Vector2(slit_w, 0), Vector2(slit_w, h), Color(0.88, 0.14, 0.18, a), 5.0)
+			draw_line(Vector2(w - slit_w, 0), Vector2(w - slit_w, h), Color(0.88, 0.14, 0.18, a), 5.0)

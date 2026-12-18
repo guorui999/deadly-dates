@@ -108,6 +108,9 @@ func get_anim_sheet(char_id: String, anim_name: String) -> Texture2D:
 	return _load_tex("sprites/anim/%s_%s.png" % [key, anim_name], false)
 
 func get_portrait(char_id: String) -> Texture2D:
+	var tex: Texture2D = _load_tex("portraits/%s.png" % char_id, false)
+	if tex != null:
+		return tex
 	var key: String = char_id
 	if key == "mirror_luchen":
 		key = "luchen"
@@ -132,13 +135,17 @@ func get_portrait_by_speaker(speaker: String) -> Texture2D:
 		return get_portrait("xiaoman")
 	if "知夏" in speaker:
 		return get_portrait("zhixia")
-	if "清欢" in speaker or "晚晴" in speaker or "许老师" in speaker:
+	if "晚晴" in speaker:
+		return get_portrait("wanqing")
+	if "清欢" in speaker or "许老师" in speaker:
 		return get_portrait("qinghuan")
 	if "青岚" in speaker:
 		return get_portrait("guqinglan")
 	if "裂面" in speaker or "女鬼" in speaker:
 		return get_portrait("faceless_ghost")
-	if "陆沉" in speaker or "镜中" in speaker or speaker == "我":
+	if "镜中" in speaker:
+		return get_portrait("mirror_luchen")
+	if "陆沉" in speaker or speaker == "我":
 		return get_portrait("luchen")
 	return null
 

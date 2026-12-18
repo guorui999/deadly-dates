@@ -143,18 +143,18 @@ func _build_ui() -> void:
 	_stage_mood_tag.offset_top = -24
 	_stage_mood_tag.offset_bottom = -2
 	_stage_mood_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_stage_mood_tag.add_theme_font_size_override("font_size", 11)
+	_stage_mood_tag.add_theme_font_size_override("font_size", 15)
 	_stage_mood_tag.add_theme_color_override("font_color", Color(0.95, 0.88, 0.72, 0.92))
 	_stage_mood_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bust_clip.add_child(_stage_mood_tag)
 
-	# 底部紧凑现代暗黑毛玻璃对话栏（适配 720x1280 竖屏下控制台区域）
+	# 底部现代暗黑毛玻璃对话栏（适配 720x1280 手机大字号阅读）
 	_caption_box = PanelContainer.new()
 	_caption_box.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_caption_box.offset_left = -340
-	_caption_box.offset_right = 340
-	_caption_box.offset_top = -156
-	_caption_box.offset_bottom = -20
+	_caption_box.offset_left = -342
+	_caption_box.offset_right = 342
+	_caption_box.offset_top = -204
+	_caption_box.offset_bottom = -18
 	_caption_box.visible = false
 	var cb_sb := StyleBoxFlat.new()
 	cb_sb.bg_color = Color(0.04, 0.05, 0.08, 0.78)
@@ -204,7 +204,7 @@ func _build_ui() -> void:
 	cv.add_child(top_h)
 
 	_lbl_speaker = Label.new()
-	_lbl_speaker.add_theme_font_size_override("font_size", 15)
+	_lbl_speaker.add_theme_font_size_override("font_size", 20)
 	_lbl_speaker.add_theme_color_override("font_color", Color(0.96, 0.80, 0.50))
 	_lbl_speaker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_h.add_child(_lbl_speaker)
@@ -213,8 +213,9 @@ func _build_ui() -> void:
 	btn_skip.text = "跳过 >>"
 	btn_skip.flat = true
 	btn_skip.focus_mode = Control.FOCUS_NONE
-	btn_skip.add_theme_font_size_override("font_size", 12)
-	btn_skip.add_theme_color_override("font_color", Color(0.68, 0.72, 0.78, 0.82))
+	btn_skip.custom_minimum_size = Vector2(108, 38)
+	btn_skip.add_theme_font_size_override("font_size", 17)
+	btn_skip.add_theme_color_override("font_color", Color(0.76, 0.80, 0.88, 0.90))
 	btn_skip.add_theme_color_override("font_hover_color", Color(0.98, 0.88, 0.62))
 	btn_skip.pressed.connect(_trigger_skip)
 	top_h.add_child(btn_skip)
@@ -226,14 +227,14 @@ func _build_ui() -> void:
 	_lbl_text = Label.new()
 	_lbl_text.autowrap_mode = TextServer.AUTOWRAP_WORD
 	_lbl_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_lbl_text.add_theme_font_size_override("font_size", 17)
-	_lbl_text.add_theme_color_override("font_color", Color(0.95, 0.94, 0.90))
+	_lbl_text.add_theme_font_size_override("font_size", 23)
+	_lbl_text.add_theme_color_override("font_color", Color(0.96, 0.95, 0.92))
 	text_row.add_child(_lbl_text)
 
 	_lbl_next = Label.new()
 	_lbl_next.text = "▼"
 	_lbl_next.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	_lbl_next.add_theme_font_size_override("font_size", 14)
+	_lbl_next.add_theme_font_size_override("font_size", 18)
 	_lbl_next.add_theme_color_override("font_color", Color(0.95, 0.82, 0.52, 0.80))
 	text_row.add_child(_lbl_next)
 

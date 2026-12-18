@@ -4,6 +4,7 @@ signal state_changed
 signal death_triggered(death_id: int)
 signal ending_triggered(ending_id: String)
 signal clue_unlocked(clue_text: String)
+signal inventory_changed
 
 const SAVE_PATH := "user://deadly_dates_meta.json"
 
@@ -79,16 +80,46 @@ var game_step_drafts: bool = false   # Day 3
 var game_step_promo: bool = false    # Day 5
 var game_step_theme_song: bool = false # Day 6
 
-# 运行中临时标志
+# 运行中临时标志与随身物理道具背包（当轮回内拾取、携带并在场景目标处使用）
 var saw_password_door_crack: bool = false
 var knows_baijin_eden_intel: bool = false
 var mirrors_sealed_count: int = 0
+var inventory_items: Dictionary = {} # item_id -> {name, icon, desc, day}
+var used_items: Dictionary = {} # item_id -> true
 
 var ui_theme: Theme
 
 func _ready() -> void:
 	ui_theme = StoryData.build_horror_theme()
 	load_meta()
+	_apply_web_mobile_guards()
+
+func _apply_web_mobile_guards() -> void:
+	if not OS.has_feature("web"):
+		return
+	JavaScriptBridge.eval("""
+		(function(){
+			if (window.__ddMobileGuardInstalled) return;
+			window.__ddMobileGuardInstalled = true;
+			var block = function(e){
+				if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+				e.preventDefault();
+			};
+			['contextmenu','selectstart','dragstart','dblclick','gesturestart','gesturechange','gestureend'].forEach(function(ev){
+				window.addEventListener(ev, block, {passive: false, capture: true});
+				document.addEventListener(ev, block, {passive: false, capture: true});
+			});
+			var c = document.getElementById('canvas') || document.querySelector('canvas');
+			if (c) {
+				c.oncontextmenu = function(e){ e.preventDefault(); return false; };
+				c.style.webkitTouchCallout = 'none';
+				c.style.webkitUserSelect = 'none';
+				c.style.userSelect = 'none';
+				c.style.touchAction = 'none';
+				c.style.webkitTapHighlightColor = 'transparent';
+			}
+		})();
+	""")
 
 func reset_run(start_day: int = 1) -> void:
 	current_day = clampi(start_day, 1, 7)
@@ -136,6 +167,9 @@ func reset_run(start_day: int = 1) -> void:
 	saw_password_door_crack = pre
 	knows_baijin_eden_intel = false
 	mirrors_sealed_count = 0
+	inventory_items.clear()
+	used_items.clear()
+	inventory_changed.emit()
 	state_changed.emit()
 
 func set_day_meta(day: int, time_str: String, loc_name: String, objective: String) -> void:
@@ -183,6 +217,35 @@ func has_clue(clue_id: String) -> bool:
 
 func get_clue_count() -> int:
 	return discovered_clues.size()
+
+func add_item(item_id: String, item_name: String, icon_tag: String, desc: String, day: int = 1) -> bool:
+	if item_id == "" or inventory_items.has(item_id) or used_items.has(item_id):
+		return false
+	inventory_items[item_id] = {"id": item_id, "name": item_name, "icon": icon_tag, "desc": desc, "day": day}
+	inventory_changed.emit()
+	state_changed.emit()
+	return true
+
+func has_item(item_id: String) -> bool:
+	return inventory_items.has(item_id)
+
+func is_item_used(item_id: String) -> bool:
+	return used_items.has(item_id)
+
+func use_item(item_id: String) -> bool:
+	if not inventory_items.has(item_id):
+		return false
+	inventory_items.erase(item_id)
+	used_items[item_id] = true
+	inventory_changed.emit()
+	state_changed.emit()
+	return true
+
+func get_inventory_list() -> Array:
+	var out: Array = []
+	for k in inventory_items.keys():
+		out.append(inventory_items[k])
+	return out
 
 func _seed_unlocked_locations_for_day(day: int) -> void:
 	unlocked_locations["apartment_1402"] = true

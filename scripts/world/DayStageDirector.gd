@@ -132,6 +132,19 @@ func _ready() -> void:
 	_stealth_ctrl.stealth_feedback.connect(func(msg: String):
 		hud.show_subtitle(msg, 3.2, Color(0.95, 0.88, 0.68))
 	)
+	_stealth_ctrl.proximity_tension_changed.connect(func(tension: float, is_chasing: bool, mist_active: bool):
+		hud.set_stealth_tension(tension)
+		if tension > 0.25:
+			_blood_pulse = maxf(_blood_pulse, tension * (0.48 if is_chasing else 0.28))
+		if mist_active:
+			_glitch_amount = maxf(_glitch_amount, 0.26)
+		elif not is_chasing:
+			_glitch_amount = maxf(0.0, _glitch_amount - 0.04)
+	)
+	_stealth_ctrl.scare_flash_requested.connect(func(stalker_id: String, intensity: float):
+		hud.trigger_jumpscare(stalker_id, intensity)
+		trigger_camera_shake(7.0 + intensity * 7.0, 0.24)
+	)
 	hud.stealth_hide_pressed.connect(func(): _stealth_ctrl.try_toggle_hide(player))
 	hud.stealth_gadget_pressed.connect(func(): _stealth_ctrl.try_use_gadget(player))
 	phone_ui.chapter_jump_requested.connect(_on_chapter_jump)
@@ -444,6 +457,7 @@ func _load_stage(stage_id: String) -> void:
 			GameState.set_day_meta(2, "08:25", "小区门口斑马线 → 碎镜暗巷", "向右过斑马线！引擎轰鸣时立刻冲刺（PC按 Shift）闪避！")
 			hud.show_subtitle("低头翻看隐身小号走出大门……右侧马路突然传来刺耳的引擎轰鸣！", 4.5, Color(0.98, 0.65, 0.45))
 			hud.show_deja_vu(2)
+			_spawn_interactable("d2_street_newsstand", 325, "翻看路边报刊亭的 04/14 旧社会版报纸", "", false, Color(0.76, 0.88, 0.98))
 			_spawn_interactable("d2_alley_mirror", 1220, "靠近碎裂的落地大镜（前往星渊互动）")
 
 		"day2_office":
@@ -515,6 +529,8 @@ func _load_stage(stage_id: String) -> void:
 			var st := _spawn_npc("sutang", "苏棠", 560, -1, true)
 			st.say("伤害无法愈合，学长最好选个不那么痛的死法。", 4.5)
 			_spawn_interactable("d3_monitor_drafts", 560, "收下 7 张草稿并擦掉显示器上的指纹", "趴在工位上午睡一会儿", true)
+			_spawn_interactable("d3_office_shredder", 760, "翻找打印室碎纸机里的 04/14 残页", "", false, Color(0.76, 0.88, 0.98))
+			_spawn_interactable("d3_office_fuse_peek", 1140, "凑近观察走廊闪烁的杂物室老电箱", "", false, Color(0.95, 0.72, 0.56))
 			_spawn_interactable("d3_enter_storage", 1360, "前往走廊尽头的闹鬼杂物室")
 			hud.show_deja_vu(6)
 
@@ -575,6 +591,7 @@ func _load_stage(stage_id: String) -> void:
 			_spawn_interactable("d4_pink_coffee", 420, "倒掉贴着粉色“谢谢”便签的咖啡", "直接喝下咖啡", false)
 			_spawn_interactable("d4_hack_pc", 620, "翻查苏棠加密电脑（桌历圈着 04/14）")
 			_spawn_interactable("d4_evening_depart", 1200, "独自送微醺的沈曼回豪宅", "带苏棠同赴沈曼的私人酒局", false)
+			_spawn_interactable("d4_peephole_door", 1330, "先贴近安全通道门玻璃缝窥视门外动静", "", false, Color(0.76, 0.88, 0.98))
 			_spawn_interactable("d4_fire_door", 1420, "深夜强闯反锁的安全通道门")
 			hud.show_deja_vu(16)
 
@@ -756,6 +773,22 @@ func _spawn_stage_clues(stage_id: String) -> void:
 		var prefix: String = "重看：" if GameState.has_clue(cid) else "调查："
 		var it := _spawn_interactable(cid, float(c["x"]), prefix + str(c["prompt"]), "", false, Color(0.76, 0.88, 0.98))
 		it.interact_radius = 96.0
+	# 可拾取的物理道具
+	var pickups: Array = _ExpData.STAGE_PICKUPS.get(stage_id, [])
+	for p in pickups:
+		var pid: String = str(p["id"])
+		if not GameState.has_item(pid) and not GameState.is_item_used(pid):
+			var pit := _spawn_interactable(pid, float(p["x"]), "拾取：" + str(p["prompt"]), "", false, Color(0.96, 0.84, 0.44))
+			pit.interact_radius = 92.0
+	# 实体道具使用目标点（暗格、档案柜、老电箱、镜面封印等）
+	var targets: Array = _ExpData.STAGE_ITEM_TARGETS.get(stage_id, [])
+	for tg in targets:
+		var tid: String = str(tg["id"])
+		var req: String = str(tg["requires_item"])
+		if not GameState.is_item_used(req):
+			var p_txt: String = str(tg["unlocked_prompt"]) if GameState.has_item(req) else str(tg["locked_prompt"])
+			var tit := _spawn_interactable(tid, float(tg["x"]), p_txt, "", false, Color(0.54, 0.92, 0.74))
+			tit.interact_radius = 96.0
 	# 死后轮回残影：只有真正死过对应死法后，重来该场景才会刷出淡紫色记忆残影！
 	var echo: Dictionary = _ExpData.DEATH_ECHOES.get(stage_id, {})
 	if not echo.is_empty() and GameState.discovered_deaths.has(str(echo["death_id"])):
@@ -813,6 +846,55 @@ func _on_evidence_counter(interact_id: String) -> void:
 # ============================================================================
 # 实操交互核心路由
 # ============================================================================
+func _handle_pickup_interact(item_id: String) -> void:
+	var pickups: Array = _ExpData.STAGE_PICKUPS.get(_stage_id, [])
+	for p in pickups:
+		if str(p["id"]) == item_id:
+			GameState.add_item(item_id, str(p["name"]), str(p["icon"]), str(p["desc"]), int(p["day"]))
+			AudioManager.play_sfx("clue")
+			_disable_interactable(item_id)
+			hud.show_subtitle("获得随身道具：%s %s —— %s" % [str(p["icon"]), str(p["name"]), str(p["desc"])], 4.6, Color(0.98, 0.90, 0.62))
+			# 动态刷新本场景对应目标点的解锁提示
+			var targets: Array = _ExpData.STAGE_ITEM_TARGETS.get(_stage_id, [])
+			for tg in targets:
+				if str(tg["requires_item"]) == item_id:
+					for it in _interactables:
+						if it.interact_id == str(tg["id"]):
+							it.prompt_primary = str(tg["unlocked_prompt"])
+			return
+
+func _handle_item_target_interact(target_id: String) -> void:
+	var targets: Array = _ExpData.STAGE_ITEM_TARGETS.get(_stage_id, [])
+	for tg in targets:
+		if str(tg["id"]) == target_id:
+			var req: String = str(tg["requires_item"])
+			if not GameState.has_item(req):
+				AudioManager.play_sfx("interact")
+				hud.show_subtitle(str(tg["locked_hint"]), 4.2, Color(0.95, 0.86, 0.68))
+				return
+			GameState.use_item(req)
+			_disable_interactable(target_id)
+			AudioManager.play_sfx("unlock")
+			trigger_camera_shake(5.0, 0.20)
+			var is_new: bool = GameState.add_clue(str(tg["reward_clue_id"]), int(tg["day"]), str(tg["reward_title"]), str(tg["reward_detail"]), str(tg["reward_heroine"]))
+			# 真实场景物理收益联动
+			if target_id == "use_d3_fusebox":
+				darkness_overlay.color.a = minf(darkness_overlay.color.a, 0.42)
+				if _stealth_ctrl:
+					_stealth_ctrl.apply_item_weaken("lights_boost")
+			elif target_id == "use_d5_ward_mirror":
+				if _stealth_ctrl:
+					_stealth_ctrl.apply_item_weaken("slow_and_stun")
+			elif target_id == "use_d6_purifier":
+				if _stealth_ctrl:
+					_stealth_ctrl.apply_item_weaken("suppress_mist")
+			elif target_id == "use_d7_altar":
+				_mirror_hp = maxi(1, _mirror_hp - 1)
+				if _stealth_ctrl:
+					_stealth_ctrl.apply_item_weaken("slow_and_stun")
+			hud.show_inspect_panel(str(tg["reward_title"]), str(tg["reward_detail"]), str(tg["reward_heroine"]), is_new)
+			return
+
 func _on_interact(id: String, is_sec: bool) -> void:
 	if _stage_locked:
 		return
@@ -824,8 +906,33 @@ func _on_interact(id: String, is_sec: bool) -> void:
 	if id.begins_with("echo_"):
 		_handle_echo_interact(id)
 		return
+	if id.begins_with("item_"):
+		_handle_pickup_interact(id)
+		return
+	if id.begins_with("use_"):
+		_handle_item_target_interact(id)
+		return
 
 	match id:
+		"d2_street_newsstand":
+			AudioManager.play_sfx("interact")
+			var n_new: bool = GameState.add_clue("clue_d2_newsstand", 2, "04/14 凌晨车祸简讯", "报刊亭角落的旧晚报写着：4 月 14 日凌晨 04:14，城郊环线发生一起蹊跷单车事故，肇事车辆现场未留刹车痕，伤者身份被私立美学机构接管。", "未知")
+			hud.show_inspect_panel("04/14 凌晨车祸简讯", "报刊亭角落的旧晚报写着：4 月 14 日凌晨 04:14，城郊环线发生一起蹊跷单车事故，肇事车辆现场未留刹车痕，伤者身份被私立美学机构接管。", "未知", n_new)
+		"d3_office_shredder":
+			AudioManager.play_sfx("clue")
+			var s_new: bool = GameState.add_clue("clue_d3_shredder", 3, "碎纸机拼合的加班单", "你从碎纸篓里拼出半张带红章的加班审批单：04/14 凌晨 02:30，原主陆沉曾最后一次刷卡进出公司，随后直奔城郊方向。", "苏棠 / 沈曼")
+			hud.show_inspect_panel("碎纸机拼合的加班单", "你从碎纸篓里拼出半张带红章的加班审批单：04/14 凌晨 02:30，原主陆沉曾最后一次刷卡进出公司，随后直奔城郊方向。", "苏棠 / 沈曼", s_new)
+		"d3_office_fuse_peek":
+			_disable_interactable("d3_office_fuse_peek")
+			AudioManager.play_sfx("door_bang")
+			hud.trigger_jumpscare("faceless_ghost", 0.72)
+			trigger_camera_shake(9.0, 0.28)
+			hud.show_subtitle("滋啦！电箱火花爆闪的一瞬，杂物室门缝里似乎有一张没有五官的苍白脸贴着玻璃一闪而过！", 4.8, Color(0.98, 0.68, 0.62))
+		"d4_peephole_door":
+			AudioManager.play_sfx("whisper")
+			hud.trigger_jumpscare("baijin", 0.52)
+			trigger_camera_shake(6.0, 0.22)
+			hud.show_subtitle("透过狭窄门缝，你看见楼梯间阴影里站着一抹纯白大褂的轮廓——此刻强闯安全通道门必死无疑！", 4.8, Color(0.96, 0.74, 0.64))
 		# ---- DAY 1 ----
 		"d1_thank_linwei":
 			_countdown_tag = ""
@@ -1028,13 +1135,16 @@ func _on_interact(id: String, is_sec: bool) -> void:
 		"d3_take_broom":
 			_has_broom = true
 			room_art.extra_state["has_broom"] = true
+			GameState.add_item("item_d3_broom", "长柄木扫把", "🧹", "可用于远距离挑开废纸堆下的重货架鱼线机关。", 3)
+			AudioManager.play_sfx("clue")
 			_disable_interactable("d3_take_broom")
-			hud.show_subtitle("拾起了墙角的长柄扫把。", 3.5)
+			hud.show_subtitle("获得道具：🧹 长柄木扫把，可远距离拆解废纸堆机关！", 3.8, Color(0.98, 0.90, 0.62))
 
 		"d3_disarm_shelf":
 			if is_sec or not _has_broom:
 				GameState.trigger_death(7)
 				return
+			GameState.use_item("item_d3_broom")
 			room_art.extra_state["shelf_fallen"] = true
 			AudioManager.play_sfx("door_bang")
 			trigger_camera_shake(9.0, 0.25)
@@ -1043,7 +1153,7 @@ func _on_interact(id: String, is_sec: bool) -> void:
 			var sm := _spawn_npc("shenman", "沈曼", 480, 1, false)
 			sm.say("你……竟然主动拦住苏棠替我圆场？", 4.0)
 			_disable_interactable("d3_disarm_shelf")
-			hud.show_subtitle("你用扫把远距离触发机关并替沈曼留足体面！现在去最右侧清扫蒙布古镜。", 4.5)
+			hud.show_subtitle("你用长柄扫把远距离挑断鱼线并替沈曼留足体面！现在去最右侧清扫蒙布古镜。", 4.5)
 
 		"d3_antique_mirror":
 			_disable_interactable("d3_antique_mirror")
@@ -1427,7 +1537,9 @@ func _on_death_triggered(death_id: int) -> void:
 	city_map_ui.is_open = false
 	hud.close_inspect_panel()
 	AudioManager.set_heartbeat(0.0)
-	trigger_camera_shake(12.0, 0.32)
+	AudioManager.play_sfx("tinnitus", 0.0)
+	hud.trigger_jumpscare("faceless_ghost", 0.95)
+	trigger_camera_shake(14.0, 0.34)
 	death_screen.show_death(death_id, GameState.last_death_was_new)
 
 func _on_ending_triggered(ending_id: String) -> void:

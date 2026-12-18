@@ -49,18 +49,18 @@ func _build_ui() -> void:
 
 	_lbl_cat = Label.new()
 	_lbl_cat.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_lbl_cat.add_theme_font_size_override("font_size", 16)
+	_lbl_cat.add_theme_font_size_override("font_size", 20)
 	vbox.add_child(_lbl_cat)
 
 	_lbl_title = Label.new()
 	_lbl_title.autowrap_mode = TextServer.AUTOWRAP_WORD
 	_lbl_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_lbl_title.add_theme_font_size_override("font_size", 32)
+	_lbl_title.add_theme_font_size_override("font_size", 34)
 	vbox.add_child(_lbl_title)
 
 	_lbl_body = Label.new()
 	_lbl_body.autowrap_mode = TextServer.AUTOWRAP_WORD
-	_lbl_body.add_theme_font_size_override("font_size", 18)
+	_lbl_body.add_theme_font_size_override("font_size", 22)
 	_lbl_body.add_theme_color_override("font_color", Color(0.92, 0.90, 0.86))
 	vbox.add_child(_lbl_body)
 
@@ -71,12 +71,14 @@ func _build_ui() -> void:
 	_lbl_stats = Label.new()
 	_lbl_stats.autowrap_mode = TextServer.AUTOWRAP_WORD
 	_lbl_stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_lbl_stats.add_theme_font_size_override("font_size", 14)
+	_lbl_stats.add_theme_font_size_override("font_size", 18)
 	_lbl_stats.add_theme_color_override("font_color", Color(0.72, 0.78, 0.82))
 	vbox.add_child(_lbl_stats)
 
 	var btn := Button.new()
 	btn.text = "返回标题界面"
+	btn.custom_minimum_size = Vector2(240, 56)
+	btn.add_theme_font_size_override("font_size", 20)
 	btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	btn.pressed.connect(func(): visible = false; return_title_requested.emit())
 	vbox.add_child(btn)

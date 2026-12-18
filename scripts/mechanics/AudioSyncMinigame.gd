@@ -83,15 +83,15 @@ func _build_ui() -> void:
 	var title := Label.new()
 	title.text = "公司录音棚 · 《诅咒主题曲》母带混音台"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 21)
+	title.add_theme_font_size_override("font_size", 24)
 	title.add_theme_color_override("font_color", Color(0.96, 0.84, 0.54))
 	vbox.add_child(title)
 
 	var desc := Label.new()
-	desc.text = "拖动四条呼吸音轨，观察右侧示波器并听辨音色——当红噪收敛为【翠绿纯波】即进入共振区，全部锁定后按下录制母带。"
+	desc.text = "拖动四条呼吸音轨，当红噪收敛为【翠绿纯波】即进入共振区，全部锁定后按下录制母带。"
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD
-	desc.add_theme_font_size_override("font_size", 13)
-	desc.add_theme_color_override("font_color", Color(0.80, 0.84, 0.90))
+	desc.add_theme_font_size_override("font_size", 17)
+	desc.add_theme_color_override("font_color", Color(0.84, 0.88, 0.94))
 	vbox.add_child(desc)
 
 	var names := [
@@ -102,7 +102,7 @@ func _build_ui() -> void:
 	]
 	for i in range(4):
 		var row_v := VBoxContainer.new()
-		row_v.add_theme_constant_override("separation", 4)
+		row_v.add_theme_constant_override("separation", 6)
 		vbox.add_child(row_v)
 
 		var head := HBoxContainer.new()
@@ -110,12 +110,12 @@ func _build_ui() -> void:
 		var lbl := Label.new()
 		lbl.text = names[i]
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		lbl.add_theme_font_size_override("font_size", 14)
+		lbl.add_theme_font_size_override("font_size", 18)
 		head.add_child(lbl)
 
 		var led := Label.new()
 		led.text = "● 失谐杂波"
-		led.add_theme_font_size_override("font_size", 12)
+		led.add_theme_font_size_override("font_size", 16)
 		led.add_theme_color_override("font_color", Color(0.92, 0.36, 0.36))
 		head.add_child(led)
 		_leds.append(led)
@@ -128,6 +128,7 @@ func _build_ui() -> void:
 		sl.min_value = 0
 		sl.max_value = 100
 		sl.value = 10 + i * 18
+		sl.custom_minimum_size = Vector2(0, 34)
 		sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var idx := i
@@ -136,13 +137,13 @@ func _build_ui() -> void:
 		_sliders.append(sl)
 
 		var wave := TrackWaveView.new()
-		wave.custom_minimum_size = Vector2(180, 34)
+		wave.custom_minimum_size = Vector2(180, 38)
 		ctrl_row.add_child(wave)
 		_waves.append(wave)
 
 	_status_lbl = Label.new()
 	_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_status_lbl.add_theme_font_size_override("font_size", 15)
+	_status_lbl.add_theme_font_size_override("font_size", 18)
 	vbox.add_child(_status_lbl)
 
 	var hbox := HBoxContainer.new()
@@ -152,7 +153,8 @@ func _build_ui() -> void:
 
 	var btn_ok := Button.new()
 	btn_ok.text = "对齐并录制母带"
-	btn_ok.custom_minimum_size = Vector2(170, 40)
+	btn_ok.add_theme_font_size_override("font_size", 19)
+	btn_ok.custom_minimum_size = Vector2(210, 54)
 	btn_ok.pressed.connect(_on_record_pressed)
 	hbox.add_child(btn_ok)
 

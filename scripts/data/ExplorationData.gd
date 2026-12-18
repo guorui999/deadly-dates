@@ -623,3 +623,194 @@ static func get_unlocked_counter(interact_id: String, discovered_clues: Dictiona
 		if discovered_clues.has(str(cid)):
 			return cfg
 	return {}
+
+# ============================================================================
+# 随身物理道具链（真正可拾取、显示在背包栏、带到目标点使用的实体解谜闭环）
+# ============================================================================
+const STAGE_PICKUPS: Dictionary = {
+	"day1_bedroom": [
+		{
+			"id": "item_d1_key",
+			"x": 430.0,
+			"day": 1,
+			"name": "黄铜暗格钥匙",
+			"icon": "🔑",
+			"prompt": "拾取茶几底的黄铜暗格钥匙",
+			"desc": "沾着茶渍的小铜钥匙，能打开客厅电视柜最下层的反锁暗格。"
+		}
+	],
+	"day2_office": [
+		{
+			"id": "item_d2_idcard",
+			"x": 290.0,
+			"day": 2,
+			"name": "星渊高权限工牌",
+			"icon": "🪪",
+			"prompt": "拾取前台遗落的高权限工牌",
+			"desc": "印着沈曼签发编号的磁卡，可刷开办公层右侧的加密项目档案柜。"
+		}
+	],
+	"day3_office": [
+		{
+			"id": "item_d3_fuse",
+			"x": 920.0,
+			"day": 3,
+			"name": "备用陶瓷保险丝",
+			"icon": "⚡",
+			"prompt": "从维修工具箱拾取备用保险丝",
+			"desc": "15A 工业保险丝，可带进杂物室修复老化电路，削弱暗影压迫。"
+		}
+	],
+	"day4_rainy_school": [
+		{
+			"id": "item_d4_cabinet_key",
+			"x": 220.0,
+			"day": 4,
+			"name": "三号柜铜钥匙",
+			"icon": "🗝️",
+			"prompt": "拾取讲台抽屉里的三号柜铜钥匙",
+			"desc": "许清欢偷偷留下的老式钥匙，可无声开启最右侧三号档案柜，免惊动怨灵。"
+		}
+	],
+	"day5_midnight_mirrors": [
+		{
+			"id": "item_d5_tape",
+			"x": 240.0,
+			"day": 5,
+			"name": "黑色遮光胶带",
+			"icon": "📼",
+			"prompt": "拾取玄关工具袋里的黑色遮光胶带",
+			"desc": "加厚哑光工业胶带，可迅速封死客厅反光镜面，压制镜中剥皮影。"
+		}
+	],
+	"day6_eden_vip": [
+		{
+			"id": "item_d6_vial",
+			"x": 260.0,
+			"day": 6,
+			"name": "空镇静剂安瓿瓶",
+			"icon": "🧪",
+			"prompt": "拾取角落推车上的空镇静剂安瓿瓶",
+			"desc": "标签写着“04/14 容器维持剂”，可用来净化白瑾释放的神经迷雾或当面质证。"
+		}
+	],
+	"day7_hotel": [
+		{
+			"id": "item_d7_shard",
+			"x": 460.0,
+			"day": 7,
+			"name": "04/14 银镜碎片",
+			"icon": "🪞",
+			"prompt": "拾取窗台缝隙里的 04/14 银镜碎片",
+			"desc": "残留着真实倒影的古银镜片，在深渊终局可直接击碎镜中陆沉一道护盾。"
+		}
+	]
+}
+
+const STAGE_ITEM_TARGETS: Dictionary = {
+	"day1_bedroom": [
+		{
+			"id": "use_d1_drawer",
+			"x": 1030.0,
+			"requires_item": "item_d1_key",
+			"locked_prompt": "查看反锁的客厅电视柜暗格（需要钥匙）",
+			"unlocked_prompt": "用黄铜暗格钥匙打开反锁暗格",
+			"locked_hint": "电视柜最下层锁得很死，缝隙里似乎卡着账本——也许茶几附近能找到钥匙。",
+			"reward_title": "暗格里的秘密账本",
+			"reward_detail": "暗格里藏着原主陆沉的私人流水：过去半年他把家里的积蓄全转进了一个代号“EDEN-0414”的匿名账户，难怪林微彻底崩溃。",
+			"reward_heroine": "林微",
+			"reward_clue_id": "clue_d1_ledger",
+			"day": 1
+		}
+	],
+	"day2_office": [
+		{
+			"id": "use_d2_archive",
+			"x": 920.0,
+			"requires_item": "item_d2_idcard",
+			"locked_prompt": "查看星渊加密项目档案柜（需高权限工牌）",
+			"unlocked_prompt": "刷高权限工牌打开加密项目档案柜",
+			"locked_hint": "电子锁亮着红灯，需要管理层工牌才能刷开——前台附近或许有人落下过。",
+			"reward_title": "《0414》立项加密档案",
+			"reward_detail": "档案袋里夹着苏棠半年前提交的原画签名，以及一张被撕去一半的伊甸美学公馆合作邀约。公司里有人一直在替白瑾物色“完美容器”。",
+			"reward_heroine": "沈曼 / 苏棠",
+			"reward_clue_id": "clue_d2_archive",
+			"day": 2
+		}
+	],
+	"day3_storage": [
+		{
+			"id": "use_d3_fusebox",
+			"x": 270.0,
+			"requires_item": "item_d3_fuse",
+			"locked_prompt": "检查烧焦的杂物室老电箱（缺保险丝）",
+			"unlocked_prompt": "装入备用保险丝修复杂物室应急照明",
+			"locked_hint": "保险丝管已经烧黑发脆，必须从办公层找一根备用保险丝来换上。",
+			"reward_title": "应急照明恢复",
+			"reward_detail": "咔哒一声，昏黄应急灯重新亮起，杂物室里的畏光黑影发出尖锐嘶鸣并大幅退缩，房间内的暗影压迫显著减弱！",
+			"reward_heroine": "未知",
+			"reward_clue_id": "clue_d3_fuse_fixed",
+			"day": 3
+		}
+	],
+	"day4_rainy_school": [
+		{
+			"id": "use_d4_lockbox",
+			"x": 1120.0,
+			"requires_item": "item_d4_cabinet_key",
+			"locked_prompt": "检查反锁的旧教务铁盒（需铜钥匙）",
+			"unlocked_prompt": "用铜钥匙无声打开旧教务铁盒",
+			"locked_hint": "铁盒挂着老式铜锁，强撬会发出巨响引来怨灵——讲台抽屉里或许留着钥匙。",
+			"reward_title": "04/14 霸凌真相证词",
+			"reward_detail": "铁盒里完整保存着当年目击者的签名证词与监控编号，证明原主陆沉当年不仅袖手旁观，还收了钱删掉了原始记录。",
+			"reward_heroine": "许清欢",
+			"reward_clue_id": "clue_d4_testimony",
+			"day": 4
+		}
+	],
+	"day5_midnight_mirrors": [
+		{
+			"id": "use_d5_ward_mirror",
+			"x": 580.0,
+			"requires_item": "item_d5_tape",
+			"locked_prompt": "察看渗出黑雾的客厅穿衣镜（需遮光胶带）",
+			"unlocked_prompt": "用黑色遮光胶带彻底封死镜面裂隙",
+			"locked_hint": "镜面泛起水波纹，徒手根本挡不住镜中剥皮影——玄关工具袋里应该有遮光胶带。",
+			"reward_title": "镜面裂隙封印",
+			"reward_detail": "哑光黑胶带交叉封死镜面的瞬间，镜中剥皮影发出刺耳尖啸，行动速度大幅减缓，为你争取了宝贵的封镜喘息时间！",
+			"reward_heroine": "未知",
+			"reward_clue_id": "clue_d5_ward",
+			"day": 5
+		}
+	],
+	"day6_eden_vip": [
+		{
+			"id": "use_d6_purifier",
+			"x": 620.0,
+			"requires_item": "item_d6_vial",
+			"locked_prompt": "查看香薰雾化器（需核对镇静剂配方）",
+			"unlocked_prompt": "对照空安瓿瓶切断 VIP 室致幻雾化器",
+			"locked_hint": "雾化器正悄悄喷出淡紫色致幻甜香，需要对照药瓶编号才能安全关闭。",
+			"reward_title": "致幻迷雾已切断",
+			"reward_detail": "对照安瓿瓶编号拨下红色安全阀，VIP 室内的神经迷雾迅速消散，白瑾的幻觉干扰被大幅削弱！",
+			"reward_heroine": "白瑾",
+			"reward_clue_id": "clue_d6_mist_cut",
+			"day": 6
+		}
+	],
+	"day7_abyss_boss": [
+		{
+			"id": "use_d7_altar",
+			"x": 560.0,
+			"requires_item": "item_d7_shard",
+			"locked_prompt": "触碰深渊镜阵基座（缺 04/14 银镜碎片）",
+			"unlocked_prompt": "嵌入 04/14 银镜碎片击裂深渊护盾",
+			"locked_hint": "基座缺了一块古银镜片，嵌入真镜碎片就能直接削弱镜中陆沉的本体护盾。",
+			"reward_title": "深渊护盾碎裂",
+			"reward_detail": "真镜碎片归位刹那，炽白裂纹贯穿整个深渊镜阵！镜中陆沉的护盾当场崩裂一格，巡影也陷入剧烈震荡！",
+			"reward_heroine": "未知",
+			"reward_clue_id": "clue_d7_shield_broken",
+			"day": 7
+		}
+	]
+}

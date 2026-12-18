@@ -61,13 +61,13 @@ func _build_ui() -> void:
 	root_v.add_child(top_h)
 
 	_lbl_num = Label.new()
-	_lbl_num.add_theme_font_size_override("font_size", 14)
+	_lbl_num.add_theme_font_size_override("font_size", 18)
 	_lbl_num.add_theme_color_override("font_color", Color(0.90, 0.34, 0.36))
 	top_h.add_child(_lbl_num)
 
 	_lbl_new_badge = Label.new()
 	_lbl_new_badge.text = " NEW 新收录 "
-	_lbl_new_badge.add_theme_font_size_override("font_size", 12)
+	_lbl_new_badge.add_theme_font_size_override("font_size", 16)
 	_lbl_new_badge.add_theme_color_override("font_color", Color(0.99, 0.94, 0.78))
 	var nb_sb := StyleBoxFlat.new()
 	nb_sb.bg_color = Color(0.76, 0.16, 0.20, 0.95)
@@ -120,7 +120,7 @@ func _build_ui() -> void:
 
 	_polaroid_stamp = Label.new()
 	_polaroid_stamp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_polaroid_stamp.add_theme_font_size_override("font_size", 13)
+	_polaroid_stamp.add_theme_font_size_override("font_size", 16)
 	_polaroid_stamp.add_theme_color_override("font_color", Color(0.42, 0.12, 0.14))
 	pol_v.add_child(_polaroid_stamp)
 
@@ -132,14 +132,14 @@ func _build_ui() -> void:
 
 	_lbl_title = Label.new()
 	_lbl_title.autowrap_mode = TextServer.AUTOWRAP_WORD
-	_lbl_title.add_theme_font_size_override("font_size", 26)
+	_lbl_title.add_theme_font_size_override("font_size", 28)
 	_lbl_title.add_theme_color_override("font_color", Color(0.97, 0.92, 0.86))
 	right_v.add_child(_lbl_title)
 
 	_lbl_meta = Label.new()
 	_lbl_meta.autowrap_mode = TextServer.AUTOWRAP_WORD
-	_lbl_meta.add_theme_font_size_override("font_size", 13)
-	_lbl_meta.add_theme_color_override("font_color", Color(0.68, 0.72, 0.78))
+	_lbl_meta.add_theme_font_size_override("font_size", 17)
+	_lbl_meta.add_theme_color_override("font_color", Color(0.72, 0.76, 0.82))
 	right_v.add_child(_lbl_meta)
 
 	var sep := ColorRect.new()
@@ -149,24 +149,24 @@ func _build_ui() -> void:
 
 	_lbl_comment = Label.new()
 	_lbl_comment.autowrap_mode = TextServer.AUTOWRAP_WORD
-	_lbl_comment.add_theme_font_size_override("font_size", 17)
+	_lbl_comment.add_theme_font_size_override("font_size", 21)
 	_lbl_comment.add_theme_color_override("font_color", Color(0.94, 0.86, 0.78))
 	right_v.add_child(_lbl_comment)
 
 	_lbl_deja = Label.new()
 	_lbl_deja.autowrap_mode = TextServer.AUTOWRAP_WORD
-	_lbl_deja.add_theme_font_size_override("font_size", 14)
+	_lbl_deja.add_theme_font_size_override("font_size", 18)
 	_lbl_deja.add_theme_color_override("font_color", Color(0.96, 0.78, 0.46))
 	right_v.add_child(_lbl_deja)
 
 	# 死法收集里程碑进度条
 	var ms_box := VBoxContainer.new()
-	ms_box.add_theme_constant_override("separation", 4)
+	ms_box.add_theme_constant_override("separation", 6)
 	root_v.add_child(ms_box)
 
 	_lbl_milestone = Label.new()
 	_lbl_milestone.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_lbl_milestone.add_theme_font_size_override("font_size", 12)
+	_lbl_milestone.add_theme_font_size_override("font_size", 16)
 	_lbl_milestone.add_theme_color_override("font_color", Color(0.78, 0.82, 0.88))
 	ms_box.add_child(_lbl_milestone)
 
@@ -193,8 +193,8 @@ func _make_pill(txt: String, bg_c: Color, bd_c: Color) -> Button:
 	var b := Button.new()
 	b.text = txt
 	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(215, 42)
-	b.add_theme_font_size_override("font_size", 15)
+	b.custom_minimum_size = Vector2(246, 56)
+	b.add_theme_font_size_override("font_size", 19)
 	b.add_theme_color_override("font_color", Color(0.97, 0.96, 0.94))
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = bg_c

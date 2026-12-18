@@ -554,18 +554,18 @@ func _rebuild_desktop() -> void:
 	var day_lbl := Label.new()
 	day_lbl.text = "DAY %d · 4月%d日" % [GameState.current_day, 13 + GameState.current_day]
 	day_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	day_lbl.add_theme_font_size_override("font_size", 12)
+	day_lbl.add_theme_font_size_override("font_size", 14)
 	day_lbl.add_theme_color_override("font_color", Color(0.96, 0.84, 0.56))
 	wr.add_child(day_lbl)
 
 	var sub_lbl := Label.new()
 	sub_lbl.text = "第 %d 次轮回 · 死法 %d/27" % [GameState.loop_count, GameState.get_death_count()]
 	sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	sub_lbl.add_theme_font_size_override("font_size", 11)
+	sub_lbl.add_theme_font_size_override("font_size", 13)
 	sub_lbl.add_theme_color_override("font_color", Color(0.74, 0.80, 0.90, 0.88))
 	wr.add_child(sub_lbl)
 
-	# ---- App 图标网格（4 列标准手机桌面） ----
+	# ---- App 图标网格（精简为 5 个世界观内核心应用） ----
 	var grid := GridContainer.new()
 	grid.columns = 4
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -578,9 +578,7 @@ func _rebuild_desktop() -> void:
 		["wechat", "微信", Color(0.03, 0.76, 0.38), "3"],
 		["album", "相册", Color(0.97, 0.97, 0.98), ""],
 		["news", "资讯", Color(0.92, 0.27, 0.28), str(unread_news) if unread_news > 0 else ""],
-		["deaths", "死法画册", Color(0.96, 0.95, 0.92), str(GameState.get_death_count()) if GameState.get_death_count() > 0 else ""],
 		["clues", "线索板", Color(0.13, 0.16, 0.23), str(GameState.get_clue_count()) if GameState.get_clue_count() > 0 else ""],
-		["loop", "时间回溯", Color(0.11, 0.13, 0.18), ""],
 		["lock", "锁屏", Color(0.18, 0.21, 0.27), ""]
 	]
 	for sp: Array in app_specs:
@@ -688,7 +686,7 @@ func _make_desktop_app_tile(app_id: String, label_txt: String, bg_col: Color, ba
 		bl.text = badge
 		bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		bl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		bl.add_theme_font_size_override("font_size", 11)
+		bl.add_theme_font_size_override("font_size", 13)
 		bl.add_theme_color_override("font_color", Color(1, 1, 1))
 		bl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		bd.add_child(bl)
@@ -698,7 +696,7 @@ func _make_desktop_app_tile(app_id: String, label_txt: String, bg_col: Color, ba
 		var lb := Label.new()
 		lb.text = label_txt
 		lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		lb.add_theme_font_size_override("font_size", 11)
+		lb.add_theme_font_size_override("font_size", 13)
 		lb.add_theme_color_override("font_color", Color(0.95, 0.96, 0.99, 0.95))
 		box.add_child(lb)
 	return box
@@ -882,7 +880,7 @@ func _build_app_container(parent_v: VBoxContainer) -> void:
 		var tl := Label.new()
 		tl.text = ttxt
 		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		tl.add_theme_font_size_override("font_size", 10)
+		tl.add_theme_font_size_override("font_size", 13)
 		tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		tv.add_child(tl)
 
@@ -1267,7 +1265,7 @@ func _add_wechat_row(entry: Dictionary, is_pinned: bool, has_unread: bool) -> vo
 	tag_pill.add_theme_stylebox_override("panel", tsb)
 	var tlb := Label.new()
 	tlb.text = str(entry["tag"])
-	tlb.add_theme_font_size_override("font_size", 9)
+	tlb.add_theme_font_size_override("font_size", 12)
 	tlb.add_theme_color_override("font_color", Color(t_col.r, t_col.g, t_col.b, 0.85))
 	tlb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tag_pill.add_child(tlb)
@@ -1280,14 +1278,14 @@ func _add_wechat_row(entry: Dictionary, is_pinned: bool, has_unread: bool) -> vo
 
 	var tm := Label.new()
 	tm.text = str(last_m["time"])
-	tm.add_theme_font_size_override("font_size", 11)
+	tm.add_theme_font_size_override("font_size", 13)
 	tm.add_theme_color_override("font_color", Color(0.42, 0.44, 0.48))
 	top_r.add_child(tm)
 
 	var preview := Label.new()
 	var pt: String = str(last_m["text"])
-	preview.text = pt if pt.length() <= 19 else pt.substr(0, 19) + "…"
-	preview.add_theme_font_size_override("font_size", 12)
+	preview.text = pt if pt.length() <= 17 else pt.substr(0, 17) + "…"
+	preview.add_theme_font_size_override("font_size", 14)
 	preview.add_theme_color_override("font_color", Color(0.52, 0.54, 0.58))
 	preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mid.add_child(preview)
@@ -1317,7 +1315,7 @@ func _render_wechat_contacts() -> void:
 		sec.add_theme_stylebox_override("panel", ssb)
 		var sl := Label.new()
 		sl.text = str(pair[0])
-		sl.add_theme_font_size_override("font_size", 11)
+		sl.add_theme_font_size_override("font_size", 13)
 		sl.add_theme_color_override("font_color", Color(0.52, 0.55, 0.60))
 		sec.add_child(sl)
 		_tab_content.add_child(sec)
@@ -1475,7 +1473,7 @@ func _render_chat_detail(entry: Dictionary) -> void:
 		var t_lbl := Label.new()
 		t_lbl.text = str(m["time"])
 		t_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		t_lbl.add_theme_font_size_override("font_size", 11)
+		t_lbl.add_theme_font_size_override("font_size", 13)
 		t_lbl.add_theme_color_override("font_color", Color(0.45, 0.47, 0.52))
 		cv.add_child(t_lbl)
 
@@ -1501,8 +1499,8 @@ func _render_chat_detail(entry: Dictionary) -> void:
 		var ml := Label.new()
 		ml.text = txt
 		ml.autowrap_mode = TextServer.AUTOWRAP_WORD
-		ml.custom_minimum_size = Vector2(minf(216.0, maxf(44.0, float(txt.length()) * 14.0)), 0)
-		ml.add_theme_font_size_override("font_size", 13)
+		ml.custom_minimum_size = Vector2(minf(216.0, maxf(44.0, float(txt.length()) * 15.0)), 0)
+		ml.add_theme_font_size_override("font_size", 15)
 		ml.add_theme_color_override("font_color", Color(0.05, 0.11, 0.07) if is_me else Color(0.93, 0.94, 0.97))
 		bub.add_child(ml)
 
@@ -1521,7 +1519,7 @@ func _render_chat_detail(entry: Dictionary) -> void:
 		var t_live := Label.new()
 		t_live.text = "DAY %d · 实时查岗" % int(ping.get("day", 1))
 		t_live.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		t_live.add_theme_font_size_override("font_size", 11)
+		t_live.add_theme_font_size_override("font_size", 13)
 		t_live.add_theme_color_override("font_color", Color(0.50, 0.86, 0.68))
 		cv.add_child(t_live)
 
@@ -1553,7 +1551,7 @@ func _render_chat_detail(entry: Dictionary) -> void:
 
 			var rh := Label.new()
 			rh.text = "选择如何回复她："
-			rh.add_theme_font_size_override("font_size", 11)
+			rh.add_theme_font_size_override("font_size", 13)
 			rh.add_theme_color_override("font_color", Color(0.92, 0.84, 0.60))
 			rv.add_child(rh)
 
@@ -1564,7 +1562,7 @@ func _render_chat_detail(entry: Dictionary) -> void:
 				rb.focus_mode = Control.FOCUS_NONE
 				rb.alignment = HORIZONTAL_ALIGNMENT_LEFT
 				rb.autowrap_mode = TextServer.AUTOWRAP_WORD
-				rb.add_theme_font_size_override("font_size", 12)
+				rb.add_theme_font_size_override("font_size", 14)
 				rb.add_theme_color_override("font_color", Color(0.94, 0.95, 0.98))
 				var bsb := StyleBoxFlat.new()
 				bsb.bg_color = Color(0.14, 0.17, 0.22, 1.0)

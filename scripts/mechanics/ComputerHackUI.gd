@@ -121,37 +121,47 @@ func open_blueprint_hack() -> void:
 	var t := Label.new()
 	t.text = "苏棠的工位电脑 · 加密文件夹"
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	t.add_theme_font_size_override("font_size", 22)
+	t.add_theme_font_size_override("font_size", 24)
 	t.add_theme_color_override("font_color", Color(0.96, 0.84, 0.54))
 	_content_box.add_child(t)
 
 	var clue := Label.new()
 	clue.text = "桌边日历上有个被红笔重重圈了三圈的日子——也是手机相册里那张诡异合照的拍摄日期（四位数字 MMDD）。\n请输入四位密码打开加密文档："
 	clue.autowrap_mode = TextServer.AUTOWRAP_WORD
+	clue.add_theme_font_size_override("font_size", 18)
 	_content_box.add_child(clue)
 
 	_input_edit = LineEdit.new()
 	_input_edit.placeholder_text = "输入4位数字密码..."
 	_input_edit.max_length = 4
+	_input_edit.custom_minimum_size = Vector2(0, 52)
+	_input_edit.add_theme_font_size_override("font_size", 22)
 	_input_edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_content_box.add_child(_input_edit)
 
 	_msg_lbl = Label.new()
 	_msg_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_msg_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_msg_lbl.add_theme_font_size_override("font_size", 18)
 	_content_box.add_child(_msg_lbl)
 
 	var h := HBoxContainer.new()
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
-	h.add_theme_constant_override("separation", 14)
+	h.add_theme_constant_override("separation", 12)
 	_content_box.add_child(h)
 
 	var btn_ok := Button.new()
 	btn_ok.text = "解锁文档"
+	btn_ok.custom_minimum_size = Vector2(150, 52)
+	btn_ok.add_theme_font_size_override("font_size", 19)
 	var btn_hint := Button.new()
 	btn_hint.text = "回想线索"
+	btn_hint.custom_minimum_size = Vector2(140, 52)
+	btn_hint.add_theme_font_size_override("font_size", 19)
 	var btn_close := Button.new()
-	btn_close.text = "合上电脑离开"
+	btn_close.text = "离开"
+	btn_close.custom_minimum_size = Vector2(120, 52)
+	btn_close.add_theme_font_size_override("font_size", 19)
 
 	btn_ok.pressed.connect(func():
 		if not visible or btn_ok.disabled:
@@ -197,14 +207,14 @@ func open_playback_align() -> void:
 	var t := Label.new()
 	t.text = "Day 5 宣传片拍摄回放 · 第十席异常帧检视"
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	t.add_theme_font_size_override("font_size", 20)
+	t.add_theme_font_size_override("font_size", 23)
 	t.add_theme_color_override("font_color", Color(0.96, 0.84, 0.54))
 	_content_box.add_child(t)
 
 	var desc := Label.new()
 	desc.text = "回放中，第十把空椅旁有人做出与你镜像相反的动作。\n观察下方监视器，拖动时间轴让两只手与虎口处的旧伤完全重合："
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD
-	desc.add_theme_font_size_override("font_size", 13)
+	desc.add_theme_font_size_override("font_size", 17)
 	_content_box.add_child(desc)
 
 	var view := PlaybackFrameView.new()
