@@ -444,8 +444,8 @@ func _load_stage(stage_id: String) -> void:
 			player.set_bounds(400, 880)
 			player.position = Vector2(640, room_art.floor_y)
 			AudioManager.set_atmosphere(54.0, 0.0, 0.25)
-			GameState.set_day_meta(2, "08:15", "公寓电梯", "点击右上角手机图标（PC按 Tab），输入 0414 解锁后再出电梯")
-			_spawn_interactable("d2_exit_elevator", 830, "走出公寓大门（前往斑马线）")
+			GameState.set_day_meta(2, "08:15", "公寓电梯", "打开手机看看未读消息（PC按 Tab），再走出电梯")
+			_spawn_interactable("d2_exit_elevator", 830, "走出公寓大门")
 			_run_day2_intro()
 
 		"day2_street":
@@ -454,11 +454,11 @@ func _load_stage(stage_id: String) -> void:
 			player.set_bounds(100, 1500)
 			player.position = Vector2(190, room_art.floor_y)
 			AudioManager.set_atmosphere(58.0, 0.0, 0.55)
-			GameState.set_day_meta(2, "08:25", "小区门口斑马线 → 碎镜暗巷", "向右过斑马线！引擎轰鸣时立刻冲刺（PC按 Shift）闪避！")
+			GameState.set_day_meta(2, "08:25", "小区门口斑马线 → 碎镜暗巷", "穿过斑马线前往公司，留意路边动静与来车")
 			hud.show_subtitle("低头翻看隐身小号走出大门……右侧马路突然传来刺耳的引擎轰鸣！", 4.5, Color(0.98, 0.65, 0.45))
 			hud.show_deja_vu(2)
-			_spawn_interactable("d2_street_newsstand", 325, "翻看路边报刊亭的 04/14 旧社会版报纸", "", false, Color(0.76, 0.88, 0.98))
-			_spawn_interactable("d2_alley_mirror", 1220, "靠近碎裂的落地大镜（前往星渊互动）")
+			_spawn_interactable("d2_street_newsstand", 325, "翻看路边报刊亭的旧社会版报纸", "", false, Color(0.76, 0.88, 0.98))
+			_spawn_interactable("d2_alley_mirror", 1220, "走近巷口碎裂的落地大镜")
 
 		"day2_office":
 			_room_width = 1600.0
@@ -466,15 +466,15 @@ func _load_stage(stage_id: String) -> void:
 			player.set_bounds(100, 1500)
 			player.position = Vector2(180, room_art.floor_y)
 			AudioManager.set_atmosphere(52.0, 0.0, 0.30)
-			GameState.set_day_meta(2, "10:30", "星渊互动办公层 & 大堂", "向苏棠提案改做恐怖恋爱游戏，再处理大堂夏小满的黑咖啡")
+			GameState.set_day_meta(2, "10:30", "星渊互动办公层 & 大堂", "向苏棠汇报新项目方向，再处理大堂里找上门的夏小满")
 			var sm := _spawn_npc("shenman", "沈曼", 380, -1, false)
 			sm.say("迟到半小时，动作方案呢？", 4.0)
 			var st := _spawn_npc("sutang", "苏棠", 660, -1, false)
 			st.say("学长早安，刚刚差点没认出你。", 4.0)
 			_spawn_npc("xiaoman", "夏小满", 1180, -1, false)
 			_spawn_interactable("d2_propose_game", 660, "提案改做《七日情债》恐怖恋爱游戏")
-			_spawn_interactable("d2_xiaoman_coffee", 1180, "拒喝黑咖啡，以长辈口吻转钱安顿旅店", "直接喝下黑咖啡", false)
-			_spawn_interactable("d2_xiaoman_scold", 1360, "冷酷怒斥夏小满，把她赶出公司大堂")
+			_spawn_interactable("d2_xiaoman_coffee", 1180, "婉拒咖啡，转一笔住宿费让她先安顿", "接过黑咖啡喝下", false)
+			_spawn_interactable("d2_xiaoman_scold", 1360, "厉声斥责夏小满，把她赶出大堂")
 			hud.show_deja_vu(3)
 
 		"day2_hotel_alley":
@@ -484,12 +484,12 @@ func _load_stage(stage_id: String) -> void:
 			player.set_bounds(100, 1500)
 			player.position = Vector2(240, room_art.floor_y)
 			AudioManager.set_atmosphere(50.0, 0.55, 0.35)
-			GameState.set_day_meta(2, "17:40", "旅店门口 & 傍晚街道", "处理打翻在地上的咖啡渍，再应对尾随的苏棠")
+			GameState.set_day_meta(2, "17:40", "旅店门口 & 傍晚街道", "旅店门口一片狼藉，先看眼地上的污渍，再应对路口的苏棠")
 			_spawn_npc("cat", "流浪猫", 680, -1, false)
 			var st := _spawn_npc("sutang", "苏棠", 1180, -1, true)
 			st.say("学长，你的背影真好看。", 4.5)
-			_spawn_interactable("d2_save_cat_mop", 670, "抱开流浪猫并用拖把冲净地上污渍", "交给店员清理，直接离开", false)
-			_spawn_interactable("d2_sutang_stalk", 1160, "停在路灯亮处保持距离、坦承过错", "走近挑衅她鼓囊囊的背包", true)
+			_spawn_interactable("d2_save_cat_mop", 670, "抱开流浪猫，用拖把冲净地面污渍", "交给店员清理，直接离开", false)
+			_spawn_interactable("d2_sutang_stalk", 1160, "停在路灯亮处保持距离，坦白过错", "走近询问她鼓囊囊的背包", true)
 			hud.show_deja_vu(4)
 
 		"day2_night_choice":
@@ -498,12 +498,12 @@ func _load_stage(stage_id: String) -> void:
 			player.set_bounds(120, 1480)
 			player.position = Vector2(220, room_art.floor_y)
 			AudioManager.set_atmosphere(48.0, 0.0, 0.35)
-			GameState.set_day_meta(2, "20:15", "云景公馆 1402 · 夜晚", "陈总来电约清吧：选择回家下厨包扎，或赴酒局套话")
+			GameState.set_day_meta(2, "20:15", "云景公馆 1402 · 夜晚", "陈总来电约清吧，家里也有人在等你——决定今晚的去向")
 			_spawn_npc("anan", "陆安安", 540, -1, false)
 			var lw := _spawn_npc("linwei", "林微", 960, -1, false)
 			lw.say("你……今晚真回家吃饭了？", 4.0)
-			_spawn_interactable("d2_cook_and_bandage", 960, "系围裙下厨、蹲下替林微包扎（不看弹窗）", "包扎时低头看手机暧昧弹窗", true)
-			_spawn_interactable("d2_go_bar", 260, "改赴陈总清吧酒局（只喝清水套取白瑾情报）", "去清吧贪杯买醉", true)
+			_spawn_interactable("d2_cook_and_bandage", 960, "下厨做饭，蹲下替林微包扎伤口", "包扎时顺手点开手机弹窗", true)
+			_spawn_interactable("d2_go_bar", 260, "赴陈总清吧酒局，保持清醒套话", "去清吧痛饮买醉", true)
 			hud.show_deja_vu(21)
 
 		"day2_midnight_alley":
@@ -512,10 +512,10 @@ func _load_stage(stage_id: String) -> void:
 			player.set_bounds(100, 1500)
 			player.position = Vector2(180, room_art.floor_y)
 			AudioManager.set_atmosphere(44.0, 0.65, 0.60)
-			GameState.set_day_meta(2, "00:30", "便利店路灯后巷", "陆知夏正被不良少年围殴！立刻冲向右方暗巷护住她！")
+			GameState.set_day_meta(2, "00:30", "便利店路灯后巷", "暗巷深处传来争执声，快过去看看情况")
 			var zx := _spawn_npc("zhixia", "陆知夏", 1180, -1, false)
 			zx.say("别碰她的遗照！！", 4.5, Color(0.98, 0.72, 0.65))
-			_spawn_interactable("d2_protect_zhixia", 1140, "冲进暗巷挡下拳脚、死死护住知夏与遗照", "站在亮处喊店员帮忙", false)
+			_spawn_interactable("d2_protect_zhixia", 1140, "冲进暗巷挡在知夏身前", "留在亮处喊店员帮忙", false)
 			hud.show_subtitle("你听见二楼开门声尾随至此。暗巷里，陆知夏满身泥泞仍死死护着黑白遗照！", 5.0)
 
 		# ---------------- DAY 3 ----------------
@@ -525,13 +525,13 @@ func _load_stage(stage_id: String) -> void:
 			player.set_bounds(100, 1500)
 			player.position = Vector2(200, room_art.floor_y)
 			AudioManager.set_atmosphere(50.0, 0.0, 0.35)
-			GameState.set_day_meta(3, "10:00", "星渊互动设计组", "查看苏棠的 7 张死法草稿、擦拭黑屏显示器，再前往闹鬼杂物室")
+			GameState.set_day_meta(3, "10:00", "星渊互动设计组", "和苏棠核对游戏草稿，再去走廊尽头的杂物室看看")
 			var st := _spawn_npc("sutang", "苏棠", 560, -1, true)
 			st.say("伤害无法愈合，学长最好选个不那么痛的死法。", 4.5)
-			_spawn_interactable("d3_monitor_drafts", 560, "收下 7 张草稿并擦掉显示器上的指纹", "趴在工位上午睡一会儿", true)
-			_spawn_interactable("d3_office_shredder", 760, "翻找打印室碎纸机里的 04/14 残页", "", false, Color(0.76, 0.88, 0.98))
-			_spawn_interactable("d3_office_fuse_peek", 1140, "凑近观察走廊闪烁的杂物室老电箱", "", false, Color(0.95, 0.72, 0.56))
-			_spawn_interactable("d3_enter_storage", 1360, "前往走廊尽头的闹鬼杂物室")
+			_spawn_interactable("d3_monitor_drafts", 560, "收下草稿，顺手擦掉黑屏上的指纹", "趴在工位上小憩片刻", true)
+			_spawn_interactable("d3_office_shredder", 760, "翻找打印室碎纸机里的残页", "", false, Color(0.76, 0.88, 0.98))
+			_spawn_interactable("d3_office_fuse_peek", 1140, "观察走廊闪烁的杂物室老电箱", "", false, Color(0.95, 0.72, 0.56))
+			_spawn_interactable("d3_enter_storage", 1360, "前往走廊尽头的杂物室")
 			hud.show_deja_vu(6)
 
 		"day3_storage":
@@ -543,12 +543,12 @@ func _load_stage(stage_id: String) -> void:
 			_has_broom = false
 			darkness_overlay.color = Color(0.01, 0.015, 0.02, 0.78)
 			AudioManager.set_atmosphere(40.0, 0.0, 0.65)
-			GameState.set_day_meta(3, "14:20", "星渊互动 · 闹鬼杂物室", "打开手电（PC按 F）！先拿扫把远距离拆解废纸堆机关，再清扫深处古镜")
+			GameState.set_day_meta(3, "14:20", "星渊互动 · 杂物室", "屋里漆黑一片，打开手电（PC按 F）小心摸清里面的情况")
 			hud.show_subtitle("杂物室伸手不见五指，空气里弥漫着发霉的纸张味……", 4.5)
 			hud.show_deja_vu(7)
 			_spawn_interactable("d3_take_broom", 345, "拾取墙边的长柄扫把")
-			_spawn_interactable("d3_disarm_shelf", 620, "用扫把远远挑翻重货架并顺势假摔", "直接往前踩进废纸堆", true)
-			_spawn_interactable("d3_antique_mirror", 1160, "清扫最深处盖着旧布的雕花古镜")
+			_spawn_interactable("d3_disarm_shelf", 620, "用长柄扫把远远探一探废纸堆后的货架", "直接迈步踩进废纸堆", true)
+			_spawn_interactable("d3_antique_mirror", 1160, "走近最深处盖着旧布的雕花古镜")
 
 		"day3_overpass":
 			_room_width = 1600.0
@@ -556,7 +556,7 @@ func _load_stage(stage_id: String) -> void:
 			player.set_bounds(100, 1500)
 			player.position = Vector2(260, room_art.floor_y)
 			AudioManager.set_atmosphere(54.0, 0.0, 0.75)
-			GameState.set_day_meta(3, "18:10", "下班天桥口", "货车失控冲向苏棠！立刻向右冲刺并点击交互按钮飞扑推开她！")
+			GameState.set_day_meta(3, "18:10", "下班天桥口", "失控货车冲向苏棠——快赶过去！")
 			_spawn_npc("sutang", "苏棠", 960, -1, false)
 			_spawn_interactable("d3_save_sutang", 940, "飞扑推开苏棠！")
 			_spawn_vehicle_hazard(1620.0, 145.0, 22, true)
@@ -569,14 +569,14 @@ func _load_stage(stage_id: String) -> void:
 			player.set_bounds(120, 1480)
 			player.position = Vector2(210, room_art.floor_y)
 			AudioManager.set_atmosphere(46.0, 0.0, 0.60)
-			GameState.set_day_meta(3, "19:30", "云景公馆 1402 · 玄关与厨房", "先化解玄关三女对峙，再直面厨房剁肉泥的林微")
+			GameState.set_day_meta(3, "19:30", "云景公馆 1402 · 玄关与厨房", "玄关与厨房气氛紧绷，小心应对眼前的一切")
 			var qh := _spawn_npc("qinghuan", "许清欢", 420, -1, true)
 			qh.say("陆沉，你嘴里到底有哪一句是真的？", 4.5)
 			_spawn_npc("sutang", "苏棠", 520, -1, true)
 			var lw := _spawn_npc("linwei", "林微", 980, -1, true)
 			lw.say("你救她的时候，是不是没有任何犹豫？", 5.0)
-			_spawn_interactable("d3_foyer_resolve", 450, "迅速坦白救人掉手机并划清界限", "支吾敷衍试图糊弄过去", true)
-			_spawn_interactable("d3_kitchen_truth", 980, "直视双眼坦诚“有把握才救，家人高于一切”", "撒谎否认监控画面", true)
+			_spawn_interactable("d3_foyer_resolve", 450, "坦白救人经过并明确划清界限", "含糊敷衍试图蒙混过关", true)
+			_spawn_interactable("d3_kitchen_truth", 980, "直视林微的双眼，说出心里话", "否认监控里的画面", true)
 			hud.show_deja_vu(9)
 
 		# ---------------- DAY 4 ----------------
@@ -586,13 +586,13 @@ func _load_stage(stage_id: String) -> void:
 			player.set_bounds(100, 1500)
 			player.position = Vector2(200, room_art.floor_y)
 			AudioManager.set_atmosphere(50.0, 0.0, 0.45)
-			GameState.set_day_meta(4, "11:30", "星渊互动设计组", "留意办公桌上的异样，查明苏棠电脑里的线索，再决定今晚去向")
+			GameState.set_day_meta(4, "11:30", "星渊互动设计组", "留意办公桌上的异样，再决定今晚的去向")
 			_spawn_npc("sutang", "苏棠", 860, -1, true)
-			_spawn_interactable("d4_pink_coffee", 420, "倒掉贴着粉色“谢谢”便签的咖啡", "直接喝下咖啡", false)
-			_spawn_interactable("d4_hack_pc", 620, "翻查苏棠加密电脑（桌历圈着 04/14）")
+			_spawn_interactable("d4_pink_coffee", 420, "把贴着粉色便签的咖啡倒掉", "直接喝下咖啡", false)
+			_spawn_interactable("d4_hack_pc", 620, "查看苏棠加密的工作电脑")
 			_spawn_interactable("d4_evening_depart", 1200, "独自送微醺的沈曼回豪宅", "带苏棠同赴沈曼的私人酒局", false)
-			_spawn_interactable("d4_peephole_door", 1330, "先贴近安全通道门玻璃缝窥视门外动静", "", false, Color(0.76, 0.88, 0.98))
-			_spawn_interactable("d4_fire_door", 1420, "深夜强闯反锁的安全通道门")
+			_spawn_interactable("d4_peephole_door", 1330, "贴近安全通道门玻璃缝窥视门外", "", false, Color(0.76, 0.88, 0.98))
+			_spawn_interactable("d4_fire_door", 1420, "推开反锁的安全通道门")
 			hud.show_deja_vu(16)
 
 		"day4_villa":
@@ -602,14 +602,14 @@ func _load_stage(stage_id: String) -> void:
 			player.position = Vector2(240, room_art.floor_y)
 			_villa_step = 0
 			AudioManager.set_atmosphere(48.0, 0.0, 0.55)
-			GameState.set_day_meta(4, "21:30", "沈曼独栋豪宅", "在豪宅中应对沈曼的试探，寻机脱身离开")
+			GameState.set_day_meta(4, "21:30", "沈曼独栋豪宅", "在豪宅里周旋，看清沈曼的意图再设法脱身")
 			var sm := _spawn_npc("shenman", "沈曼", 620, -1, true)
 			sm.say("喝口醒酒茶，或者去泳池边吹吹风？", 4.8)
 			_spawn_interactable("d4_villa_tea", 545, "喝下茶几上的醒酒茶")
 			_spawn_interactable("d4_villa_water", 820, "借口去吧台倒温水")
 			_spawn_interactable("d4_villa_pool", 1090, "走到幽蓝泳池边缘吹风")
 			_spawn_interactable("d4_villa_bath", 1380, "红酒湿衣：进蒸汽浴池洗澡")
-			_spawn_interactable("d4_villa_exit", 180, "玄关坦承过去愧对提携并拒绝留宿", "在玄关狡辩推卸责任", false)
+			_spawn_interactable("d4_villa_exit", 180, "在玄关坦承过去的亏欠，婉拒留宿", "在玄关找借口推卸责任", false)
 			hud.show_deja_vu(24)
 
 		"day4_rainy_school":
@@ -620,12 +620,12 @@ func _load_stage(stage_id: String) -> void:
 			_dark_room_mode = true
 			darkness_overlay.color = Color(0.01, 0.015, 0.025, 0.80)
 			AudioManager.set_atmosphere(42.0, 0.85, 0.55)
-			GameState.set_day_meta(4, "01:40", "暴雨校园旧楼档案室", "打开手电（PC按 F）翻找铁皮档案柜找回平反 U 盘，再赴网吧与急诊")
+			GameState.set_day_meta(4, "01:40", "暴雨校园旧楼档案室", "旧楼断电了，打开手电（PC按 F）在档案柜里寻找当年的证物")
 			hud.show_subtitle("暴雨停电的旧教学楼，黑暗中立着几排生锈的铁皮档案柜。", 4.5)
 			_spawn_interactable("d4_cab_1", 380, "翻查 1 号铁皮柜")
 			_spawn_interactable("d4_cab_2", 620, "翻查 2 号铁皮柜")
 			_spawn_interactable("d4_cab_3", 900, "翻查 3 号铁皮柜")
-			_spawn_interactable("d4_school_exit", 1320, "带 U 盘前往网吧交接、并与林微谈心后背夏小满进急诊", "空手离开（放弃取证与陪诊）", false)
+			_spawn_interactable("d4_school_exit", 1320, "带走 U 盘离开旧楼，继续今晚的行程", "两手空空离开旧楼", false)
 
 		# ---------------- DAY 5 ----------------
 		"day5_manor":
@@ -634,13 +634,13 @@ func _load_stage(stage_id: String) -> void:
 			player.set_bounds(120, 1480)
 			player.position = Vector2(220, room_art.floor_y)
 			AudioManager.set_atmosphere(44.0, 0.0, 0.72)
-			GameState.set_day_meta(5, "15:00", "红玫瑰废弃公馆 · 地下室", "登上血色十人餐桌稳控心神抵御电锯，再在长廊面对纪绯")
+			GameState.set_day_meta(5, "15:00", "红玫瑰废弃公馆 · 地下室", "红玫瑰地下室寒意逼人，稳住心神完成拍摄，再面对长廊里的纪绯")
 			var jf := _spawn_npc("jifei", "纪绯（绯红）", 680, -1, true)
 			jf.say("最冷漠的绯红，献上最热烈的电锯。", 4.5, Color(0.98, 0.42, 0.42))
 			_spawn_npc("shenman", "沈曼", 480, 1, false)
-			_spawn_interactable("d5_blood_table", 680, "走上血色十人餐桌拍摄宣传片（电锯稳心神实操）")
-			_spawn_interactable("d5_playback", 940, "检视拍摄回放（逐帧对齐第十席手部旧伤）")
-			_spawn_interactable("d5_jifei_hall", 1360, "留步面对纪绯，交还转账凭证并签下赔偿承诺", "趁乱逃离红玫瑰公馆", false)
+			_spawn_interactable("d5_blood_table", 680, "走上血色十人餐桌开始拍摄")
+			_spawn_interactable("d5_playback", 940, "回看刚刚录下的拍摄素材")
+			_spawn_interactable("d5_jifei_hall", 1360, "留步面对纪绯，交还转账凭证并担责", "趁乱逃离红玫瑰公馆", false)
 			hud.show_deja_vu(14)
 			DayCutscenes.play_day5_manor_intro(self)
 
@@ -652,10 +652,10 @@ func _load_stage(stage_id: String) -> void:
 			player.position = Vector2(960, room_art.floor_y)
 			GameState.mirrors_sealed_count = 0
 			AudioManager.set_atmosphere(38.0, 0.0, 0.80)
-			GameState.set_day_meta(5, "23:45", "云景公馆 1402 · 午夜封镜", "先让林微接电话，再在 45 秒内跑遍全屋遮严全部 5 处反光面！")
+			GameState.set_day_meta(5, "23:45", "云景公馆 1402 · 午夜", "午夜将至，家里的反光面泛着寒意——先处理客厅的电话")
 			var lw := _spawn_npc("linwei", "林微", 990, -1, false)
 			lw.say("可乐鸡翅好了……客厅手机响了，你接吗？", 4.5)
-			_spawn_interactable("d5_let_linwei_phone", 980, "“我手上有油，你帮我接一下”并开始午夜封镜", "自己去接电话并开始午夜封镜", false)
+			_spawn_interactable("d5_let_linwei_phone", 980, "“我手上有油，你帮我接一下”", "自己走过去接电话", false)
 			hud.show_deja_vu(15)
 
 		# ---------------- DAY 6 ----------------
@@ -665,10 +665,10 @@ func _load_stage(stage_id: String) -> void:
 			player.set_bounds(100, 1500)
 			player.position = Vector2(220, room_art.floor_y)
 			AudioManager.set_atmosphere(50.0, 0.0, 0.50)
-			GameState.set_day_meta(6, "10:00", "星渊互动 · 出发前", "项目资源被白瑾抽干！召集全组同事同行前往伊甸美学公馆")
+			GameState.set_day_meta(6, "10:00", "星渊互动 · 出发前", "项目资源突遭抽干，决定如何前往伊甸美学公馆交涉")
 			_spawn_npc("sutang", "苏棠", 580, -1, false)
 			_spawn_npc("shenman", "沈曼", 840, -1, false)
-			_spawn_interactable("d6_go_eden", 1280, "带上全组同事（含苏棠）前往伊甸美学公馆", "独自一人前往伊甸公馆谈判", true)
+			_spawn_interactable("d6_go_eden", 1280, "召集全组同事一同前往伊甸公馆", "独自一人前往伊甸公馆谈判", true)
 			hud.show_deja_vu(26)
 
 		"day6_eden_vip":
@@ -677,11 +677,11 @@ func _load_stage(stage_id: String) -> void:
 			player.set_bounds(140, 1260)
 			player.position = Vector2(260, room_art.floor_y)
 			AudioManager.set_atmosphere(46.0, 0.0, 0.65)
-			GameState.set_day_meta(6, "14:00", "伊甸美学公馆 · 四楼 VIP 套房", "面对白瑾的最后通牒，在套房内寻找破局之法")
+			GameState.set_day_meta(6, "14:00", "伊甸美学公馆 · 四楼 VIP 套房", "白瑾抛出了最后通牒，留意套房里的陈设，寻找破局之法")
 			var bj := _spawn_npc("baijin", "白瑾", 960, -1, false)
 			bj.say("戴上这条项圈当听话的猎犬，否则毁掉你全家。", 5.0)
-			_spawn_interactable("d6_silver_mirror", 415, "抓起桌边银框镜子照向白瑾、戳穿其死穴")
-			_spawn_interactable("d6_collar", 880, "拾起宝石丝巾项圈戴上")
+			_spawn_interactable("d6_silver_mirror", 415, "拿起桌边的银框镜子")
+			_spawn_interactable("d6_collar", 880, "拾起桌上的宝石丝巾项圈")
 			hud.show_deja_vu(17)
 
 		"day6_studio":
@@ -690,11 +690,11 @@ func _load_stage(stage_id: String) -> void:
 			player.set_bounds(120, 1480)
 			player.position = Vector2(240, room_art.floor_y)
 			AudioManager.set_atmosphere(52.0, 0.0, 0.45)
-			GameState.set_day_meta(6, "17:30", "星渊互动录音棚 & 大堂", "对齐四段呼吸音轨录完《诅咒主题曲》，再在传单风暴中护住照片")
+			GameState.set_day_meta(6, "17:30", "星渊互动录音棚 & 大堂", "在录音棚录完主题曲母带，再下楼处理大堂里的骚动")
 			_spawn_npc("sutang", "苏棠", 880, -1, false)
 			_spawn_npc("shenman", "沈曼", 1040, -1, false)
-			_spawn_interactable("d6_record_song", 520, "操作录音台对齐四段呼吸声（录制主题曲母带）")
-			_spawn_interactable("d6_protect_photo", 1320, "冲进纷飞的黑白传单中，拾起并护住周小念的照片")
+			_spawn_interactable("d6_record_song", 520, "操作录音台录制主题曲母带")
+			_spawn_interactable("d6_protect_photo", 1320, "冲进纷飞的传单中拾起照片")
 
 		# ---------------- DAY 7 ----------------
 		"day7_hotel":
@@ -703,10 +703,10 @@ func _load_stage(stage_id: String) -> void:
 			player.set_bounds(120, 1280)
 			player.position = Vector2(220, room_art.floor_y)
 			AudioManager.set_atmosphere(44.0, 0.60, 0.60)
-			GameState.set_day_meta(7, "11:00", "小巷尽头破旧旅馆", "面对 72 万人生债务：签字卖房还债，斩断原主最深罪孽")
+			GameState.set_day_meta(7, "11:00", "小巷尽头破旧旅馆", "破旧旅馆里藏着原主最沉重的一笔债，做出最终抉择")
 			var wq := _spawn_npc("wanqing", "周晚晴", 880, -1, false)
 			wq.say("白医生说，只要拿到这笔钱，小念就能活下去……", 5.0)
-			_spawn_interactable("d7_pay_debt", 860, "揭穿白瑾骗局，签字卖房还清 72 万债务", "动杀心让债主彻底消失", false)
+			_spawn_interactable("d7_pay_debt", 860, "揭穿骗局，签字卖房还清 72 万债务", "动杀心让债主彻底消失", false)
 			hud.show_deja_vu(18)
 
 		"day7_rental":
@@ -715,11 +715,11 @@ func _load_stage(stage_id: String) -> void:
 			player.set_bounds(120, 1280)
 			player.position = Vector2(240, room_art.floor_y)
 			AudioManager.set_atmosphere(40.0, 0.70, 0.65)
-			GameState.set_day_meta(7, "22:30", "老旧出租屋 · 终局前夜", "向陆知夏坦白当年往事解开顾青岚心结，迎接 00:00 终局之夜")
+			GameState.set_day_meta(7, "22:30", "老旧出租屋 · 终局前夜", "终局前夜，解开知夏的心结，准备迎接 00:00")
 			var zx := _spawn_npc("zhixia", "陆知夏", 680, -1, false)
 			zx.say("刚才陈凯打来电话……旧房里是不是我妈妈？", 5.0)
 			_spawn_npc("linwei", "林微", 980, -1, false)
-			_spawn_interactable("d7_confess_zhixia", 680, "向知夏坦白母亲病重时的真相“你没有做错任何事”", "回避挂断，保持沉默", false)
+			_spawn_interactable("d7_confess_zhixia", 680, "向知夏坦白当年的真相", "回避问题，保持沉默", false)
 			_spawn_interactable("d7_enter_midnight", 1180, "踏入 23:59 异化的公馆长廊（终局之夜）")
 			DayCutscenes.play_day7_chenkai_and_chairs(self)
 
@@ -1571,7 +1571,7 @@ func _run_day1_prologue() -> void:
 
 func _run_day2_intro() -> void:
 	await DayCutscenes.play_day2_morning_home(self)
-	hud.show_subtitle("金属轿厢映出你疲惫陌生的脸。点右上角手机图标（PC按 Tab）用 0414 解锁手机，看看原主陆沉究竟是什么人。", 5.5)
+	hud.show_subtitle("金属轿厢映出你疲惫陌生的脸。先打开右上角手机（PC按 Tab）看看原主陆沉究竟是什么人——锁屏密码或许藏在他的日常习惯里。", 5.5)
 
 func _run_day7_abyss_intro() -> void:
 	await DayCutscenes.play_day7_abyss_awakening(self)

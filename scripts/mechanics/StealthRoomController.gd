@@ -22,7 +22,7 @@ const STAGE_STEALTH_CONFIGS: Dictionary = {
 	"day1_bedroom": {
 		"delayed_activation": true,
 		"ai_mode": "sound_hunter",
-		"ai_hint": "林微对脚步声极度敏感——轻步移动，切勿在她附近疾跑！",
+		"ai_hint": "屋里安静得可怕，任何急促的脚步声都可能惊动她……",
 		"stalker_id": "linwei",
 		"stalker_name": "林微（暗影）",
 		"death_id": 1,
@@ -36,12 +36,12 @@ const STAGE_STEALTH_CONFIGS: Dictionary = {
 			{"x": 620.0, "label": "蹲进沙发阴影"}
 		],
 		"gadgets": [
-			{"x": 920.0, "kind": "light_switch", "label": "拉下客厅灯开关（削弱视野）"}
+			{"x": 920.0, "kind": "light_switch", "label": "按灭客厅灯开关"}
 		]
 	},
 	"day2_hotel_alley": {
 		"ai_mode": "stalker_shadow",
-		"ai_hint": "苏棠会突然回头张望——看到红光预警立刻停步或躲进掩体！",
+		"ai_hint": "她随时可能回头张望，留意她的视线方向。",
 		"stalker_id": "sutang",
 		"stalker_name": "苏棠（尾随）",
 		"death_id": 5,
@@ -55,12 +55,12 @@ const STAGE_STEALTH_CONFIGS: Dictionary = {
 			{"x": 860.0, "label": "贴紧电线杆阴影"}
 		],
 		"gadgets": [
-			{"x": 730.0, "kind": "distract", "label": "踢倒空易拉罐（引开视线）"}
+			{"x": 730.0, "kind": "distract", "label": "踢倒路边空易拉罐"}
 		]
 	},
 	"day3_storage": {
 		"ai_mode": "light_phobia",
-		"ai_hint": "杂物室黑影畏惧强光——开启手电正面对准它可使其灼伤硬直！",
+		"ai_hint": "黑暗里的影子似乎在躲避光束……",
 		"stalker_id": "faceless_ghost",
 		"stalker_name": "杂物室黑影",
 		"death_id": 6,
@@ -74,12 +74,12 @@ const STAGE_STEALTH_CONFIGS: Dictionary = {
 			{"x": 830.0, "label": "钻进铁皮柜缝隙"}
 		],
 		"gadgets": [
-			{"x": 210.0, "kind": "light_switch", "label": "拉下杂物室电闸（切断照明）"}
+			{"x": 210.0, "kind": "light_switch", "label": "拉下杂物室电闸"}
 		]
 	},
 	"day3_home_standoff": {
 		"ai_mode": "sound_hunter",
-		"ai_hint": "林微正持刀听声辨位——脚步声会立刻招来她，善用锅盖引开！",
+		"ai_hint": "她在凝神听着屋里的动静，放轻脚步，或制造声响转移她的注意。",
 		"stalker_id": "linwei",
 		"stalker_name": "林微（持刀巡视）",
 		"death_id": 9,
@@ -93,12 +93,12 @@ const STAGE_STEALTH_CONFIGS: Dictionary = {
 			{"x": 1140.0, "label": "蹲入吧台死角"}
 		],
 		"gadgets": [
-			{"x": 760.0, "kind": "distract", "label": "碰响厨房金属锅盖（引开视线）"}
+			{"x": 760.0, "kind": "distract", "label": "碰响厨房金属锅盖"}
 		]
 	},
 	"day4_villa": {
 		"ai_mode": "stalker_shadow",
-		"ai_hint": "沈曼警觉性极高且频繁回眸——别紧贴她身后，善用窗帘与灯闸！",
+		"ai_hint": "沈曼警觉性很高，别靠得太近，留意周围可以借用的遮蔽。",
 		"stalker_id": "shenman",
 		"stalker_name": "沈曼（巡查豪宅）",
 		"death_id": 24,

@@ -16,8 +16,11 @@ var _screen_clip: PanelContainer
 var _wallpaper_rect: TextureRect
 var _wallpaper_dim: ColorRect
 var _lbl_status_time: Label
+var _status_icons: StatusIcons
+var _lbl_lock_date: Label
 var _lbl_lock_time: Label
 var _lbl_lock_notif: Label
+var _pin_dots_box: HBoxContainer
 var _lock_container: VBoxContainer
 var _desktop_container: VBoxContainer
 var _app_container: VBoxContainer
@@ -32,32 +35,43 @@ var _header_right_icon: Control
 var _scroll: ScrollContainer
 var _tab_content: VBoxContainer
 var _chat_input_bar: PanelContainer
+var _chat_toast_lbl: Label
 var _wechat_tab_bar: PanelContainer
 var _wechat_tab_buttons: Dictionary = {}
 
 var _active_app: String = "desktop"   # desktop | wechat | album | news | deaths | loop
 var _wechat_tab: String = "chats"     # chats | contacts | discover | me
 var _selected_chat: Dictionary = {}
+var _read_chats: Dictionary = {}
+var _hint_expanded: bool = false
 var _photo_zoomed: bool = false
 var _rounded_shader: Shader
 
 # ---- 1. 状态栏右侧：5G + 信号柱 + Wi-Fi + 电量胶囊 ----
 class StatusIcons extends Control:
+	var battery_pct: float = 0.82
+	var signal_bars: int = 4
+
 	func _draw() -> void:
 		var col := Color(0.96, 0.97, 0.99, 0.95)
-		# 4 格圆角信号柱
+		# 4 格信号柱（随恐怖天数与深夜信号波动）
 		for i: int in range(4):
 			var bh: float = 4.2 + float(i) * 2.3
-			draw_rect(Rect2(2.0 + float(i) * 4.2, 15.5 - bh, 2.7, bh), col)
-		# Wi-Fi 弧线
-		var wc := Vector2(28.0, 14.8)
-		draw_arc(wc, 7.6, -PI * 0.78, -PI * 0.22, 10, col, 1.5, true)
-		draw_arc(wc, 4.6, -PI * 0.78, -PI * 0.22, 10, col, 1.5, true)
-		draw_circle(wc + Vector2(0, -1.1), 1.3, col)
-		# iOS 风格电池外框 + 绿色电量 + 正极凸起
-		draw_rect(Rect2(41.0, 5.5, 22.0, 11.0), Color(col.r, col.g, col.b, 0.55), false, 1.3)
-		draw_rect(Rect2(63.6, 8.6, 1.9, 4.8), Color(col.r, col.g, col.b, 0.55))
-		draw_rect(Rect2(43.0, 7.4, 14.0, 7.2), Color(0.26, 0.86, 0.46, 0.96))
+			var bar_col: Color = col if i < signal_bars else Color(col.r, col.g, col.b, 0.26)
+			draw_rect(Rect2(1.0 + float(i) * 4.0, 15.5 - bh, 2.6, bh), bar_col)
+		# 5G 标识
+		var fnt: Font = ThemeDB.fallback_font
+		draw_string(fnt, Vector2(19.5, 14.5), "5G", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(col.r, col.g, col.b, 0.92))
+		# iOS 风格电池外框 + 动态电量色 + 正极凸起
+		draw_rect(Rect2(39.0, 5.5, 24.0, 11.0), Color(col.r, col.g, col.b, 0.58), false, 1.3)
+		draw_rect(Rect2(63.6, 8.6, 2.0, 4.8), Color(col.r, col.g, col.b, 0.58))
+		var fill_w: float = clampf(battery_pct, 0.08, 1.0) * 20.0
+		var bat_col: Color = Color(0.26, 0.86, 0.46, 0.96)
+		if battery_pct <= 0.20:
+			bat_col = Color(0.96, 0.26, 0.28, 0.98)
+		elif battery_pct <= 0.45:
+			bat_col = Color(0.96, 0.72, 0.24, 0.96)
+		draw_rect(Rect2(41.0, 7.4, fill_w, 7.2), bat_col)
 
 # ---- 2. 灵动岛（含前置镜头暗蓝反光） ----
 class DynamicIsland extends Control:
@@ -129,10 +143,15 @@ class AppVectorIcon extends Control:
 					var ly: float = r2.position.y + h2 * (0.44 + float(li) * 0.19)
 					draw_line(Vector2(r2.position.x + 4, ly), Vector2(r2.end.x - 4, ly), Color(0.76, 0.74, 0.70), 1.4)
 			"clues":
-				# 侦探线索板（放大镜 + 金色图钉）
-				draw_arc(c + Vector2(-s * 0.05, -s * 0.05), s * 0.20, 0.0, TAU, 24, Color(0.95, 0.84, 0.54), 2.4, true)
-				draw_line(c + Vector2(s * 0.09, s * 0.09), c + Vector2(s * 0.24, s * 0.24), Color(0.95, 0.84, 0.54), 3.0, true)
-				draw_circle(c + Vector2(-s * 0.05, -s * 0.05), s * 0.06, Color(0.46, 0.90, 0.66))
+				# iOS 备忘录图标（明黄顶条 + 横线纸页）
+				var nw: float = s * 0.60
+				var nh: float = s * 0.62
+				var nr := Rect2(c.x - nw * 0.5, c.y - nh * 0.5, nw, nh)
+				draw_rect(nr, Color(0.98, 0.97, 0.94))
+				draw_rect(Rect2(nr.position.x, nr.position.y, nw, nh * 0.28), Color(0.96, 0.75, 0.16))
+				for nli: int in range(3):
+					var nly: float = nr.position.y + nh * (0.46 + float(nli) * 0.18)
+					draw_line(Vector2(nr.position.x + 5, nly), Vector2(nr.end.x - 5, nly), Color(0.74, 0.72, 0.68), 1.5)
 			"loop":
 				# 时间回溯表盘
 				draw_arc(c, s * 0.27, 0.0, TAU, 28, Color(0.95, 0.80, 0.46, 0.95), 2.2, true)
@@ -339,9 +358,9 @@ func _build_ui() -> void:
 	sp_r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	status_h.add_child(sp_r)
 
-	var icons := StatusIcons.new()
-	icons.custom_minimum_size = Vector2(68, 20)
-	status_h.add_child(icons)
+	_status_icons = StatusIcons.new()
+	_status_icons.custom_minimum_size = Vector2(68, 20)
+	status_h.add_child(_status_icons)
 
 	# ---- 视图 1：真实 iOS 锁屏界面 ----
 	_build_lock_screen(screen_v)
@@ -381,17 +400,24 @@ func _build_lock_screen(parent_v: VBoxContainer) -> void:
 	_lock_container.add_theme_constant_override("separation", 8)
 	parent_v.add_child(_lock_container)
 
-	var lbl_date := Label.new()
-	lbl_date.text = "4月14日  星期二"
-	lbl_date.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl_date.add_theme_font_size_override("font_size", 14)
-	lbl_date.add_theme_color_override("font_color", Color(0.90, 0.93, 0.98, 0.92))
-	_lock_container.add_child(lbl_date)
+	var lbl_carrier := Label.new()
+	lbl_carrier.text = "中国移动  ·  已锁定"
+	lbl_carrier.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl_carrier.add_theme_font_size_override("font_size", 11)
+	lbl_carrier.add_theme_color_override("font_color", Color(0.82, 0.86, 0.94, 0.72))
+	_lock_container.add_child(lbl_carrier)
+
+	_lbl_lock_date = Label.new()
+	_lbl_lock_date.text = "4月14日  星期二"
+	_lbl_lock_date.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_lock_date.add_theme_font_size_override("font_size", 14)
+	_lbl_lock_date.add_theme_color_override("font_color", Color(0.90, 0.93, 0.98, 0.92))
+	_lock_container.add_child(_lbl_lock_date)
 
 	_lbl_lock_time = Label.new()
 	_lbl_lock_time.text = "23:45"
 	_lbl_lock_time.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_lbl_lock_time.add_theme_font_size_override("font_size", 58)
+	_lbl_lock_time.add_theme_font_size_override("font_size", 56)
 	_lbl_lock_time.add_theme_color_override("font_color", Color(0.98, 0.99, 1.0))
 	_lock_container.add_child(_lbl_lock_time)
 
@@ -403,8 +429,8 @@ func _build_lock_screen(parent_v: VBoxContainer) -> void:
 
 	var notif_card := PanelContainer.new()
 	var n_sb := StyleBoxFlat.new()
-	n_sb.bg_color = Color(0.12, 0.14, 0.20, 0.68)
-	n_sb.border_color = Color(1.0, 1.0, 1.0, 0.16)
+	n_sb.bg_color = Color(0.11, 0.13, 0.19, 0.74)
+	n_sb.border_color = Color(1.0, 1.0, 1.0, 0.18)
 	n_sb.set_border_width_all(1)
 	n_sb.set_corner_radius_all(16)
 	n_sb.content_margin_left = 12
@@ -416,16 +442,16 @@ func _build_lock_screen(parent_v: VBoxContainer) -> void:
 
 	_lbl_lock_notif = Label.new()
 	_lbl_lock_notif.text = "微信 · 刚刚\n00：你收到了一条未读消息"
-	_lbl_lock_notif.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_lbl_lock_notif.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_lbl_lock_notif.add_theme_font_size_override("font_size", 12)
 	_lbl_lock_notif.add_theme_color_override("font_color", Color(0.92, 0.94, 0.98, 0.94))
 	notif_card.add_child(_lbl_lock_notif)
 
-	# 4 位密码圆点
-	var dots_h := HBoxContainer.new()
-	dots_h.alignment = BoxContainer.ALIGNMENT_CENTER
-	dots_h.add_theme_constant_override("separation", 18)
-	_lock_container.add_child(dots_h)
+	# 4 位密码圆点（支持错误时横向抖动）
+	_pin_dots_box = HBoxContainer.new()
+	_pin_dots_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	_pin_dots_box.add_theme_constant_override("separation", 18)
+	_lock_container.add_child(_pin_dots_box)
 	_pin_dots.clear()
 	for i: int in range(4):
 		var dot := Panel.new()
@@ -436,7 +462,7 @@ func _build_lock_screen(parent_v: VBoxContainer) -> void:
 		d_sb.set_border_width_all(1)
 		d_sb.set_corner_radius_all(7)
 		dot.add_theme_stylebox_override("panel", d_sb)
-		dots_h.add_child(dot)
+		_pin_dots_box.add_child(dot)
 		_pin_dots.append(dot)
 
 	_pin_hint = Label.new()
@@ -534,14 +560,15 @@ func _rebuild_desktop() -> void:
 	wl.add_theme_constant_override("separation", 2)
 	wh.add_child(wl)
 
+	var wx_info: Dictionary = _get_day_weather_and_schedule(GameState.current_day)
 	var city := Label.new()
-	city.text = "江城 · 小雨"
+	city.text = "江城 · " + str(wx_info["weather"])
 	city.add_theme_font_size_override("font_size", 13)
 	city.add_theme_color_override("font_color", Color(0.84, 0.90, 0.98, 0.92))
 	wl.add_child(city)
 
 	var temp := Label.new()
-	temp.text = "16°"
+	temp.text = str(wx_info["temp"])
 	temp.add_theme_font_size_override("font_size", 36)
 	temp.add_theme_color_override("font_color", Color(0.98, 0.99, 1.0))
 	wl.add_child(temp)
@@ -552,20 +579,20 @@ func _rebuild_desktop() -> void:
 	wh.add_child(wr)
 
 	var day_lbl := Label.new()
-	day_lbl.text = "DAY %d · 4月%d日" % [GameState.current_day, 13 + GameState.current_day]
+	day_lbl.text = _get_date_str(GameState.current_day)
 	day_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	day_lbl.add_theme_font_size_override("font_size", 14)
 	day_lbl.add_theme_color_override("font_color", Color(0.96, 0.84, 0.56))
 	wr.add_child(day_lbl)
 
 	var sub_lbl := Label.new()
-	sub_lbl.text = "第 %d 次轮回 · 死法 %d/27" % [GameState.loop_count, GameState.get_death_count()]
+	sub_lbl.text = str(wx_info["schedule"])
 	sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	sub_lbl.add_theme_font_size_override("font_size", 13)
-	sub_lbl.add_theme_color_override("font_color", Color(0.74, 0.80, 0.90, 0.88))
+	sub_lbl.add_theme_font_size_override("font_size", 12)
+	sub_lbl.add_theme_color_override("font_color", Color(0.76, 0.82, 0.92, 0.90))
 	wr.add_child(sub_lbl)
 
-	# ---- App 图标网格（精简为 5 个世界观内核心应用） ----
+	# ---- App 图标网格（仿真原生应用图标 + 动态未读角标） ----
 	var grid := GridContainer.new()
 	grid.columns = 4
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -573,35 +600,42 @@ func _rebuild_desktop() -> void:
 	grid.add_theme_constant_override("v_separation", 16)
 	v.add_child(grid)
 
+	var unread_wx: int = _get_unread_wechat_count()
 	var unread_news: int = StoryData.get_news_for_day(GameState.current_day, GameState.sutang_saved_truck, GameState.qinghuan_found_usb).size()
 	var app_specs: Array = [
-		["wechat", "微信", Color(0.03, 0.76, 0.38), "3"],
+		["wechat", "微信", Color(0.03, 0.76, 0.38), str(unread_wx) if unread_wx > 0 else ""],
 		["album", "相册", Color(0.97, 0.97, 0.98), ""],
 		["news", "资讯", Color(0.92, 0.27, 0.28), str(unread_news) if unread_news > 0 else ""],
-		["clues", "线索板", Color(0.13, 0.16, 0.23), str(GameState.get_clue_count()) if GameState.get_clue_count() > 0 else ""],
-		["lock", "锁屏", Color(0.18, 0.21, 0.27), ""]
+		["clues", "备忘录", Color(0.96, 0.95, 0.92), str(GameState.get_clue_count()) if GameState.get_clue_count() > 0 else ""],
+		["lock", "息屏", Color(0.18, 0.21, 0.27), ""]
 	]
 	for sp: Array in app_specs:
 		grid.add_child(_make_desktop_app_tile(str(sp[0]), str(sp[1]), sp[2], str(sp[3]), true))
 
-	# 弹性空白把底部毛玻璃 Dock 推到最下方
+	# 弹性空白把底部搜索胶囊与毛玻璃 Dock 推到最下方
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(spacer)
 
-	# 页面指示小圆点
-	var dots := HBoxContainer.new()
-	dots.alignment = BoxContainer.ALIGNMENT_CENTER
-	dots.add_theme_constant_override("separation", 6)
-	v.add_child(dots)
-	for di: int in range(2):
-		var d := Panel.new()
-		d.custom_minimum_size = Vector2(6, 6)
-		var dsb := StyleBoxFlat.new()
-		dsb.bg_color = Color(1, 1, 1, 0.92 if di == 0 else 0.35)
-		dsb.set_corner_radius_all(3)
-		d.add_theme_stylebox_override("panel", dsb)
-		dots.add_child(d)
+	# iOS 仿真桌面底部 Spotlight 搜索胶囊
+	var spot := PanelContainer.new()
+	spot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var sp_sb := StyleBoxFlat.new()
+	sp_sb.bg_color = Color(0.18, 0.21, 0.28, 0.56)
+	sp_sb.border_color = Color(1.0, 1.0, 1.0, 0.16)
+	sp_sb.set_border_width_all(1)
+	sp_sb.set_corner_radius_all(12)
+	sp_sb.content_margin_left = 14
+	sp_sb.content_margin_right = 14
+	sp_sb.content_margin_top = 4
+	sp_sb.content_margin_bottom = 4
+	spot.add_theme_stylebox_override("panel", sp_sb)
+	var sp_lbl := Label.new()
+	sp_lbl.text = "搜索"
+	sp_lbl.add_theme_font_size_override("font_size", 11)
+	sp_lbl.add_theme_color_override("font_color", Color(0.88, 0.91, 0.96, 0.85))
+	spot.add_child(sp_lbl)
+	v.add_child(spot)
 
 	# ---- 底部 iOS 毛玻璃 Dock 栏 ----
 	var dock := PanelContainer.new()
@@ -623,9 +657,9 @@ func _rebuild_desktop() -> void:
 	dock.add_child(dock_h)
 
 	for dsp: Array in [
-		["wechat", "微信", Color(0.03, 0.76, 0.38), "3"],
+		["wechat", "微信", Color(0.03, 0.76, 0.38), str(unread_wx) if unread_wx > 0 else ""],
 		["album", "相册", Color(0.97, 0.97, 0.98), ""],
-		["news", "资讯", Color(0.92, 0.27, 0.28), ""],
+		["clues", "备忘录", Color(0.96, 0.95, 0.92), ""],
 		["loop", "回溯", Color(0.11, 0.13, 0.18), ""]
 	]:
 		dock_h.add_child(_make_desktop_app_tile(str(dsp[0]), str(dsp[1]), dsp[2], str(dsp[3]), false))
@@ -798,22 +832,39 @@ func _build_app_container(parent_v: VBoxContainer) -> void:
 	v_ico.custom_minimum_size = Vector2(24, 24)
 	ci_h.add_child(v_ico)
 
-	var input_pill := PanelContainer.new()
-	input_pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var input_btn := Button.new()
+	input_btn.text = "按住 说话"
+	input_btn.focus_mode = Control.FOCUS_NONE
+	input_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	input_btn.add_theme_font_size_override("font_size", 13)
+	input_btn.add_theme_color_override("font_color", Color(0.78, 0.80, 0.85))
 	var ip_sb := StyleBoxFlat.new()
 	ip_sb.bg_color = Color(0.16, 0.165, 0.18, 1.0)
 	ip_sb.set_corner_radius_all(6)
 	ip_sb.content_margin_left = 10
+	ip_sb.content_margin_right = 10
 	ip_sb.content_margin_top = 6
 	ip_sb.content_margin_bottom = 6
-	input_pill.add_theme_stylebox_override("panel", ip_sb)
-	var ip_lbl := Label.new()
-	ip_lbl.text = "按住 说话"
-	ip_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ip_lbl.add_theme_font_size_override("font_size", 13)
-	ip_lbl.add_theme_color_override("font_color", Color(0.76, 0.78, 0.82))
-	input_pill.add_child(ip_lbl)
-	ci_h.add_child(input_pill)
+	var ip_sb_h := ip_sb.duplicate() as StyleBoxFlat
+	ip_sb_h.bg_color = Color(0.22, 0.23, 0.26, 1.0)
+	input_btn.add_theme_stylebox_override("normal", ip_sb)
+	input_btn.add_theme_stylebox_override("hover", ip_sb_h)
+	input_btn.add_theme_stylebox_override("pressed", ip_sb_h)
+	input_btn.pressed.connect(func():
+		AudioManager.play_sfx("interact")
+		if _chat_toast_lbl != null:
+			var cn: String = str(_selected_chat.get("contact", ""))
+			_chat_toast_lbl.text = "对方已开启隐私保护，无法主动发消息" if cn == "00" else "当前信号微弱，消息发送失败"
+			_chat_toast_lbl.visible = true
+	)
+	ci_h.add_child(input_btn)
+
+	_chat_toast_lbl = Label.new()
+	_chat_toast_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_chat_toast_lbl.add_theme_font_size_override("font_size", 11)
+	_chat_toast_lbl.add_theme_color_override("font_color", Color(0.92, 0.56, 0.52))
+	_chat_toast_lbl.visible = false
+	_app_container.add_child(_chat_toast_lbl)
 
 	var sm_ico := MiniIcon.new()
 	sm_ico.kind = "smile"
@@ -948,6 +999,16 @@ func _open_app(app_id: String) -> void:
 func _refresh_view() -> void:
 	_lbl_status_time.text = GameState.current_time_label
 	_lbl_lock_time.text = GameState.current_time_label
+	if _lbl_lock_date != null:
+		_lbl_lock_date.text = _get_date_str(GameState.current_day)
+	if _status_icons != null:
+		var bat_map: Array[float] = [0.86, 0.74, 0.61, 0.48, 0.34, 0.21, 0.11]
+		var di: int = clampi(GameState.current_day - 1, 0, bat_map.size() - 1)
+		_status_icons.battery_pct = bat_map[di]
+		_status_icons.signal_bars = 2 if GameState.current_day >= 6 else (3 if GameState.current_day >= 4 else 4)
+		_status_icons.queue_redraw()
+	if _chat_toast_lbl != null:
+		_chat_toast_lbl.visible = false
 
 	var locked: bool = not GameState.phone_unlocked
 	var on_desktop: bool = (not locked and _active_app == "desktop")
@@ -963,18 +1024,58 @@ func _refresh_view() -> void:
 	if locked:
 		_pin_entered = ""
 		_update_pin_dots()
-		_pin_hint.text = "输入锁屏密码" if not GameState.saw_password_door_crack else "昨夜门缝里见到的 4 位密码"
+		_pin_hint.text = "输入密码" if not GameState.saw_password_door_crack else "好像是昨夜门缝里瞥见的 4 位数字"
 		_lbl_lock_notif.text = "微信 · 刚刚\n00：%s" % StoryData.get_contact_00_message(GameState.get_death_count(), GameState.max_day_reached).substr(0, 22)
 	elif on_desktop:
+		_hint_expanded = false
 		_rebuild_desktop()
 	else:
 		_render_active_app()
+
+func _get_date_str(day_n: int) -> String:
+	var weekdays: Array[String] = ["星期二", "星期三", "星期四", "星期五", "星期六", "星期日", "星期一"]
+	var idx: int = clampi(day_n - 1, 0, weekdays.size() - 1)
+	return "4月%d日  %s" % [13 + clampi(day_n, 1, 7), weekdays[idx]]
+
+func _get_day_weather_and_schedule(day_n: int) -> Dictionary:
+	match clampi(day_n, 1, 7):
+		1: return {"weather": "阴 · 16°/12°", "temp": "14°", "schedule": "待办：早点回家陪林微"}
+		2: return {"weather": "小雨 · 18°/13°", "temp": "16°", "schedule": "日程：10:30 星渊项目早会"}
+		3: return {"weather": "多云 · 19°/14°", "temp": "17°", "schedule": "日程：14:20 清理公司杂物室"}
+		4: return {"weather": "暴雨 · 15°/11°", "temp": "13°", "schedule": "日程：晚间沈曼私人晚宴"}
+		5: return {"weather": "阴沉 · 16°/10°", "temp": "14°", "schedule": "日程：15:00 红玫瑰公馆拍摄"}
+		6: return {"weather": "雾霾 · 17°/11°", "temp": "15°", "schedule": "日程：14:00 伊甸公馆交涉"}
+		_: return {"weather": "雷暴 · 13°/9°", "temp": "11°", "schedule": "提醒：00:00 伊甸公馆赴约"}
+
+func _get_unread_wechat_count() -> int:
+	var count: int = 0 if _read_chats.has("00") else 1
+	var exp_data = preload("res://scripts/data/ExplorationData.gd")
+	for grp in StoryData.PHONE_CHATS.values():
+		for entry: Dictionary in grp:
+			var cn: String = str(entry.get("contact", ""))
+			var pings: Array = exp_data.get_pings_for_contact(cn, GameState.current_day)
+			for p: Dictionary in pings:
+				if not GameState.has_phone_reply(str(p["id"])):
+					count += 1
+					break
+	return count
 
 func _update_pin_dots() -> void:
 	for i: int in range(4):
 		var sb: StyleBoxFlat = _pin_dots[i].get_theme_stylebox("panel") as StyleBoxFlat
 		if sb:
 			sb.bg_color = Color(0.98, 0.99, 1.0, 1.0 if i < _pin_entered.length() else 0.0)
+
+func _shake_pin_dots() -> void:
+	if _pin_dots_box == null:
+		return
+	var orig_x: float = _pin_dots_box.position.x
+	var tw := create_tween()
+	tw.tween_property(_pin_dots_box, "position:x", orig_x - 10.0, 0.04)
+	tw.tween_property(_pin_dots_box, "position:x", orig_x + 10.0, 0.05)
+	tw.tween_property(_pin_dots_box, "position:x", orig_x - 6.0, 0.05)
+	tw.tween_property(_pin_dots_box, "position:x", orig_x + 6.0, 0.04)
+	tw.tween_property(_pin_dots_box, "position:x", orig_x, 0.04)
 
 func _on_pin_key(k: String) -> void:
 	AudioManager.play_sfx("interact")
@@ -994,7 +1095,9 @@ func _on_pin_key(k: String) -> void:
 			_active_app = "desktop"
 			_refresh_view()
 		else:
-			_pin_hint.text = "密码错误，请重试"
+			AudioManager.play_sfx("relation_down")
+			_pin_hint.text = "密码不正确"
+			_shake_pin_dots()
 			_pin_entered = ""
 			_update_pin_dots()
 
@@ -1091,10 +1194,10 @@ func _render_active_app() -> void:
 			_render_deaths()
 		"clues":
 			var exp_data = preload("res://scripts/data/ExplorationData.gd")
-			_lbl_header.text = "线索板 (%d/%d)" % [GameState.get_clue_count(), exp_data.get_total_clues()]
+			_lbl_header.text = "备忘录 (%d/%d)" % [GameState.get_clue_count(), exp_data.get_total_clues()]
 			_render_clues()
 		"moments":
-			_lbl_header.text = "朋友圈 · 时间线比对"
+			_lbl_header.text = "朋友圈"
 			_render_moments()
 		"loop":
 			_lbl_header.text = "七日回溯"
@@ -1120,7 +1223,8 @@ func _render_wechat_app() -> void:
 
 	match _wechat_tab:
 		"chats":
-			_lbl_header.text = "微信(3)"
+			var unread_n: int = _get_unread_wechat_count()
+			_lbl_header.text = ("微信(%d)" % unread_n) if unread_n > 0 else "微信"
 			_render_wechat_list()
 		"contacts":
 			_lbl_header.text = "通讯录"
@@ -1170,27 +1274,22 @@ func _render_wechat_list() -> void:
 	# 置顶神秘联系人 00（含 5/15/27 死法收集里程碑隐藏密文）
 	var c00 := {
 		"contact": "00",
-		"tag": "置顶",
-		"tag_col": Color(0.94, 0.36, 0.40),
 		"messages": StoryData.get_contact_00_milestone_logs(GameState.get_death_count(), GameState.max_day_reached)
 	}
-	_add_wechat_row(c00, true, true)
+	_add_wechat_row(c00, true, not _read_chats.has("00"))
 
-	var unread_idx: int = 0
-	for pair: Array in [
-		["工作号", StoryData.PHONE_CHATS["work"], Color(0.48, 0.72, 0.94)],
-		["日常号", StoryData.PHONE_CHATS["family"], Color(0.36, 0.80, 0.56)],
-		["小号", StoryData.PHONE_CHATS["secret"], Color(0.88, 0.48, 0.54)]
-	]:
-		var tag_str: String = str(pair[0])
-		var grp: Array = pair[1]
-		var t_col: Color = pair[2]
+	var exp_data = preload("res://scripts/data/ExplorationData.gd")
+	for grp_key: String in ["work", "family", "secret"]:
+		var grp: Array = StoryData.PHONE_CHATS[grp_key]
 		for entry: Dictionary in grp:
 			var item := entry.duplicate(true)
-			item["tag"] = tag_str
-			item["tag_col"] = t_col
-			unread_idx += 1
-			_add_wechat_row(item, false, unread_idx <= 2)
+			var cn: String = str(item.get("contact", ""))
+			var has_unreplied: bool = false
+			for p: Dictionary in exp_data.get_pings_for_contact(cn, GameState.current_day):
+				if not GameState.has_phone_reply(str(p["id"])):
+					has_unreplied = true
+					break
+			_add_wechat_row(item, false, has_unreplied)
 
 func _add_wechat_row(entry: Dictionary, is_pinned: bool, has_unread: bool) -> void:
 	var visible_msgs: Array = []
@@ -1215,6 +1314,7 @@ func _add_wechat_row(entry: Dictionary, is_pinned: bool, has_unread: bool) -> vo
 	row_btn.add_theme_stylebox_override("pressed", r_sb_h)
 	row_btn.pressed.connect(func():
 		AudioManager.play_sfx("interact")
+		_read_chats[cname] = true
 		_selected_chat = entry
 		_render_active_app()
 	)
@@ -1249,27 +1349,6 @@ func _add_wechat_row(entry: Dictionary, is_pinned: bool, has_unread: bool) -> vo
 	nm.add_theme_font_size_override("font_size", 15)
 	nm.add_theme_color_override("font_color", Color(0.95, 0.96, 0.98))
 	top_r.add_child(nm)
-
-	# 极淡的微标签胶囊，不抢戏又保留多账号线索
-	var tag_pill := PanelContainer.new()
-	tag_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tag_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var t_col: Color = entry["tag_col"]
-	var tsb := StyleBoxFlat.new()
-	tsb.bg_color = Color(t_col.r, t_col.g, t_col.b, 0.14)
-	tsb.set_corner_radius_all(4)
-	tsb.content_margin_left = 4
-	tsb.content_margin_right = 4
-	tsb.content_margin_top = 1
-	tsb.content_margin_bottom = 1
-	tag_pill.add_theme_stylebox_override("panel", tsb)
-	var tlb := Label.new()
-	tlb.text = str(entry["tag"])
-	tlb.add_theme_font_size_override("font_size", 12)
-	tlb.add_theme_color_override("font_color", Color(t_col.r, t_col.g, t_col.b, 0.85))
-	tlb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tag_pill.add_child(tlb)
-	top_r.add_child(tag_pill)
 
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1488,7 +1567,10 @@ func _render_chat_detail(entry: Dictionary) -> void:
 		var bub := PanelContainer.new()
 		var b_sb := StyleBoxFlat.new()
 		b_sb.bg_color = Color(0.17, 0.65, 0.35, 1.0) if is_me else Color(0.175, 0.178, 0.195, 1.0)
-		b_sb.set_corner_radius_all(8)
+		b_sb.corner_radius_top_left = 10 if is_me else 3
+		b_sb.corner_radius_top_right = 3 if is_me else 10
+		b_sb.corner_radius_bottom_left = 10
+		b_sb.corner_radius_bottom_right = 10
 		b_sb.content_margin_left = 11
 		b_sb.content_margin_right = 11
 		b_sb.content_margin_top = 8
@@ -1498,7 +1580,7 @@ func _render_chat_detail(entry: Dictionary) -> void:
 		var txt: String = str(m["text"])
 		var ml := Label.new()
 		ml.text = txt
-		ml.autowrap_mode = TextServer.AUTOWRAP_WORD
+		ml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		ml.custom_minimum_size = Vector2(minf(216.0, maxf(44.0, float(txt.length()) * 15.0)), 0)
 		ml.add_theme_font_size_override("font_size", 15)
 		ml.add_theme_color_override("font_color", Color(0.05, 0.11, 0.07) if is_me else Color(0.93, 0.94, 0.97))
@@ -1517,10 +1599,10 @@ func _render_chat_detail(entry: Dictionary) -> void:
 	for ping: Dictionary in pings:
 		var pid: String = str(ping["id"])
 		var t_live := Label.new()
-		t_live.text = "DAY %d · 实时查岗" % int(ping.get("day", 1))
+		t_live.text = "%s · 新消息" % _get_date_str(int(ping.get("day", 1)))
 		t_live.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		t_live.add_theme_font_size_override("font_size", 13)
-		t_live.add_theme_color_override("font_color", Color(0.50, 0.86, 0.68))
+		t_live.add_theme_font_size_override("font_size", 12)
+		t_live.add_theme_color_override("font_color", Color(0.46, 0.49, 0.54))
 		cv.add_child(t_live)
 
 		_append_chat_bubble(cv, cname, str(ping["preview"]), false)
@@ -1535,7 +1617,7 @@ func _render_chat_detail(entry: Dictionary) -> void:
 			var reply_box := PanelContainer.new()
 			var rsb := StyleBoxFlat.new()
 			rsb.bg_color = Color(0.09, 0.11, 0.15, 0.96)
-			rsb.border_color = Color(0.88, 0.76, 0.50, 0.55)
+			rsb.border_color = Color(0.88, 0.76, 0.50, 0.45)
 			rsb.set_border_width_all(1)
 			rsb.set_corner_radius_all(10)
 			rsb.content_margin_left = 10
@@ -1550,9 +1632,9 @@ func _render_chat_detail(entry: Dictionary) -> void:
 			reply_box.add_child(rv)
 
 			var rh := Label.new()
-			rh.text = "选择如何回复她："
-			rh.add_theme_font_size_override("font_size", 13)
-			rh.add_theme_color_override("font_color", Color(0.92, 0.84, 0.60))
+			rh.text = "快捷回复"
+			rh.add_theme_font_size_override("font_size", 12)
+			rh.add_theme_color_override("font_color", Color(0.72, 0.76, 0.82))
 			rv.add_child(rh)
 
 			for ci: int in range(choices.size()):
@@ -1561,7 +1643,7 @@ func _render_chat_detail(entry: Dictionary) -> void:
 				rb.text = str(ch_d["label"])
 				rb.focus_mode = Control.FOCUS_NONE
 				rb.alignment = HORIZONTAL_ALIGNMENT_LEFT
-				rb.autowrap_mode = TextServer.AUTOWRAP_WORD
+				rb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				rb.add_theme_font_size_override("font_size", 14)
 				rb.add_theme_color_override("font_color", Color(0.94, 0.95, 0.98))
 				var bsb := StyleBoxFlat.new()
@@ -1599,7 +1681,10 @@ func _append_chat_bubble(parent: VBoxContainer, avatar_name: String, txt: String
 	var bub := PanelContainer.new()
 	var b_sb := StyleBoxFlat.new()
 	b_sb.bg_color = Color(0.17, 0.65, 0.35, 1.0) if is_me else Color(0.175, 0.178, 0.195, 1.0)
-	b_sb.set_corner_radius_all(8)
+	b_sb.corner_radius_top_left = 10 if is_me else 3
+	b_sb.corner_radius_top_right = 3 if is_me else 10
+	b_sb.corner_radius_bottom_left = 10
+	b_sb.corner_radius_bottom_right = 10
 	b_sb.content_margin_left = 11
 	b_sb.content_margin_right = 11
 	b_sb.content_margin_top = 8
@@ -1607,7 +1692,7 @@ func _append_chat_bubble(parent: VBoxContainer, avatar_name: String, txt: String
 	bub.add_theme_stylebox_override("panel", b_sb)
 	var ml := Label.new()
 	ml.text = txt
-	ml.autowrap_mode = TextServer.AUTOWRAP_WORD
+	ml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ml.custom_minimum_size = Vector2(minf(216.0, maxf(44.0, float(txt.length()) * 14.0)), 0)
 	ml.add_theme_font_size_override("font_size", 13)
 	ml.add_theme_color_override("font_color", Color(0.05, 0.11, 0.07) if is_me else Color(0.93, 0.94, 0.97))
@@ -1631,7 +1716,7 @@ func _render_moments() -> void:
 	mv.add_theme_constant_override("separation", 12)
 	m.add_child(mv)
 
-	_add_app_card(mv, "朋友圈 · 交叉时间线", "对照两位女主在同一时间发出的动态，戳穿其中的谎言即可直接录入「线索板」。", Color(0.94, 0.84, 0.56))
+	_add_app_card(mv, "动态时间线", "留意同一时间点发出的不同动态，发现可疑矛盾可随时记入备忘录。", Color(0.94, 0.84, 0.56))
 
 	for item: Dictionary in exp_data.MOMENTS_CONTRADICTIONS:
 		var cid: String = str(item["id"])
@@ -1639,7 +1724,7 @@ func _render_moments() -> void:
 		var card := PanelContainer.new()
 		var csb := StyleBoxFlat.new()
 		csb.bg_color = Color(0.10, 0.11, 0.14, 0.98)
-		csb.border_color = Color(0.45, 0.90, 0.65, 0.65) if exposed else Color(0.86, 0.74, 0.48, 0.35)
+		csb.border_color = Color(0.45, 0.90, 0.65, 0.65) if exposed else Color(0.86, 0.74, 0.48, 0.28)
 		csb.set_border_width_all(1)
 		csb.set_corner_radius_all(12)
 		csb.content_margin_left = 12
@@ -1660,29 +1745,29 @@ func _render_moments() -> void:
 		cv2.add_child(lt)
 
 		var la := Label.new()
-		la.text = "%s (%s)：%s" % [str(item["post_a_author"]), str(item["post_a_time"]), str(item["post_a_text"])]
-		la.autowrap_mode = TextServer.AUTOWRAP_WORD
+		la.text = "%s · %s\n%s" % [str(item["post_a_author"]), str(item["post_a_time"]), str(item["post_a_text"])]
+		la.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		la.add_theme_font_size_override("font_size", 12)
 		la.add_theme_color_override("font_color", Color(0.84, 0.86, 0.90))
 		cv2.add_child(la)
 
 		var lb := Label.new()
-		lb.text = "%s (%s)：%s" % [str(item["post_b_author"]), str(item["post_b_time"]), str(item["post_b_text"])]
-		lb.autowrap_mode = TextServer.AUTOWRAP_WORD
+		lb.text = "%s · %s\n%s" % [str(item["post_b_author"]), str(item["post_b_time"]), str(item["post_b_text"])]
+		lb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		lb.add_theme_font_size_override("font_size", 12)
 		lb.add_theme_color_override("font_color", Color(0.84, 0.86, 0.90))
 		cv2.add_child(lb)
 
 		if exposed:
 			var ld := Label.new()
-			ld.text = "【已戳穿】" + str(item["deduction"])
-			ld.autowrap_mode = TextServer.AUTOWRAP_WORD
+			ld.text = "【已记入备忘录】" + str(item["deduction"])
+			ld.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			ld.add_theme_font_size_override("font_size", 12)
 			ld.add_theme_color_override("font_color", Color(0.56, 0.92, 0.72))
 			cv2.add_child(ld)
 		else:
 			var btn := Button.new()
-			btn.text = "戳穿时间线矛盾 → 录入线索板"
+			btn.text = "标记时间线矛盾 → 记入备忘录"
 			btn.focus_mode = Control.FOCUS_NONE
 			btn.add_theme_font_size_override("font_size", 12)
 			btn.add_theme_color_override("font_color", Color(0.96, 0.90, 0.72))
@@ -1698,8 +1783,8 @@ func _render_moments() -> void:
 			btn.pressed.connect(func():
 				AudioManager.play_sfx("relation_up")
 				GameState.expose_contradiction(str(cap_item["id"]))
-				GameState.add_clue(str(cap_item["id"]), int(cap_item["day"]), "【矛盾推理】" + str(cap_item["title"]), str(cap_item["deduction"]), str(cap_item["heroine"]))
-				phone_reply_feedback.emit(str(cap_item["heroine"]), "戳穿朋友圈时间线矛盾，新线索已录入", true)
+				GameState.add_clue(str(cap_item["id"]), int(cap_item["day"]), "【时间线疑点】" + str(cap_item["title"]), str(cap_item["deduction"]), str(cap_item["heroine"]))
+				phone_reply_feedback.emit(str(cap_item["heroine"]), "已将时间线疑点记入备忘录", true)
 				_render_active_app()
 			)
 			cv2.add_child(btn)
@@ -1730,6 +1815,22 @@ func _render_album() -> void:
 	tr.material = mat
 	av.add_child(tr)
 
+	var exif := PanelContainer.new()
+	var esb := StyleBoxFlat.new()
+	esb.bg_color = Color(0.09, 0.095, 0.11, 1.0)
+	esb.set_corner_radius_all(8)
+	esb.content_margin_left = 10
+	esb.content_margin_right = 10
+	esb.content_margin_top = 6
+	esb.content_margin_bottom = 6
+	exif.add_theme_stylebox_override("panel", esb)
+	var el := Label.new()
+	el.text = "IMG_0414.JPG · 2026/04/14 00:00 · 3.4 MB · f/1.8"
+	el.add_theme_font_size_override("font_size", 11)
+	el.add_theme_color_override("font_color", Color(0.55, 0.58, 0.64))
+	exif.add_child(el)
+	av.add_child(exif)
+
 	if not _photo_zoomed:
 		_add_app_card(av, "2026年4月14日  00:00 · 伊甸公馆", "空椅右侧的金边立镜里，似乎映出了一只举着手机的手臂。", Color(0.95, 0.84, 0.56))
 		var zbtn := Button.new()
@@ -1751,7 +1852,7 @@ func _render_album() -> void:
 		)
 		av.add_child(zbtn)
 	else:
-		_add_app_card(av, "已放大 · 同款深蓝西装与白袖口", "拍摄者穿着和你今天一模一样的西装衬衫，却在镜中看不见脸。", Color(0.98, 0.68, 0.42))
+		_add_app_card(av, "局部放大 · 镜中人影", "拍摄者穿着与你今天同款的深蓝西装与白袖口，镜面里却照不出脸。", Color(0.98, 0.68, 0.42))
 		var rbtn := Button.new()
 		rbtn.text = "恢复原图"
 		rbtn.flat = true
@@ -1930,6 +2031,17 @@ func _render_loop() -> void:
 			)
 			st_grid.add_child(b)
 
+func _get_balanced_hint(day_n: int) -> String:
+	var has_deaths: bool = GameState.get_death_count() > 0
+	match clampi(day_n, 1, 7):
+		1: return "林微关灯回眸的那几秒很关键——装睡只会让她觉得你和从前一样冷漠。" if has_deaths else "多留意屋里反常的细节，尤其是她临走前回头的瞬间。"
+		2: return "原主常用一个反复出现的 4 位日期当密码；陌生人递来的饮品与路边来车都要留个心眼。" if has_deaths else "手机里的聊天记录和照片藏着原主的过去，出门后多留意马路和身后的动静。"
+		3: return "漆黑房间先开手电，别徒手去碰不稳的重物；遇到危急情况，坦诚往往比敷衍更安全。" if has_deaths else "在黑暗空间里先找顺手的工具探路，回家后别试图用谎言搪塞。"
+		4: return "苏棠电脑的密码和桌上的日期有关；沈曼豪宅里别轻信递到嘴边的茶水，旧楼断电记得开手电。" if has_deaths else "办公桌上的便签与日期值得推敲，晚上的应酬要时刻保持清醒。"
+		5: return "红玫瑰地下室别慌乱逃跑；午夜家里有几处反光面，先请林微帮忙分担，再趁时间归零前全部遮严。" if has_deaths else "面对极端威胁时稳住心神，午夜前后尽量别让自己直视任何反光物。"
+		6: return "去伊甸公馆别孤身一人；白瑾最忌讳的东西就摆在套房桌边，而不是她递给你的那条项圈。" if has_deaths else "孤身谈判极易落入圈套，进入套房后先环顾四周陈设再做决定。"
+		_: return "还清旧债、向知夏说清当年真相，能换来终局时稳住锁链的援手。" if has_deaths else "未了的旧债和压在心底的真相，都将在今晚零点前给出答案。"
+
 func _render_clues() -> void:
 	var exp_data = preload("res://scripts/data/ExplorationData.gd")
 	var total_clues: int = exp_data.get_total_clues()
@@ -1944,10 +2056,37 @@ func _render_clues() -> void:
 	cv.add_theme_constant_override("separation", 10)
 	m.add_child(cv)
 
-	_add_app_card(cv, "环境调查进度：%d / %d" % [found_count, total_clues], "在各日场景中自由靠近并调查可疑物件，即可自动收录于此。这些细节往往藏着女主真正的软肋与生路。", Color(0.95, 0.85, 0.56))
+	# 可选折叠式「卡关直觉」提示卡：默认折叠不剧透，需要时手动点开
+	var hint_btn := Button.new()
+	hint_btn.text = "▾ 收起今日直觉提示" if _hint_expanded else "▸ 卡关直觉（点此查看今日提示）"
+	hint_btn.focus_mode = Control.FOCUS_NONE
+	hint_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	hint_btn.add_theme_font_size_override("font_size", 13)
+	hint_btn.add_theme_color_override("font_color", Color(0.95, 0.85, 0.56))
+	var hsb := StyleBoxFlat.new()
+	hsb.bg_color = Color(0.14, 0.13, 0.10, 0.96)
+	hsb.border_color = Color(0.95, 0.82, 0.45, 0.42)
+	hsb.set_border_width_all(1)
+	hsb.set_corner_radius_all(10)
+	hsb.content_margin_left = 12
+	hsb.content_margin_right = 12
+	hsb.content_margin_top = 8
+	hsb.content_margin_bottom = 8
+	hint_btn.add_theme_stylebox_override("normal", hsb)
+	hint_btn.pressed.connect(func():
+		AudioManager.play_sfx("interact")
+		_hint_expanded = not _hint_expanded
+		_render_active_app()
+	)
+	cv.add_child(hint_btn)
+
+	if _hint_expanded:
+		_add_app_card(cv, "第 %d 日 · 直觉备忘" % GameState.current_day, _get_balanced_hint(GameState.current_day), Color(0.95, 0.84, 0.54))
+
+	_add_app_card(cv, "随手笔记：%d / %d" % [found_count, total_clues], "在场景里留心反常的物件与字迹，随手记下的细节往往能拼出真相。", Color(0.78, 0.82, 0.90))
 
 	if found_count == 0:
-		_add_app_card(cv, "暂无线索记录", "在客厅、办公室、暗巷与山庄里多走动几步，靠近发微光的物件按 [E] 或点击底部选项调查。", Color(0.72, 0.78, 0.88))
+		_add_app_card(cv, "暂无记录", "房间、办公室与街头都有值得留意的地方，靠近可疑物件即可查看并记入此处。", Color(0.65, 0.70, 0.78))
 		return
 
 	var items: Array = []
@@ -1980,14 +2119,14 @@ func _add_app_card(parent: VBoxContainer, title_txt: String, body_txt: String, a
 	p.add_child(v)
 	var lt := Label.new()
 	lt.text = title_txt
-	lt.autowrap_mode = TextServer.AUTOWRAP_WORD
+	lt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lt.add_theme_font_size_override("font_size", 14)
 	lt.add_theme_color_override("font_color", accent)
 	v.add_child(lt)
 	if body_txt != "":
 		var lb := Label.new()
 		lb.text = body_txt
-		lb.autowrap_mode = TextServer.AUTOWRAP_WORD
+		lb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		lb.add_theme_font_size_override("font_size", 13)
 		lb.add_theme_color_override("font_color", Color(0.84, 0.86, 0.90))
 		v.add_child(lb)
