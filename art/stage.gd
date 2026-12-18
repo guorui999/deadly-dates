@@ -428,8 +428,9 @@ func _paint_far():
 		var world_w=2500.0
 		var world_h=world_w/src.size.x*src.size.y
 		cv.draw_texture_rect_region(t,Rect2(-290,-240,world_w,world_h),src)
-	# 轻调色：让 AI 背景主导画面，只压一点冷调与边缘
-	rc(cv,-600,-300,4600,1700,Color("05070c",.10))
+	# 轻调色：压低写实插画的对比与细节密度，统一到暗调风格化角色所在的冷色空间
+	rc(cv,-600,-300,4600,1700,Color("05070c",.19))
+	rc(cv,-600,-300,4600,1700,Color("101f2c",.10))
 	glow(cv,1480+sin(clock*.2)*40,220,420,Color("c9d8e6"))
 	# 雨幕：随时间下落
 	if "雨" in room or "暴雨" in room or "雨夜" in room:
@@ -527,6 +528,11 @@ func _paint_props():
 		var py=fmod(j*257.0+clock*54.0,620)+150
 		var rot=clock*1.7+j
 		pg(cv,[px+cos(rot)*6,py+sin(rot)*3,px+sin(rot)*7,py-cos(rot)*5,px-cos(rot)*6,py-sin(rot)*3,px-sin(rot)*7,py+cos(rot)*5],Color("d9cbb0",.15))
+	# 清晰几何结构：踢脚线与地面透视分格，给写实背景一个锐利的视觉参照
+	ln(cv,-200,GROUND-3,2600,GROUND-3,Color("9fb6c4",.20),2)
+	for k in 9:
+		var gx=-100+k*320
+		ln(cv,gx,GROUND,gx-84,1080,Color("9fb6c4",.055),1)
 	# 地面柔和接触阴影（渐变带，不用硬黑条）
 	for j in 4:
 		rc(cv,420,GROUND-6+j*4,2200,4,Color(0,0,0,.10-j*.02))

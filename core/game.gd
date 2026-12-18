@@ -44,6 +44,8 @@ var seen=[]
 var tab=0
 var phone_scroll=0  # 手机聊天记录滚动行数（长文本如隐身小号需翻页）
 var moving=0.
+var vel=0.0  # 横向速度：加速度/摩擦让移动跟手，可急停与微调
+var e_buffer=0.0  # E 键 120ms 输入缓冲
 var hero=520.
 var cam=0.
 var hit={}
@@ -487,14 +489,18 @@ func demo_update(dt):
  demo_t+=dt
  var direction=int(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-int(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
  var speed=760 if Input.is_key_pressed(KEY_SHIFT) else 520
- if direction:
+ # 试玩同样用加速度/摩擦，起步与急停跟手；动作相位按真实速度推进
+ vel=move_toward(vel,direction*speed,(6200.0 if direction else 9000.0)*dt)
+ if absf(vel)>1.0:
   art.walking=true
-  art.face=direction
-  demo_hero=clampf(demo_hero+direction*speed*dt,206,2490)
+  if direction:art.face=direction
+  demo_hero=clampf(demo_hero+vel*dt,206,2490)
   var prev=int(art.motion/PI)
-  art.motion+=dt*speed*.025
+  art.motion+=dt*absf(vel)*.025
   if int(art.motion/PI)!=prev:sound.play("step",art.room)
- else:art.walking=false
+ else:
+  art.walking=false
+  vel=0.0
  demo_near=-1
  var best=1e9
  if demo_focus>=0 and demo_focus<demo_targets.size() and not demo_done[demo_focus]:
@@ -510,6 +516,12 @@ func demo_update(dt):
      demo_near=i
  if demo_near>=0 and best<150:
   var t=demo_targets[demo_near]
+  # 输入缓冲：提前 ≤120ms 按下 E，进入目标范围时自动兑现（连击类交互更宽容）
+  if e_buffer>0.0 and t[2]=="tap":
+   e_buffer=0.0
+   demo_taps+=1
+   sound.play()
+   if demo_taps>=int(t[3]):demo_complete(demo_near)
   if t[2]=="hold":
    if Input.is_key_pressed(KEY_E):
     demo_press+=dt
@@ -535,6 +547,7 @@ func demo_key(k,ok):
   return
  if demo_near<0:return
  var t=demo_targets[demo_near]
+ if absf(demo_hero-float(t[0]))>150:return
  if t[2]=="tap" and k==KEY_E:
   demo_taps+=1
   sound.play()
@@ -571,6 +584,7 @@ func _input(e):
  if not e is InputEventKey or e.echo:return
  var k=e.keycode
  if k==KEY_SPACE:held=e.pressed
+ if k==KEY_E:e_buffer=.12
  if not e.pressed:return
  var ok=k in [KEY_E,KEY_ENTER,KEY_SPACE,KEY_KP_ENTER]
  var d=int(k in [KEY_DOWN,KEY_S,KEY_RIGHT,KEY_D])-int(k in [KEY_UP,KEY_W,KEY_LEFT,KEY_A])
@@ -706,6 +720,8 @@ func action_key(k,ok):
 func _process(delta):
  clock+=delta
  notice-=delta
+ e_buffer=maxf(0.0,e_buffer-delta)
+ if not screen in ["walk","action","demo"]:vel=0.0
  AudioServer.set_bus_mute(0,s.meta.quiet)
  art.still=s.meta.still
  art.clock=clock if not s.meta.still else floor(clock*4)/4.
@@ -736,14 +752,18 @@ func walk(dt):
  var direction=int(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-int(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
  slow-=dt
  freeze-=dt
- if direction and freeze<=0:
+ # 起步 ~0.08s 达全速、松手 ~0.06s 停住：跟手但保留惯性手感
+ var speed=555 if Input.is_key_pressed(KEY_SHIFT) or screen=="action" else 337
+ var target=direction*speed if direction and freeze<=0 else 0.0
+ vel=move_toward(vel,target,(4200.0 if direction else 6200.0)*dt)
+ if absf(vel)>1.0:
   art.walking=true
-  art.face=direction
-  var speed=555 if Input.is_key_pressed(KEY_SHIFT) or screen=="action" else 337
-  hero=clampf(hero+direction*speed*dt,206,2490)
+  if direction:art.face=direction
+  hero=clampf(hero+vel*dt,206,2490)
   var prev=int(art.motion/PI)
-  art.motion+=dt*speed*.025
+  art.motion+=dt*absf(vel)*.025
   if int(art.motion/PI)!=prev:sound.play("step",art.room)
+ else:vel=0.0
  var goal=s.node.x
  var duration=.8
  if screen=="action" and s.node.mode=="seal":
@@ -761,7 +781,7 @@ func walk(dt):
     flash("被锁链缠住")
     art.pose_hero("down",.8)
     sound.play("death")
- if abs(hero-goal)<120 and Input.is_key_pressed(KEY_E) and freeze<=0:
+ if abs(hero-goal)<136 and Input.is_key_pressed(KEY_E) and freeze<=0:
   press+=dt
   if press>=duration:
    press=0
