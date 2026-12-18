@@ -31,17 +31,18 @@ static func play_day1_prologue(dir: Node) -> void:
 	await cut.caption("你（失忆苏醒）", "头疼欲裂……冰冷的地板贴着脸颊。眼前满地碎瓷片，反光的菜汤倒映着翻倒的餐椅。", 3.6)
 	if not is_instance_valid(lw): return
 
-	lw.is_walking = true
-	var tw_walk := dir.create_tween()
-	tw_walk.tween_property(lw, "position:x", 475.0, 1.3)
-	await tw_walk.finished
-	if not is_instance_valid(lw): return
-	lw.is_walking = false
-	lw.is_dragging = true
-	lw.facing = 1
-	AudioManager.play_sfx("footstep")
-	lw.say("……又喝成这样。", 2.5)
-	await cut.caption("林微", "穿着围裙的女人俯身发力，抓住你的双臂——", 2.2)
+	if not cut.is_skipped:
+		lw.is_walking = true
+		var tw_walk := dir.create_tween()
+		tw_walk.tween_property(lw, "position:x", 475.0, 1.3)
+		await tw_walk.finished
+		if not is_instance_valid(lw): return
+		lw.is_walking = false
+		lw.is_dragging = true
+		lw.facing = 1
+		AudioManager.play_sfx("footstep")
+		lw.say("……又喝成这样。", 2.5)
+		await cut.caption("林微", "穿着围裙的女人俯身发力，抓住你的双臂——", 2.2)
 	if not is_instance_valid(lw): return
 
 	var drag_steps: int = 5
@@ -80,13 +81,17 @@ static func play_day1_prologue(dir: Node) -> void:
 	await cut.caption("【过场】", "她费力将你抬上大床，扯过棉被盖好。宿醉的眩晕稍稍褪去，但浑身仍使不上力气。", 2.8)
 	if not is_instance_valid(lw): return
 
-	lw.facing = -1
-	lw.is_walking = true
-	var tw_door := dir.create_tween()
-	tw_door.tween_property(lw, "position:x", 1165.0, 1.0)
-	await tw_door.finished
-	if not is_instance_valid(lw): return
-	lw.is_walking = false
+	if not cut.is_skipped:
+		lw.facing = -1
+		lw.is_walking = true
+		var tw_door := dir.create_tween()
+		tw_door.tween_property(lw, "position:x", 1165.0, 1.0)
+		await tw_door.finished
+		if not is_instance_valid(lw): return
+		lw.is_walking = false
+	else:
+		lw.position.x = 1165.0
+		lw.is_walking = false
 	AudioManager.play_sfx("interact")
 	dir.room_art.extra_state["bedroom_light_off"] = true
 	dir.darkness_overlay.color = Color(0.02, 0.04, 0.09, 0.34)
@@ -94,7 +99,8 @@ static func play_day1_prologue(dir: Node) -> void:
 		mat.set_shader_parameter("drunk_wobble", 0.05)
 
 	lw.facing = 1
-	lw.say("……", 3.0)
+	if not cut.is_skipped:
+		lw.say("……", 3.0)
 	await cut.caption("【过场】", "啪嗒——卧室灯熄灭了。窗外冷蓝月光漫进来，她手搭门把停住，回头静静看了躺在床上的你一眼。", 3.5)
 
 	await cut.end_cutscene(mat)

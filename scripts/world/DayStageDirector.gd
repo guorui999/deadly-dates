@@ -909,7 +909,7 @@ func _on_interact(id: String, is_sec: bool) -> void:
 			AudioManager.play_sfx("glass")
 			_blood_pulse = 0.65
 			_spawn_npc("faceless_ghost", "裂面女鬼", 1120, -1, true)
-			hud.show_subtitle("旧布滑落，房门反锁！裂面女鬼正从古镜爬出！快连点挣脱按钮（PC连按 E/空格）狂拍房门呼救！", 5.0, Color(0.98, 0.30, 0.30))
+			hud.show_subtitle("旧布滑落，房门反锁！裂面女鬼正从古镜爬出！快拍门呼救！", 5.0, Color(0.95, 0.90, 0.80))
 			hud.show_deja_vu(8)
 			player.can_move = false
 			qte_ui.start_mash("狂拍铁门呼救，撑到夕阳破门而入！", 7.5, 11.5, 14.0)
@@ -1383,7 +1383,7 @@ func _process(delta: float) -> void:
 	if _stage_id == "day2_street" and not _car_active and _car_node == null and player.position.x > 470.0:
 		_car_dodged = false
 		_spawn_vehicle_hazard(1480.0, 460.0, 2, false)
-		hud.show_subtitle("苏棠的轿车高速冲上斑马线！立刻按住 Shift 冲刺闪避（或退回左侧人行道）！", 3.2, Color(0.98, 0.28, 0.28))
+		hud.show_subtitle("刺耳的引擎轰鸣逼近——一辆轿车正高速冲上斑马线！", 3.2, Color(0.95, 0.90, 0.80))
 
 	# 移动车辆碰撞判定（按住 Shift 疾跑 / 冲刺闪避 / 退回左侧安全区均可成功躲避）
 	if _car_active and _car_node != null:
