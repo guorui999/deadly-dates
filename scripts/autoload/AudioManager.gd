@@ -1,13 +1,22 @@
 extends Node
 
 # ============================================================================
-# 多层心理恐怖音频引擎（立体声环境氛围 + 动态悬疑音乐盒 BGM + 质感音效 + 可选外部音频热加载）
+# 多层心理恐怖音频引擎（Web单线程 & 桌面端通用：静态烘焙 WAV 采样池 + 程序化回退）
 # ============================================================================
+var _use_baked_wav: bool = false
+var _wav_cache: Dictionary = {}
+
+var _bgm_player: AudioStreamPlayer
+var _rain_player: AudioStreamPlayer
+var _custom_bgm_player: AudioStreamPlayer
+var _sfx_pool: Array[AudioStreamPlayer] = []
+var _sfx_pool_idx: int = 0
+
+# 程序化回退通道（仅在非 Web 且缺失静态 WAV 时启用）
 var _ambient_player: AudioStreamPlayer
 var _ambient_playback: AudioStreamGeneratorPlayback
 var _sfx_player: AudioStreamPlayer
 var _sfx_playback: AudioStreamGeneratorPlayback
-var _custom_bgm_player: AudioStreamPlayer
 
 var _sample_rate: float = 22050.0
 var _phase: float = 0.0
@@ -19,23 +28,49 @@ var _tension_level: float = 0.15
 var _heartbeat_timer: float = 0.0
 var _heartbeat_rate: float = 0.0
 
-# 悬疑钢琴/音乐盒 BGM 生成状态
-var _mood: String = "domestic" # "domestic" | "tense" | "abyss" | "silent"
+var _mood: String = "" # "domestic" | "tense" | "abyss" | "silent"
 var _bgm_note_timer: float = 0.0
 var _bgm_step: int = 0
 var _bgm_voices: Array[Dictionary] = []
 var _rain_lp: float = 0.0
-
 var _sfx_queue: Array[Dictionary] = []
 
-# D小调 / 减七和弦心理悬疑动机（Hz）
 const MOOD_SCALES := {
-	"domestic": [293.66, 349.23, 440.00, 466.16, 440.00, 349.23, 329.63, 277.18], # D4 F4 A4 Bb4 A4 F4 E4 C#4
-	"tense":    [220.00, 261.63, 311.13, 261.63, 233.08, 220.00, 196.00, 207.65], # A3 C4 Eb4 ...
-	"abyss":    [146.83, 155.56, 220.00, 185.00, 146.83, 138.59, 110.00, 138.59]  # D3 Eb3 A3 F#3 ...
+	"domestic": [293.66, 349.23, 440.00, 466.16, 440.00, 349.23, 329.63, 277.18],
+	"tense":    [220.00, 261.63, 311.13, 261.63, 233.08, 220.00, 196.00, 207.65],
+	"abyss":    [146.83, 155.56, 220.00, 185.00, 146.83, 138.59, 110.00, 138.59]
 }
 
 func _ready() -> void:
+	_custom_bgm_player = AudioStreamPlayer.new()
+	_custom_bgm_player.volume_db = -10.0
+	add_child(_custom_bgm_player)
+
+	_bgm_player = AudioStreamPlayer.new()
+	_bgm_player.volume_db = -11.0
+	add_child(_bgm_player)
+
+	_rain_player = AudioStreamPlayer.new()
+	_rain_player.volume_db = -80.0
+	add_child(_rain_player)
+
+	for _i: int in range(6):
+		var p := AudioStreamPlayer.new()
+		p.volume_db = -5.5
+		add_child(p)
+		_sfx_pool.append(p)
+
+	# 优先检测静态烘焙 WAV 资源包（Web 单线程浏览器 & 手机端 100% 稳定发声）
+	var probe_bgm := _load_wav("res://assets/audio/bgm_domestic.wav", true)
+	if probe_bgm != null or OS.has_feature("web"):
+		_use_baked_wav = true
+		var rain_wav := _load_wav("res://assets/audio/amb_rain.wav", true)
+		if rain_wav:
+			_rain_player.stream = rain_wav
+		set_mood("domestic")
+		return
+
+	# 非 Web 且无静态 WAV 时回退到实时程序化合成
 	_ambient_player = AudioStreamPlayer.new()
 	var amb_gen := AudioStreamGenerator.new()
 	amb_gen.mix_rate = _sample_rate
@@ -55,30 +90,83 @@ func _ready() -> void:
 	add_child(_sfx_player)
 	_sfx_player.play()
 	_sfx_playback = _sfx_player.get_stream_playback() as AudioStreamGeneratorPlayback
+	_mood = "domestic"
 
-	_custom_bgm_player = AudioStreamPlayer.new()
-	_custom_bgm_player.volume_db = -10.0
-	add_child(_custom_bgm_player)
+func _load_wav(res_path: String, loop: bool = false) -> AudioStreamWAV:
+	var cache_key: String = "%s_%s" % [res_path, "1" if loop else "0"]
+	if _wav_cache.has(cache_key):
+		return _wav_cache[cache_key]
+
+	var wav: AudioStreamWAV = null
+	if ResourceLoader.exists(res_path):
+		var r: Resource = load(res_path)
+		if r is AudioStreamWAV:
+			wav = (r as AudioStreamWAV).duplicate() as AudioStreamWAV
+	if wav == null:
+		var bytes := PackedByteArray()
+		if FileAccess.file_exists(res_path):
+			bytes = FileAccess.get_file_as_bytes(res_path)
+		else:
+			var abs_p: String = ProjectSettings.globalize_path(res_path)
+			if abs_p != "" and FileAccess.file_exists(abs_p):
+				bytes = FileAccess.get_file_as_bytes(abs_p)
+		if bytes.size() > 44:
+			wav = AudioStreamWAV.new()
+			wav.format = AudioStreamWAV.FORMAT_16_BITS
+			wav.mix_rate = int(bytes.decode_u32(24))
+			wav.stereo = (bytes.decode_u16(22) >= 2)
+			wav.data = bytes.slice(44)
+
+	if wav != null and loop:
+		wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		wav.loop_begin = 0
+		var bytes_per_frame: int = 4 if wav.stereo else 2
+		wav.loop_end = wav.data.size() / bytes_per_frame
+
+	_wav_cache[cache_key] = wav
+	return wav
 
 func set_mood(mood: String) -> void:
 	if _mood == mood:
 		return
 	_mood = mood
 	_bgm_step = 0
-	# 如果用户在 assets/audio/ 下放置了自定义 bgm_<mood>.ogg，则优先播放
+	if mood == "silent":
+		_custom_bgm_player.stop()
+		_bgm_player.stop()
+		return
+
+	# 1. 若用户放置了自定义 bgm_<mood>.ogg，优先播放
 	var custom_path := "res://assets/audio/bgm_%s.ogg" % mood
 	if ResourceLoader.exists(custom_path):
 		var st := load(custom_path) as AudioStream
 		if st:
+			_bgm_player.stop()
 			_custom_bgm_player.stream = st
 			_custom_bgm_player.play()
-	else:
-		_custom_bgm_player.stop()
+			return
+	_custom_bgm_player.stop()
+
+	# 2. 静态烘焙 WAV 循环 BGM
+	if _use_baked_wav:
+		var bgm_wav := _load_wav("res://assets/audio/bgm_%s.wav" % mood, true)
+		if bgm_wav:
+			_bgm_player.stream = bgm_wav
+			_bgm_player.play()
 
 func set_atmosphere(drone_hz: float = 52.0, rain: float = 0.0, tension: float = 0.15) -> void:
 	_drone_freq = drone_hz
 	_rain_level = clampf(rain, 0.0, 1.0)
 	_tension_level = clampf(tension, 0.0, 1.0)
+	if _use_baked_wav and _rain_player and _rain_player.stream != null:
+		if _rain_level > 0.02:
+			_rain_player.volume_db = linear_to_db(maxf(0.01, _rain_level * 0.42))
+			if not _rain_player.playing:
+				_rain_player.play()
+		else:
+			if _rain_player.playing:
+				_rain_player.stop()
+
 	if tension >= 0.65:
 		set_mood("abyss")
 	elif tension >= 0.36:
@@ -89,7 +177,23 @@ func set_atmosphere(drone_hz: float = 52.0, rain: float = 0.0, tension: float = 
 func set_heartbeat(bpm: float) -> void:
 	_heartbeat_rate = bpm
 
+func _play_pooled_wav(wav: AudioStreamWAV, pitch: float = 1.0, vol_db: float = -5.5) -> void:
+	if wav == null or _sfx_pool.is_empty():
+		return
+	var p: AudioStreamPlayer = _sfx_pool[_sfx_pool_idx]
+	_sfx_pool_idx = (_sfx_pool_idx + 1) % _sfx_pool.size()
+	p.stop()
+	p.stream = wav
+	p.pitch_scale = clampf(pitch, 0.25, 4.0)
+	p.volume_db = vol_db
+	p.play()
+
 func play_tone(freq: float, dur: float = 0.24, harmonic: bool = true, pan: float = 0.0) -> void:
+	if _use_baked_wav:
+		var k: String = "tone_pure" if harmonic else "tone_grit"
+		var wav := _load_wav("res://assets/audio/sfx_%s.wav" % k, false)
+		_play_pooled_wav(wav, freq / 440.0, -6.0)
+		return
 	_sfx_queue.append({
 		"kind": "tone_pure" if harmonic else "tone_grit",
 		"t": 0.0,
@@ -99,6 +203,14 @@ func play_tone(freq: float, dur: float = 0.24, harmonic: bool = true, pan: float
 	})
 
 func play_sfx(kind: String, pan: float = 0.0) -> void:
+	if _use_baked_wav:
+		var wav := _load_wav("res://assets/audio/sfx_%s.wav" % kind, false)
+		if wav == null:
+			wav = _load_wav("res://assets/audio/sfx_interact.wav", false)
+		var pitch: float = randf_range(0.90, 1.12) if kind == "footstep" else 1.0
+		_play_pooled_wav(wav, pitch, -5.5)
+		return
+
 	var item := {"kind": kind, "t": 0.0, "dur": 0.25, "freq": 220.0, "pan": clampf(pan, -1.0, 1.0)}
 	match kind:
 		"footstep":
@@ -171,13 +283,14 @@ func _process(delta: float) -> void:
 			_heartbeat_timer = 0.0
 			play_sfx("heartbeat")
 
-	# 悬疑音乐盒/钢琴 BGM 节拍调度（若无外部音频则自动演奏）
+	if _use_baked_wav:
+		return
+
 	if _mood != "silent" and not _custom_bgm_player.playing:
 		_bgm_note_timer -= delta
 		if _bgm_note_timer <= 0.0:
 			var scale: Array = MOOD_SCALES.get(_mood, MOOD_SCALES["domestic"])
 			var freq: float = float(scale[_bgm_step % scale.size()])
-			# 轻微失谐营造心理恐怖的“裂镜”不安感
 			var detune := 1.0 + randf_range(-0.006, 0.006) * (1.0 + _tension_level)
 			var note_pan := sin(float(_bgm_step) * 0.9) * 0.38
 			_bgm_voices.append({
@@ -210,7 +323,6 @@ func _fill_ambient() -> void:
 		_lfo_phase = fmod(_lfo_phase + lfo_inc, 1.0)
 		var breath_lfo := 0.78 + 0.22 * sin(_lfo_phase * TAU)
 		var drone := (sin(_phase * TAU) * 0.18 + sin(_phase2 * TAU) * (0.10 * _tension_level)) * breath_lfo
-		# 一阶低通滤雨声，消除刺耳白噪感
 		var raw_noise := randf() * 2.0 - 1.0
 		_rain_lp = _rain_lp * 0.82 + raw_noise * 0.18
 		var rain_n := _rain_lp * 0.28 * _rain_level
@@ -218,7 +330,6 @@ func _fill_ambient() -> void:
 		var left := drone + rain_n
 		var right := drone + rain_n * 0.95
 
-		# 叠加音乐盒/钢琴 BGM 声部
 		for j in range(_bgm_voices.size() - 1, -1, -1):
 			var v: Dictionary = _bgm_voices[j]
 			var t: float = v["t"]
@@ -264,7 +375,6 @@ func _fill_sfx() -> void:
 			elif k == "door_bang":
 				sig = (sin(t * f * TAU) * 0.65 + sin(t * f * 0.5 * TAU) * 0.35 + (randf() * 2.0 - 1.0) * 0.35) * exp(-prog * 5.0) * 0.68
 			elif k == "knife":
-				# 金属拔刃泛音
 				var ring := sin(t * (f + prog * 1150.0) * TAU) * sin(t * 280.0 * TAU)
 				sig = (ring * 0.42 + (randf() * 2.0 - 1.0) * 0.18) * env * 0.48
 			elif k == "glass":
@@ -286,7 +396,6 @@ func _fill_sfx() -> void:
 			elif k == "tinnitus":
 				sig = sin(t * f * TAU) * sin(prog * PI) * 0.14
 			elif k == "phone" or k == "wechat_msg":
-				# 双音清脆消息提示音
 				var f2 := f if prog < 0.42 else f * 1.25
 				var e2 := exp(-(fmod(prog, 0.42)) * 9.0)
 				sig = (sin(t * f2 * TAU) * 0.7 + sin(t * f2 * 2.0 * TAU) * 0.25) * e2 * 0.36
