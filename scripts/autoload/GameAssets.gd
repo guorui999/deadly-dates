@@ -41,9 +41,15 @@ func _load_tex(rel_path: String, is_bg: bool = false) -> Texture2D:
 			_tex_cache[rel_path] = r
 			return r
 
-	# 2. 直接从磁盘文件字节解码（无需等待编辑器生成 .import）
+	# 2. 直接从磁盘或 Web .pck 虚拟文件系统字节解码（无需等待编辑器生成 .import）
+	if FileAccess.file_exists(res_path):
+		var bytes_res: PackedByteArray = FileAccess.get_file_as_bytes(res_path)
+		var tex_res: Texture2D = _decode_bytes(bytes_res, rel_path)
+		if tex_res:
+			_tex_cache[rel_path] = tex_res
+			return tex_res
 	var abs_path: String = ProjectSettings.globalize_path(res_path)
-	if FileAccess.file_exists(abs_path):
+	if abs_path != "" and FileAccess.file_exists(abs_path):
 		var bytes: PackedByteArray = FileAccess.get_file_as_bytes(abs_path)
 		var tex: Texture2D = _decode_bytes(bytes, rel_path)
 		if tex:
