@@ -1,0 +1,23 @@
+{
+  "id": "deadly-dates-last-light",
+  "title": "Deadly Dates: Last Light",
+  "description": "Seven nights of horror-romance survival escape rebuilt on the Last Light flashlight engine. Pin pursuing stalkers in your beam, unleash Focus Flash bursts, seal cursed mirrors, and pay off the 7-day debt of love and lies.",
+  "genre": "horror",
+  "style": "illustrated",
+  "setting": "modern",
+  "multiplayer": false,
+  "maxPlayers": 1,
+  "status": "published",
+  "cover": "cover.webp",
+  "entry": "index.html",
+  "controls": "WASD / Arrow keys to move; Mouse aims flashlight; Space / Right-click for Focus Flash stun; Shift to sprint; P / Esc to pause; R to restart.",
+  "orientation": "landscape",
+  "genreId": "horror",
+  "i18n": {
+    "zh-CN": {
+      "title": "七日情债：残光",
+      "description": "基于 Last Light 光束控怪引擎完全重构的七夜恐怖恋爱逃生。用手电光束定住逼近的追踪者，把握强光爆闪时机，搜集真相证物并在每夜终局做出生死抉择。",
+      "controls": "WASD / 方向键移动，鼠标瞄准手电；空格 / 右键释放强光爆闪击退；Shift 疾跑；P / Esc 暂停；R 重开"
+    }
+  }
+}
