@@ -138,10 +138,19 @@ func _ready() -> void:
 	_stealth_ctrl.stealth_feedback.connect(func(msg: String):
 		hud.show_subtitle(msg, 3.2, Color(0.95, 0.88, 0.68))
 	)
+	_stealth_ctrl.flash_burst_requested.connect(func(_pos: Vector2, is_perfect: bool):
+		trigger_camera_shake(12.0 if is_perfect else 7.0, 0.30 if is_perfect else 0.18)
+		_glitch_amount = maxf(_glitch_amount, 0.32 if is_perfect else 0.14)
+		var col := Color(1.0, 0.92, 0.60) if is_perfect else Color(0.90, 0.96, 1.0)
+		if is_perfect:
+			hud.show_subtitle("★ 完美破招！强光震退追踪者并回复电量 +18% / 镇定 +12%！", 2.8, col)
+	)
 	_stealth_ctrl.proximity_tension_changed.connect(func(tension: float, is_chasing: bool, mist_active: bool):
 		hud.set_stealth_tension(tension)
 		if tension > 0.25:
 			_blood_pulse = maxf(_blood_pulse, tension * (0.48 if is_chasing else 0.28))
+			if is_chasing:
+				GameState.adjust_composure(-0.12)
 		if mist_active:
 			_glitch_amount = maxf(_glitch_amount, 0.26)
 		elif not is_chasing:
@@ -1682,6 +1691,10 @@ func _process(delta: float) -> void:
 	var modal_open: bool = cutscene_ui.is_playing or city_map_ui.is_open or hud.is_inspect_open() or phone_ui.visible or audio_minigame.visible or computer_ui.visible or death_screen.visible or ending_screen.visible or breath_ui.visible or qte_ui.visible
 	player.input_blocked = modal_open
 	hud.set_touch_controls_allowed(not modal_open)
+	if not modal_open and not _stage_locked and player.flashlight_on:
+		if not GameState.consume_battery(delta * 1.4):
+			player.set_flashlight(false)
+			hud.show_subtitle("手电电量耗尽！搜集线索或道具可补充光能。", 2.6, Color(0.98, 0.45, 0.38))
 	if _stealth_ctrl:
 		_stealth_ctrl.step(delta, player, modal_open or _stage_locked, room_art.char_scale)
 
@@ -1750,10 +1763,11 @@ func _process(delta: float) -> void:
 			var evading: bool = player.is_dashing or (player.sprite != null and player.sprite.is_sprinting) or Input.is_action_pressed("sprint")
 			if not _car_dodged and dist_x < 115.0 and (evading or not in_same_lane):
 				_car_dodged = true
+				GameState.register_perfect_counter()
 				AudioManager.play_sfx("breath")
-				trigger_camera_shake(6.0, 0.22)
-				var dodge_msg: String = "呼——跨过车道擦肩躲过轿车！向右进入碎镜暗巷！" if not in_same_lane else "呼——险之又险，冲刺擦肩躲过轿车！向右进入碎镜暗巷！"
-				hud.show_subtitle(dodge_msg, 3.5, Color(0.72, 0.94, 0.80))
+				trigger_camera_shake(8.5, 0.26)
+				var dodge_msg: String = "★ 极限换道！擦肩躲过轿车（电量 +18% / 镇定 +12%）！向右进入碎镜暗巷！" if not in_same_lane else "★ 极限冲刺！擦肩躲过轿车（电量 +18% / 镇定 +12%）！向右进入碎镜暗巷！"
+				hud.show_subtitle(dodge_msg, 3.5, Color(1.0, 0.92, 0.60))
 			elif not _car_dodged and player.position.x > 320.0 and dist_x < 62.0 and in_same_lane:
 				_car_active = false
 				GameState.trigger_death(2)

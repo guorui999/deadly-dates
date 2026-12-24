@@ -17,6 +17,7 @@ signal stealth_prompt_changed(hide_text: String, gadget_text: String, is_hidden:
 signal stealth_feedback(msg: String)
 signal proximity_tension_changed(tension: float, is_chasing: bool, mist_active: bool)
 signal scare_flash_requested(stalker_id: String, intensity: float)
+signal flash_burst_requested(pos: Vector2, is_perfect_counter: bool)
 
 const STAGE_STEALTH_CONFIGS: Dictionary = {
 	"day1_bedroom": {
@@ -263,6 +264,9 @@ var _mist_suppressed: bool = false
 var _speed_debuff_mult: float = 1.0
 var _weeping_surge: bool = false
 var _weeping_frozen: bool = false
+var _beam_pinned: bool = false
+var _flash_burst_cd: float = 0.0
+var _space_held: bool = false
 var _close_call_cd: float = 0.0
 
 # 听觉压迫（脚步声 & 心跳）
@@ -306,6 +310,8 @@ func clear_stage() -> void:
 	_speed_debuff_mult = 1.0
 	_weeping_surge = false
 	_weeping_frozen = false
+	_beam_pinned = false
+	_flash_burst_cd = 0.0
 	_close_call_cd = 0.0
 	_hb_cd = 0.0
 	_step_sfx_cd = 0.0
@@ -429,6 +435,45 @@ func try_use_gadget(player: PlayerController) -> void:
 		AudioManager.play_sfx("glass")
 		stealth_feedback.emit("清脆声响回荡——追踪者正朝声源走去，趁现在绕行！")
 
+func try_flash_burst(player: PlayerController) -> bool:
+	if not _active or _stalker == null or not is_instance_valid(_stalker) or player == null or player.is_hidden:
+		return false
+	if _flash_burst_cd > 0.0:
+		return false
+	if GameState.torch_battery < 15.0:
+		stealth_feedback.emit("手电电量不足 15%，快搜集线索或道具补充光能！")
+		return false
+	_flash_burst_cd = 4.0
+	GameState.consume_battery(15.0)
+	var dist_2d: float = _dist_25d(player.position, _stalker.position)
+	var in_telegraph: bool = (_rush_charge_t > 0.0) or (_rush_active_t > 0.0) or (_glance_warn_t > 0.0) or (_mist_active_t > 0.0)
+	if dist_2d < 340.0:
+		var push_dir: Vector2 = (_stalker.position - player.position).normalized()
+		_move_stalker_25d(push_dir * 75.0)
+		_chasing = false
+		_alert_level = 0.0
+		_rush_charge_t = 0.0
+		_rush_active_t = 0.0
+		_glance_warn_t = 0.0
+		_mist_active_t = 0.0
+		if in_telegraph:
+			_stun_timer = maxf(_stun_timer, 3.6)
+			GameState.register_perfect_counter()
+			AudioManager.play_sfx("whisper")
+			flash_burst_requested.emit(player.position, true)
+			stealth_feedback.emit("【完美破招！】强光打断前摇并反制 3.6 秒，电量 +18% / 镇定 +12%！")
+		else:
+			_stun_timer = maxf(_stun_timer, 2.2)
+			AudioManager.play_sfx("interact")
+			flash_burst_requested.emit(player.position, false)
+			stealth_feedback.emit("强光爆闪命中！追踪者被逼退硬直 2.2 秒！")
+		queue_redraw()
+		return true
+	AudioManager.play_sfx("interact")
+	flash_burst_requested.emit(player.position, false)
+	stealth_feedback.emit("强光爆闪释放！距离过远未命中追踪者。")
+	return true
+
 func _dist_25d(a: Vector2, b: Vector2) -> float:
 	# 2.5D 透视纵深距离：Y 轴在斜俯视中略有压缩，因此权重略放大以贴合视觉真实距离
 	var d := a - b
@@ -468,6 +513,8 @@ func step(delta: float, player: PlayerController, modal_open: bool, char_scale: 
 		_player_noise_t = maxf(0.0, _player_noise_t - delta)
 	if _stun_cd > 0.0:
 		_stun_cd = maxf(0.0, _stun_cd - delta)
+	if _flash_burst_cd > 0.0:
+		_flash_burst_cd = maxf(0.0, _flash_burst_cd - delta)
 	if _close_call_cd > 0.0:
 		_close_call_cd = maxf(0.0, _close_call_cd - delta)
 	if _lights_cut_timer > 0.0:
@@ -483,7 +530,7 @@ func step(delta: float, player: PlayerController, modal_open: bool, char_scale: 
 		queue_redraw()
 		return
 
-	# 键盘热键 [F] 掩体躲藏 / [G] 房间机关
+	# 键盘热键 [F] 掩体躲藏 / [G] 房间机关 / [Space] 强光爆闪与完美破招
 	if Input.is_physical_key_pressed(KEY_F) and not _f_held:
 		_f_held = true
 		try_toggle_hide(player)
@@ -495,6 +542,12 @@ func step(delta: float, player: PlayerController, modal_open: bool, char_scale: 
 		try_use_gadget(player)
 	elif not Input.is_physical_key_pressed(KEY_G):
 		_g_held = false
+
+	if Input.is_physical_key_pressed(KEY_SPACE) and not _space_held:
+		_space_held = true
+		try_flash_burst(player)
+	elif not Input.is_physical_key_pressed(KEY_SPACE):
+		_space_held = false
 
 	var hide_spot := _find_nearest_hiding_spot(player.position)
 	var hide_txt: String = "走出掩体" if player.is_hidden else (str(hide_spot["label"]) if not hide_spot.is_empty() else "")
@@ -511,17 +564,21 @@ func step(delta: float, player: PlayerController, modal_open: bool, char_scale: 
 	var to_stalker_dir: Vector2 = (-to_player).normalized() if to_player.length_squared() > 0.01 else Vector2.RIGHT
 
 	# ------------------------------------------------------------------
-	# 专属机制 A: 畏光硬直（light_phobia）— 2.5D 360° 手电光束点积判定
+	# 专属机制 A: Last Light 通用光束压制 + 畏光定身（全 6 种 AI 生效）
 	# ------------------------------------------------------------------
-	if _ai_mode == "light_phobia" and _stun_timer <= 0.0 and _stun_cd <= 0.0 and not player.is_hidden:
+	_beam_pinned = false
+	if not player.is_hidden and player.flashlight_on and GameState.torch_battery > 0.0 and dist_2d < 320.0:
 		var facing_stalker: bool = player_face.dot(to_stalker_dir) > 0.42
-		if player.flashlight_on and facing_stalker and dist_2d < 275.0:
-			_stun_timer = 2.6
-			_stun_cd = 5.5
-			_chasing = false
-			_alert_level = 0.0
-			AudioManager.play_sfx("whisper", stereo_pan)
-			stealth_feedback.emit("强光灼伤了暗影！趁它硬直（2.6 秒）立刻绕过！")
+		if facing_stalker:
+			_beam_pinned = true
+			GameState.consume_battery(delta * 3.6)
+			if _ai_mode == "light_phobia" and _stun_timer <= 0.0 and _stun_cd <= 0.0:
+				_stun_timer = 2.6
+				_stun_cd = 5.5
+				_chasing = false
+				_alert_level = 0.0
+				AudioManager.play_sfx("whisper", stereo_pan)
+				stealth_feedback.emit("强光灼伤了暗影！趁它硬直（2.6 秒）立刻绕过！")
 
 	if _stun_timer > 0.0:
 		_stun_timer -= delta
@@ -531,6 +588,15 @@ func step(delta: float, player: PlayerController, modal_open: bool, char_scale: 
 		proximity_tension_changed.emit(proximity * 0.35, false, false)
 		queue_redraw()
 		return
+	elif _beam_pinned:
+		_stalker.modulate = Color(1.25, 1.22, 1.08, 1.0)
+		_alert_level = maxf(0.0, _alert_level - delta * 0.55)
+		if _ai_mode == "light_phobia" or _ai_mode == "mirror_weeping":
+			_stalker.is_walking = false
+			_stalker.is_sprinting = false
+			proximity_tension_changed.emit(proximity * 0.45, false, false)
+			queue_redraw()
+			return
 	else:
 		_stalker.modulate = Color(1, 1, 1, 1)
 
@@ -679,6 +745,8 @@ func step(delta: float, player: PlayerController, modal_open: bool, char_scale: 
 	# 2. 2.5D 追逐 / 声源调查 / 往返巡逻移动
 	# ------------------------------------------------------------------
 	var move_mult: float = _speed_debuff_mult
+	if _beam_pinned:
+		move_mult *= 0.24
 	if _weeping_frozen:
 		move_mult *= 0.18
 	elif _weeping_surge:

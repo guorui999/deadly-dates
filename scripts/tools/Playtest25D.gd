@@ -187,13 +187,19 @@ func _run_playtest() -> void:
 	# 测试长桌碰撞推离
 	var pushed: Vector2 = gp.room_art.resolve_obstacle_collision(Vector2(820.0, 578.0), 22.0)
 	_check(pushed.distance_to(Vector2(820.0, 578.0)) > 20.0, "2.5D 血色长桌碰撞体阻挡并平滑推离角色")
-	# 模拟纪绯电锯蓄力红线
+	# 模拟纪绯电锯蓄力红线 + 验证方案 A 完美破招反制（Jingyang Ridge + Last Light）
 	if gp._stealth_ctrl and gp._stealth_ctrl.is_active():
 		gp._stealth_ctrl._rush_charge_t = 0.65
 		gp._stealth_ctrl._rush_vec = Vector2(-1.0, 0.0)
 		gp._stealth_ctrl.queue_redraw()
 	await _wait_frames(4)
 	await _snap("05_day5_manor_table_and_rush.png")
+	if gp._stealth_ctrl and gp._stealth_ctrl.is_active() and gp._stealth_ctrl._stalker != null:
+		gp.player.position = gp._stealth_ctrl._stalker.position + Vector2(-180.0, 0.0)
+		GameState.torch_battery = 80.0
+		var before_counters: int = GameState.perfect_counters
+		var burst_ok: bool = gp._stealth_ctrl.try_flash_burst(gp.player)
+		_check(burst_ok and GameState.perfect_counters > before_counters and gp._stealth_ctrl._stun_timer >= 3.0, "方案 A 强光完美破招打断电锯蓄力并触发反制硬直 (counters=%d, stun=%.1fs)" % [GameState.perfect_counters, gp._stealth_ctrl._stun_timer])
 
 	# ------------------------------------------------------------------
 	# 6. Day 7 深渊终局：顾青岚/无面怨灵 6 帧灵体漂浮 + 石柱遮挡

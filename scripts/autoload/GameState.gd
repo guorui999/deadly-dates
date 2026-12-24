@@ -87,6 +87,13 @@ var mirrors_sealed_count: int = 0
 var inventory_items: Dictionary = {} # item_id -> {name, icon, desc, day}
 var used_items: Dictionary = {} # item_id -> true
 
+# === 方案 A 核心玩法资源（Lighthouse Log 七日行动点 + Last Light 手电电量 + Jingyang Ridge 完美破招） ===
+var torch_battery: float = 100.0
+var composure: float = 100.0
+var action_points: int = 3
+var max_action_points: int = 3
+var perfect_counters: int = 0
+
 var ui_theme: Theme
 
 func _ready() -> void:
@@ -167,19 +174,57 @@ func reset_run(start_day: int = 1) -> void:
 	saw_password_door_crack = pre
 	knows_baijin_eden_intel = false
 	mirrors_sealed_count = 0
+	torch_battery = 100.0
+	composure = 100.0
+	action_points = max_action_points
+	perfect_counters = 0
 	inventory_items.clear()
 	used_items.clear()
 	inventory_changed.emit()
 	state_changed.emit()
 
 func set_day_meta(day: int, time_str: String, loc_name: String, objective: String) -> void:
+	var day_changed: bool = (day != current_day)
 	current_day = day
 	max_day_reached = maxi(max_day_reached, day)
 	current_time_label = time_str
 	current_location_name = loc_name
 	current_objective = objective
 	body_decay = clampf(float(day - 1) / 7.5, 0.0, 0.85)
+	if day_changed:
+		action_points = max_action_points
+		torch_battery = minf(100.0, torch_battery + 30.0)
 	save_meta()
+	state_changed.emit()
+
+func consume_battery(amount: float) -> bool:
+	if amount <= 0.0:
+		return true
+	var prev: float = torch_battery
+	torch_battery = maxf(0.0, torch_battery - amount)
+	if absf(prev - torch_battery) >= 0.5 or torch_battery <= 0.0:
+		state_changed.emit()
+	return torch_battery > 0.0
+
+func restore_battery(amount: float) -> void:
+	torch_battery = clampf(torch_battery + amount, 0.0, 100.0)
+	state_changed.emit()
+
+func adjust_composure(delta_val: float) -> void:
+	composure = clampf(composure + delta_val, 0.0, 100.0)
+	state_changed.emit()
+
+func consume_ap(cost: int = 1) -> bool:
+	if action_points < cost:
+		return false
+	action_points -= cost
+	state_changed.emit()
+	return true
+
+func register_perfect_counter() -> void:
+	perfect_counters += 1
+	torch_battery = clampf(torch_battery + 18.0, 0.0, 100.0)
+	composure = clampf(composure + 12.0, 0.0, 100.0)
 	state_changed.emit()
 
 func unlock_phone() -> void:
@@ -207,6 +252,8 @@ func add_clue(clue_id: String, day: int, title: String, detail: String, heroine:
 	var is_new: bool = not discovered_clues.has(clue_id)
 	discovered_clues[clue_id] = {"day": day, "title": title, "detail": detail, "heroine": heroine}
 	if is_new:
+		torch_battery = clampf(torch_battery + 22.0, 0.0, 100.0)
+		composure = clampf(composure + 8.0, 0.0, 100.0)
 		save_meta()
 		clue_unlocked.emit(title)
 		state_changed.emit()
@@ -222,6 +269,7 @@ func add_item(item_id: String, item_name: String, icon_tag: String, desc: String
 	if item_id == "" or inventory_items.has(item_id) or used_items.has(item_id):
 		return false
 	inventory_items[item_id] = {"id": item_id, "name": item_name, "icon": icon_tag, "desc": desc, "day": day}
+	torch_battery = clampf(torch_battery + 16.0, 0.0, 100.0)
 	inventory_changed.emit()
 	state_changed.emit()
 	return true

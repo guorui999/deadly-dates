@@ -11,6 +11,7 @@ signal virtual_joystick_changed(vec: Vector2)
 
 var _lbl_meta: Label
 var _lbl_obj: Label
+var _lbl_resources: Label
 var _lbl_sub: Label
 var _lbl_deja: Label
 var _lbl_timer: Label
@@ -158,6 +159,12 @@ func _build_ui() -> void:
 	_lbl_obj.add_theme_font_size_override("font_size", 15)
 	_lbl_obj.add_theme_color_override("font_color", Color(0.86, 0.90, 0.94, 0.94))
 	tl.add_child(_lbl_obj)
+
+	_lbl_resources = Label.new()
+	_lbl_resources.custom_minimum_size = Vector2(430, 0)
+	_lbl_resources.add_theme_font_size_override("font_size", 13)
+	_lbl_resources.add_theme_color_override("font_color", Color(0.76, 0.90, 0.80, 0.92))
+	tl.add_child(_lbl_resources)
 
 	_bar_stamina = ProgressBar.new()
 	_bar_stamina.max_value = 100.0
@@ -800,6 +807,12 @@ func _refresh_touch_visibility() -> void:
 func _refresh_meta() -> void:
 	_lbl_meta.text = "DAY %d · %s  |  %s" % [GameState.current_day, GameState.current_time_label, GameState.current_location_name]
 	_lbl_obj.text = GameState.current_objective
+	if _lbl_resources:
+		var bat: int = int(ceil(GameState.torch_battery))
+		var san: int = int(ceil(GameState.composure))
+		_lbl_resources.text = "手电 %d%%  |  镇定 %d%%  |  行动点 %d/%d  |  破招 %d  ([Space]爆闪)" % [bat, san, GameState.action_points, GameState.max_action_points, GameState.perfect_counters]
+		var low: bool = bat <= 25 or san <= 35
+		_lbl_resources.add_theme_color_override("font_color", Color(0.98, 0.45, 0.38, 0.96) if low else Color(0.76, 0.90, 0.80, 0.92))
 
 func set_stamina(v: float) -> void:
 	_bar_stamina.value = v
