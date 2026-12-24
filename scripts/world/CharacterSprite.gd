@@ -1,14 +1,14 @@
 class_name CharacterSprite
 extends Node2D
 
-# 高清手绘二次元逐帧精灵 + 60fps 氛围着色器与前景动作道具层
-# 特点：完整不切分的手绘逐帧行走/疾跑/蹲伏精灵表（零断腿、零剪裙子）、前景独立 FX 层确保举刀/电锯/锁链/手电/气泡绝不被遮挡
+# 2.5D 高清手绘三向精灵（正面 3/4、侧面 3/4、背面 3/4）+ 特殊演出动画 + 360° 2.5D 手电光束与接地投影
 @export var char_id: String = "luchen":
 	set(v):
 		char_id = v
 		_refresh_sprite_tex()
 @export var display_name: String = "陆沉"
 @export var facing: int = 1 # 1 右, -1 左
+@export var facing_vec: Vector2 = Vector2.RIGHT # 2.5D 八向朝向向量
 @export var dark_mode: bool = false
 @export var is_walking: bool = false
 @export var is_sprinting: bool = false
@@ -39,6 +39,8 @@ var _fx_overlay: Node2D
 var _shader_mat: ShaderMaterial
 var _has_tex: bool = false
 
+var _walk_sheet_25d: Texture2D = null # 6列x3行: 行0=前3/4, 行1=侧3/4, 行2=后3/4; 列0=待机, 列1..5=五步循环行走
+var _dir_sheet_25d: Texture2D = null # 3帧后备: 0=3/4正面, 1=3/4侧面, 2=3/4背面
 var _idle_tex: Texture2D = null
 var _walk_sheet: Texture2D = null
 var _run_sheet: Texture2D = null
@@ -49,6 +51,8 @@ var _chainsaw_sheet: Texture2D = null
 var _active_anim: String = "idle"
 var _frame_timer: float = 0.0
 var _current_frame: int = 0
+var _walk25d_phase: float = 0.0
+var _last_walk25d_col: int = 0
 
 func _ready() -> void:
 	var sh: Shader = load("res://shaders/character_sprite.gdshader")
@@ -64,7 +68,6 @@ func _ready() -> void:
 		_sprite.material = _shader_mat
 	add_child(_sprite)
 
-	# 前景特效与道具层：z_index 在立绘之前，保证举刀、电锯、锁链、手电、气泡永远清晰可见
 	_fx_overlay = Node2D.new()
 	_fx_overlay.z_index = 2
 	_fx_overlay.draw.connect(_draw_foreground_fx)
@@ -75,6 +78,8 @@ func _ready() -> void:
 func _refresh_sprite_tex() -> void:
 	if not _sprite:
 		return
+	_walk_sheet_25d = null
+	_dir_sheet_25d = null
 	_knife_sheet = null
 	_drag_sheet = null
 	_chainsaw_sheet = null
@@ -92,6 +97,8 @@ func _refresh_sprite_tex() -> void:
 			_sprite.visible = false
 		return
 
+	_walk_sheet_25d = GameAssets.get_walk_sheet_25d(char_id)
+	_dir_sheet_25d = GameAssets.get_dir_sheet_25d(char_id)
 	_idle_tex = GameAssets.get_sprite(char_id)
 	_walk_sheet = GameAssets.get_anim_sheet(char_id, "walk")
 	_run_sheet = GameAssets.get_anim_sheet(char_id, "run")
@@ -100,38 +107,48 @@ func _refresh_sprite_tex() -> void:
 	_drag_sheet = GameAssets.get_anim_sheet(char_id, "drag")
 	_chainsaw_sheet = GameAssets.get_anim_sheet(char_id, "chainsaw")
 
-	if _idle_tex:
+	if _walk_sheet_25d != null:
 		_has_tex = true
 		_sprite.visible = true
-		_apply_sheet("idle", _idle_tex, 1, 0)
+		_apply_sheet("walk25d", _walk_sheet_25d, 6, 6, 3)
+	elif _dir_sheet_25d != null:
+		_has_tex = true
+		_sprite.visible = true
+		_apply_sheet("dir25d", _dir_sheet_25d, 3, 1, 1)
+	elif _idle_tex != null:
+		_has_tex = true
+		_sprite.visible = true
+		_apply_sheet("idle", _idle_tex, 1, 0, 1)
 	else:
 		_has_tex = false
 		_sprite.visible = false
 
-func _apply_sheet(anim_key: String, tex: Texture2D, hframes_cnt: int, frame_idx: int) -> void:
+func _apply_sheet(anim_key: String, tex: Texture2D, hframes_cnt: int, frame_idx: int, vframes_cnt: int = 1) -> void:
 	if not _sprite or tex == null:
 		return
-	if _sprite.texture != tex or _sprite.hframes != hframes_cnt:
+	if _sprite.texture != tex or _sprite.hframes != hframes_cnt or _sprite.vframes != vframes_cnt:
 		_sprite.texture = tex
 		_sprite.hframes = hframes_cnt
-		_sprite.vframes = 1
+		_sprite.vframes = vframes_cnt
+		var cell_h: float = float(tex.get_height()) / maxf(1.0, float(vframes_cnt))
 		var target_h: float = _get_target_height()
-		var sc: float = target_h / maxf(1.0, float(tex.get_height()))
+		var sc: float = target_h / maxf(1.0, cell_h)
 		_sprite.scale = Vector2(sc, sc)
-		_sprite.offset = Vector2(0.0, -float(tex.get_height()) * 0.5 + 4.0)
-	_sprite.frame = clampi(frame_idx, 0, maxi(0, hframes_cnt - 1))
+		_sprite.offset = Vector2(0.0, -cell_h * 0.5 + 6.0)
+	_sprite.frame = clampi(frame_idx, 0, maxi(0, hframes_cnt * vframes_cnt - 1))
 	_active_anim = anim_key
 	if _shader_mat:
 		_shader_mat.set_shader_parameter("frame_count", float(hframes_cnt))
+		_shader_mat.set_shader_parameter("vframe_count", float(vframes_cnt))
 
 func _get_target_height() -> float:
 	match char_id:
 		"cat": return 58.0
-		"anan": return 132.0
-		"luchen", "mirror_luchen": return 188.0
-		"shenman", "baijin", "guqinglan": return 180.0
-		"jifei", "faceless_ghost": return 178.0
-		_: return 172.0
+		"anan": return 128.0
+		"luchen", "mirror_luchen": return 184.0
+		"shenman", "baijin", "guqinglan": return 176.0
+		"jifei", "faceless_ghost": return 176.0
+		_: return 168.0
 
 func say(text: String, duration: float = 3.5, col: Color = Color(0.96, 0.95, 0.92)) -> void:
 	_speech_text = text
@@ -148,24 +165,39 @@ func clear_speech() -> void:
 	if _fx_overlay:
 		_fx_overlay.queue_redraw()
 
+func _pick_25d_frame_and_flip() -> Vector2i:
+	# 返回 Vector2i(frame_idx: 0=前3/4 1=侧3/4 2=后3/4, flip_h: 0/1)
+	var fv: Vector2 = facing_vec
+	if fv.length_squared() < 0.01:
+		fv = Vector2(float(facing), 0.0)
+	else:
+		fv = fv.normalized()
+	if fv.y > 0.42:
+		return Vector2i(0, 1 if fv.x < -0.18 else 0)
+	elif fv.y < -0.42:
+		return Vector2i(2, 1 if fv.x < -0.18 else 0)
+	else:
+		return Vector2i(1, 1 if facing < 0 else 0)
+
 func _process(delta: float) -> void:
 	_idle_t += delta
 	_walk_blend = lerpf(_walk_blend, 1.0 if is_walking else 0.0, minf(1.0, delta * 12.0))
 	_sprint_blend = lerpf(_sprint_blend, 1.0 if (is_walking and is_sprinting) else 0.0, minf(1.0, delta * 10.0))
 	_crouch_blend = lerpf(_crouch_blend, 1.0 if is_crouching else 0.0, minf(1.0, delta * 14.0))
 
-	var walk_rate: float = lerpf(8.0, 13.5, _sprint_blend) if is_walking else 2.2
+	var walk_rate: float = lerpf(8.5, 14.0, _sprint_blend) if is_walking else 2.2
 	var prev_sin: float = sin(_anim_t)
 	_anim_t += delta * walk_rate
 
-	# 脚步轻尘（疾跑时更密集、粒子更有冲劲）
-	if is_walking and not is_lying_down:
+	# 2.5D 脚步轻尘（六帧行走表在精准落地帧触发；无六帧表时按正弦步频后备触发）
+	if is_walking and not is_lying_down and _walk_sheet_25d == null:
 		if (prev_sin < 0.0 and sin(_anim_t) >= 0.0) or (prev_sin > 0.0 and sin(_anim_t) <= 0.0):
 			var puff_count: int = 2 if is_sprinting else 1
+			var back_v: Vector2 = -facing_vec.normalized() if facing_vec.length_squared() > 0.01 else Vector2(-float(facing), 0.0)
 			for _pi: int in range(puff_count):
 				_dust_puffs.append({
-					"pos": Vector2(-facing * randf_range(6.0, 16.0), -2.0),
-					"vel": Vector2(-facing * randf_range(22.0, 56.0 if is_sprinting else 36.0), randf_range(-22.0 if is_sprinting else -14.0, -5.0)),
+					"pos": Vector2(back_v.x * randf_range(6.0, 14.0), back_v.y * randf_range(2.0, 6.0) - 2.0),
+					"vel": Vector2(back_v.x * randf_range(22.0, 52.0 if is_sprinting else 34.0), back_v.y * randf_range(10.0, 22.0) - randf_range(6.0, 16.0)),
 					"life": 0.36,
 					"max_life": 0.36,
 					"r": randf_range(3.2, 6.2 if is_sprinting else 4.8)
@@ -176,7 +208,7 @@ func _process(delta: float) -> void:
 		if _dust_puffs[i]["life"] <= 0.0:
 			_dust_puffs.remove_at(i)
 
-	# 纪绯电锯飞溅火花粒子
+	# 纪绯电锯火花
 	if char_id == "jifei" and dark_mode and not is_lying_down:
 		if randf() < delta * 26.0:
 			var s_dir: float = float(facing)
@@ -198,7 +230,7 @@ func _process(delta: float) -> void:
 		if _speech_timer <= 0.0:
 			_speech_text = ""
 
-	# 更新完整逐帧精灵姿态（绝不切割腿部或裙摆）
+	# 更新 2.5D 角色渲染姿态
 	if _has_tex and _sprite:
 		var s: float = float(facing)
 		var tremble_x: float = sin(_idle_t * 36.0) * 1.5 * knife_raise if knife_raise > 0.6 else 0.0
@@ -232,8 +264,9 @@ func _process(delta: float) -> void:
 				if _shader_mat:
 					_shader_mat.set_shader_parameter("frame_count", 1.0)
 			else:
-				_apply_sheet("idle", _idle_tex, 1, 0)
-				var base_sc_l: float = _get_target_height() / maxf(1.0, float(_idle_tex.get_height()))
+				var fallback_t: Texture2D = _dir_sheet_25d if _dir_sheet_25d != null else _idle_tex
+				_apply_sheet("idle", fallback_t, 3 if _dir_sheet_25d != null else 1, 1 if _dir_sheet_25d != null else 0)
+				var base_sc_l: float = _get_target_height() / maxf(1.0, float(fallback_t.get_height()))
 				_sprite.flip_h = false
 				_sprite.rotation = -PI * 0.48 * s
 				_sprite.position = Vector2(26.0 * s, -18.0 + sin(_idle_t * 1.8) * 1.0)
@@ -269,8 +302,7 @@ func _process(delta: float) -> void:
 		elif dark_mode and _chainsaw_sheet != null:
 			_sprite.flip_h = (facing < 0)
 			_sprite.rotation = lerpf(_sprite.rotation, 0.0, minf(1.0, delta * 14.0))
-			var vib_c := Vector2(sin(_idle_t * 44.0) * 0.9, cos(_idle_t * 38.0) * 0.6)
-			_sprite.position = vib_c
+			_sprite.position = Vector2(sin(_idle_t * 44.0) * 0.9, cos(_idle_t * 38.0) * 0.6)
 			if is_walking:
 				_frame_timer += delta * 7.5
 				_current_frame = int(floor(_frame_timer)) % 2
@@ -278,53 +310,78 @@ func _process(delta: float) -> void:
 				_frame_timer = 0.0
 				_current_frame = 0
 			_apply_sheet("chainsaw", _chainsaw_sheet, 2, _current_frame)
-		elif is_crouching and _crouch_sheet != null:
-			_sprite.flip_h = (facing < 0)
-			_sprite.rotation = lerpf(_sprite.rotation, 0.0, minf(1.0, delta * 14.0))
-			_sprite.position = Vector2(tremble_x, 0.0)
-			if is_walking:
-				_frame_timer += delta * 6.0
-				var c_step: int = 1 + (int(floor(_frame_timer)) % 2)
-				_current_frame = c_step
-				_apply_sheet("crouch_walk", _crouch_sheet, 3, c_step)
+		elif _walk_sheet_25d != null:
+			# 2.5D 六帧三向精细行走动画表（行 0=前3/4, 1=侧3/4, 2=后3/4; 列 0=待机, 列 1..5=连贯步态循环）
+			var dfw: Vector2i = _pick_25d_frame_and_flip()
+			var is_ghost_w: bool = (char_id == "guqinglan" or char_id == "faceless_ghost")
+			var col_idx: int = 0
+			if is_walking or is_ghost_w:
+				var fps: float = 6.2 if is_ghost_w else (13.5 if is_sprinting else (6.5 if is_crouching else 9.2))
+				_walk25d_phase = fmod(_walk25d_phase + delta * fps, 5.0)
+				col_idx = 1 + int(floor(_walk25d_phase))
+				# 精确踩点（列 1 与列 4 为左右脚落地瞬间）同步触发轻微脚步尘
+				if is_walking and not is_ghost_w and col_idx != _last_walk25d_col and (col_idx == 1 or col_idx == 4):
+					var bv: Vector2 = -facing_vec.normalized() if facing_vec.length_squared() > 0.01 else Vector2(-s, 0.0)
+					_dust_puffs.append({
+						"pos": Vector2(bv.x * randf_range(5.0, 12.0), bv.y * randf_range(2.0, 5.0) - 2.0),
+						"vel": Vector2(bv.x * randf_range(20.0, 48.0 if is_sprinting else 30.0), bv.y * randf_range(8.0, 18.0) - randf_range(5.0, 13.0)),
+						"life": 0.34, "max_life": 0.34, "r": randf_range(3.0, 5.6 if is_sprinting else 4.2)
+					})
+				_last_walk25d_col = col_idx
 			else:
-				_frame_timer = 0.0
-				_current_frame = 0
-				_apply_sheet("crouch", _crouch_sheet, 3, 0)
-		elif is_walking and is_sprinting and _run_sheet != null:
-			_sprite.flip_h = (facing < 0)
-			_sprite.rotation = lerpf(_sprite.rotation, 0.0, minf(1.0, delta * 14.0))
-			_sprite.position = Vector2(tremble_x, 0.0)
-			_frame_timer += delta * 10.5
-			_current_frame = int(floor(_frame_timer)) % 4
-			_apply_sheet("run", _run_sheet, 4, _current_frame)
-		elif is_walking and _walk_sheet != null:
-			_sprite.flip_h = (facing < 0)
-			_sprite.rotation = lerpf(_sprite.rotation, (0.04 * s) if is_sprinting else 0.0, minf(1.0, delta * 12.0))
-			_sprite.position = Vector2(tremble_x, 0.0)
-			var fps: float = 10.5 if is_sprinting else 7.2
-			_frame_timer += delta * fps
-			_current_frame = int(floor(_frame_timer)) % 4
-			_apply_sheet("walk", _walk_sheet, 4, _current_frame)
-		else:
-			_frame_timer = 0.0
-			_current_frame = 0
-			_apply_sheet("idle", _idle_tex, 1, 0)
-			var base_sc: float = _get_target_height() / maxf(1.0, float(_idle_tex.get_height()))
-			_sprite.flip_h = (facing < 0)
-			var is_ghost: bool = (char_id == "guqinglan" or char_id == "faceless_ghost")
-			var bob: float = (sin(_idle_t * 2.4) * 5.0 + 6.0) if is_ghost else 0.0
-			var target_rot: float = 0.0
-			if is_ghost and is_walking:
-				target_rot = 0.05 * s
+				_walk25d_phase = 0.0
+				_last_walk25d_col = 0
+				col_idx = 0
+			_apply_sheet("walk25d", _walk_sheet_25d, 6, dfw.x * 6 + col_idx, 3)
+			_sprite.flip_h = (dfw.y == 1)
+			var cell_h_w: float = float(_walk_sheet_25d.get_height()) / 3.0
+			var base_sc_w: float = _get_target_height() / maxf(1.0, cell_h_w)
+			var ghost_bob_w: float = (sin(_idle_t * 2.4) * 3.5 + 6.0) if is_ghost_w else 0.0
+			var sprint_hop_w: float = absf(sin(_anim_t)) * 3.2 * _sprint_blend if not is_ghost_w else 0.0
+			var breath_sy_w: float = 1.0 + sin(_idle_t * 2.6) * 0.011 * (1.0 - _walk_blend)
+			var crouch_sy_w: float = lerpf(1.0, 0.80, _crouch_blend) if not is_ghost_w else 1.0
+			var target_rot_w: float = 0.0
+			if is_walking and is_sprinting and not is_ghost_w:
+				target_rot_w = 0.042 * clampf(facing_vec.x, -1.0, 1.0)
 			elif is_crouching:
-				target_rot = 0.08 * s
+				target_rot_w = 0.055 * s
+			elif knife_raise > 0.3:
+				target_rot_w = -0.05 * knife_raise * s
+			_sprite.rotation = lerpf(_sprite.rotation, target_rot_w, minf(1.0, delta * 14.0))
+			_sprite.position = Vector2(tremble_x, -sprint_hop_w - ghost_bob_w + lerpf(0.0, 12.0, _crouch_blend))
+			_sprite.scale = Vector2(base_sc_w, base_sc_w * breath_sy_w * crouch_sy_w)
+		elif _dir_sheet_25d != null:
+			# 2.5D 手绘三向精灵后备渲染
+			var df: Vector2i = _pick_25d_frame_and_flip()
+			_apply_sheet("dir25d", _dir_sheet_25d, 3, df.x, 1)
+			_sprite.flip_h = (df.y == 1)
+			var base_sc: float = _get_target_height() / maxf(1.0, float(_dir_sheet_25d.get_height()))
+			var is_ghost: bool = (char_id == "guqinglan" or char_id == "faceless_ghost")
+			var step_hop: float = absf(sin(_anim_t)) * (8.5 if is_sprinting else 5.2) * _walk_blend
+			var ghost_bob: float = (sin(_idle_t * 2.4) * 5.0 + 7.0) if is_ghost else 0.0
+			var breath_sy: float = 1.0 + sin(_idle_t * 2.6) * 0.014 * (1.0 - _walk_blend)
+			var stride_squash: float = 1.0 - absf(sin(_anim_t)) * (0.045 if is_sprinting else 0.025) * _walk_blend
+			var crouch_sy: float = lerpf(1.0, 0.80, _crouch_blend) if not is_ghost else 1.0
+			var target_rot: float = 0.0
+			if is_walking and not is_ghost:
+				var sway: float = sin(_anim_t) * (0.048 if is_sprinting else 0.028)
+				var lean: float = (0.055 if is_sprinting else 0.022) * clampf(facing_vec.x, -1.0, 1.0)
+				target_rot = sway + lean
+			elif is_crouching:
+				target_rot = 0.06 * s
 			elif knife_raise > 0.3:
 				target_rot = -0.05 * knife_raise * s
-			_sprite.rotation = lerpf(_sprite.rotation, target_rot, minf(1.0, delta * 12.0))
-			var crouch_sy: float = lerpf(1.0, 0.84, _crouch_blend) if not is_ghost else 1.0
-			_sprite.position = Vector2(tremble_x, -bob)
-			_sprite.scale = Vector2(base_sc, base_sc * crouch_sy)
+			_sprite.rotation = lerpf(_sprite.rotation, target_rot, minf(1.0, delta * 14.0))
+			_sprite.position = Vector2(tremble_x, -step_hop - ghost_bob + lerpf(0.0, 12.0, _crouch_blend))
+			_sprite.scale = Vector2(base_sc * (1.0 + (1.0 - stride_squash) * 0.45), base_sc * breath_sy * stride_squash * crouch_sy)
+		else:
+			# 兼容后备
+			_apply_sheet("idle", _idle_tex, 1, 0, 1)
+			var base_sc2: float = _get_target_height() / maxf(1.0, float(_idle_tex.get_height()))
+			_sprite.flip_h = (facing < 0)
+			_sprite.rotation = 0.0
+			_sprite.position = Vector2(tremble_x, 0.0)
+			_sprite.scale = Vector2(base_sc2, base_sc2 * lerpf(1.0, 0.84, _crouch_blend))
 
 		if _shader_mat:
 			_shader_mat.set_shader_parameter("idle_time", _idle_t)
@@ -332,23 +389,23 @@ func _process(delta: float) -> void:
 			_shader_mat.set_shader_parameter("mirror_tint", 1.0 if char_id == "mirror_luchen" else 0.0)
 			var ga: float = 0.88 if (char_id == "guqinglan" or char_id == "faceless_ghost") else 1.0
 			_shader_mat.set_shader_parameter("ghost_alpha", ga)
+			_shader_mat.set_shader_parameter("is_idle", 0.0 if (is_walking or is_dragging or knife_raise > 0.05) else 1.0)
 
 	queue_redraw()
 	if _fx_overlay:
 		_fx_overlay.queue_redraw()
 
-# 背景层绘制（位于立绘背后：脚步尘土、疾跑风痕、地面投影、角色背后气场光环、小猫本体）
 func _draw() -> void:
 	var s: float = float(facing)
 
-	# 疾跑高速风痕线
 	if _sprint_blend > 0.25 and not is_lying_down:
 		var wind_a: float = (_sprint_blend - 0.25) * 0.42
+		var back_v: Vector2 = -facing_vec.normalized() if facing_vec.length_squared() > 0.01 else Vector2(-s, 0.0)
 		for wi: int in range(3):
 			var wy: float = -48.0 - float(wi) * 34.0 + sin(_idle_t * 14.0 + float(wi) * 2.1) * 4.0
 			var wlen: float = 28.0 + float((wi + 1) % 2) * 18.0 + sin(_anim_t * 2.0 + float(wi)) * 8.0
-			var x_start: float = -s * (22.0 + float(wi) * 6.0)
-			draw_line(Vector2(x_start, wy), Vector2(x_start - s * wlen, wy), Color(0.92, 0.94, 0.98, wind_a), 1.6, true)
+			var p0 := Vector2(back_v.x * (22.0 + float(wi) * 6.0), wy)
+			draw_line(p0, p0 + Vector2(back_v.x * wlen, back_v.y * wlen * 0.45), Color(0.92, 0.94, 0.98, wind_a), 1.6, true)
 
 	for p: Dictionary in _dust_puffs:
 		var a: float = clampf(float(p["life"]) / float(p["max_life"]), 0.0, 1.0) * 0.34
@@ -356,23 +413,21 @@ func _draw() -> void:
 
 	if char_id == "cat":
 		if _has_tex:
-			_draw_ellipse_on(self, Vector2(0, 2), Vector2(22, 5.5), Color(0.0, 0.0, 0.0, 0.34))
+			_draw_ellipse_on(self, Vector2(0, 2), Vector2(22, 6.5), Color(0.0, 0.0, 0.0, 0.36))
 		else:
 			_draw_cat(s)
 		return
 
-	# 地面柔和接触投影（躺姿在床上不画地面黑影，避免压在被子上）
+	# 2.5D 透视接地阴影（比 2D 更宽厚立体的斜俯视椭圆投影）
 	if not is_lying_down:
-		var base_sh_w: float = 24.0 if char_id == "anan" else 34.0
-		var sh_w: float = base_sh_w + absf(sin(_anim_t)) * (10.0 if is_sprinting else 5.0) * _walk_blend
-		_draw_ellipse_on(self, Vector2(0, 2), Vector2(sh_w, 7.5), Color(0.0, 0.0, 0.0, 0.42))
+		var base_sh_w: float = 26.0 if char_id == "anan" else 36.0
+		var sh_w: float = base_sh_w + absf(sin(_anim_t)) * (9.0 if is_sprinting else 4.5) * _walk_blend
+		_draw_ellipse_on(self, Vector2(0, 3), Vector2(sh_w, 11.5), Color(0.0, 0.0, 0.0, 0.44))
 
-	# 里状态/厉鬼暗红压迫气场光环（角色背后）
 	if dark_mode or char_id == "guqinglan" or char_id == "faceless_ghost":
 		var aura_a: float = 0.16 + 0.07 * sin(_idle_t * 3.8)
-		_draw_ellipse_on(self, Vector2(0, -90), Vector2(58, 92), Color(0.76, 0.08, 0.14, aura_a))
+		_draw_ellipse_on(self, Vector2(0, -88), Vector2(58, 92), Color(0.76, 0.08, 0.14, aura_a))
 
-# 前景层绘制（位于立绘正前方：举刀特写、电锯火花、缠身锁链、手电光束、拖拽动感、名牌与气泡）
 func _draw_foreground_fx() -> void:
 	var fx: Node2D = _fx_overlay
 	var s: float = float(facing)
@@ -381,31 +436,37 @@ func _draw_foreground_fx() -> void:
 		_draw_speech_on(fx, -64.0)
 		return
 
-	var crouch_off: float = lerpf(0.0, 38.0, _crouch_blend)
+	var crouch_off: float = lerpf(0.0, 36.0, _crouch_blend)
 
-	# 1. 手电筒机身 + 体积光束（角色手部前侧发出）
+	# 1. 2.5D 八向手电筒体积光束（随角色 2.5D 朝向在地面斜俯视平面旋转照射！）
 	if flashlight_on and not is_lying_down:
-		var hand_p := Vector2(18.0 * s, -92.0 + crouch_off + sin(_idle_t * 2.5) * 1.6)
-		var beam_len: float = 380.0
-		# 外层柔和锥光
-		fx.draw_colored_polygon(PackedVector2Array([
-			hand_p + Vector2(10.0 * s, -3.0),
-			hand_p + Vector2(beam_len * s, -96.0),
-			hand_p + Vector2(beam_len * s, 102.0),
-			hand_p + Vector2(10.0 * s, 3.0)
-		]), Color(1.0, 0.96, 0.82, 0.13))
-		# 内层高亮核心光束
-		fx.draw_colored_polygon(PackedVector2Array([
-			hand_p + Vector2(10.0 * s, -2.0),
-			hand_p + Vector2(beam_len * 0.72 * s, -48.0),
-			hand_p + Vector2(beam_len * 0.72 * s, 52.0),
-			hand_p + Vector2(10.0 * s, 2.0)
-		]), Color(1.0, 0.98, 0.88, 0.14))
-		# 金属手电筒实体
-		fx.draw_line(hand_p - Vector2(4.0 * s, 0.0), hand_p + Vector2(12.0 * s, 0.0), Color(0.22, 0.25, 0.30), 5.5, true)
-		fx.draw_circle(hand_p + Vector2(12.0 * s, 0.0), 4.2, Color(1.0, 0.97, 0.86, 0.92))
+		var aim: Vector2 = facing_vec.normalized() if facing_vec.length_squared() > 0.01 else Vector2(s, 0.0)
+		var aim_25d := Vector2(aim.x, aim.y * 0.58)
+		if aim_25d.length_squared() < 0.01:
+			aim_25d = Vector2(s, 0.0)
+		var dir_n: Vector2 = aim_25d.normalized()
+		var perp: Vector2 = Vector2(-dir_n.y, dir_n.x)
+		var hand_p := Vector2(dir_n.x * 16.0, -88.0 + crouch_off + dir_n.y * 8.0 + sin(_idle_t * 2.5) * 1.6)
+		var beam_len: float = 360.0
+		var tip_c: Vector2 = hand_p + dir_n * beam_len
+		var mid_c: Vector2 = hand_p + dir_n * (beam_len * 0.72)
 
-	# 2. 凌晨两点林微举刀特写（已有手绘举刀精灵表时仅叠加猩红警示弧与刀尖寒芒）
+		fx.draw_colored_polygon(PackedVector2Array([
+			hand_p + dir_n * 8.0 - perp * 4.0,
+			tip_c - perp * 94.0,
+			tip_c + perp * 94.0,
+			hand_p + dir_n * 8.0 + perp * 4.0
+		]), Color(1.0, 0.96, 0.82, 0.14))
+		fx.draw_colored_polygon(PackedVector2Array([
+			hand_p + dir_n * 8.0 - perp * 2.5,
+			mid_c - perp * 48.0,
+			mid_c + perp * 48.0,
+			hand_p + dir_n * 8.0 + perp * 2.5
+		]), Color(1.0, 0.98, 0.88, 0.15))
+		fx.draw_line(hand_p - dir_n * 4.0, hand_p + dir_n * 12.0, Color(0.22, 0.25, 0.30), 5.5, true)
+		fx.draw_circle(hand_p + dir_n * 12.0, 4.2, Color(1.0, 0.97, 0.86, 0.92))
+
+	# 2. 凌晨两点林微举刀特写
 	if knife_raise > 0.02 and not is_lying_down:
 		var k: float = clampf(knife_raise, 0.0, 1.0)
 		if _knife_sheet != null:
@@ -417,52 +478,14 @@ func _draw_foreground_fx() -> void:
 			fx.draw_circle(tip_p, glint_r * 0.48, Color(1.0, 0.94, 0.94, 0.78))
 			fx.draw_line(tip_p - Vector2(glint_r, 0), tip_p + Vector2(glint_r, 0), Color(1.0, 0.96, 0.98, 0.92), 1.6, true)
 			fx.draw_line(tip_p - Vector2(0, glint_r), tip_p + Vector2(0, glint_r), Color(1.0, 0.96, 0.98, 0.92), 1.6, true)
-		else:
-			var tremor := Vector2(sin(_idle_t * 34.0), cos(_idle_t * 29.0)) * (1.4 * k)
-			var grip := Vector2(22.0 * s, -82.0 + crouch_off - k * 76.0) + tremor
-			var blade_ang: float = lerpf(0.55, -1.12, k)
-			var dir_v := Vector2(cos(blade_ang) * s, sin(blade_ang))
-			var perp_v := Vector2(-dir_v.y, dir_v.x)
-			if k > 0.35:
-				var arc_a2: float = (k - 0.35) * 0.65
-				fx.draw_arc(grip + Vector2(-10.0 * s, 18.0), 46.0, -PI * 0.85 if s > 0 else -PI * 0.15, -PI * 0.15 if s > 0 else -PI * 0.85, 18, Color(0.96, 0.18, 0.22, arc_a2), 3.0, true)
-			var handle_end: Vector2 = grip - dir_v * 14.0
-			fx.draw_line(handle_end, grip, Color(0.14, 0.12, 0.14), 5.5, true)
-			fx.draw_line(grip - perp_v * 5.5, grip + perp_v * 5.5, Color(0.72, 0.74, 0.80), 2.8, true)
-			var tip: Vector2 = grip + dir_v * 38.0
-			var mid_back: Vector2 = grip + dir_v * 20.0 + perp_v * 4.5
-			var mid_edge: Vector2 = grip + dir_v * 16.0 - perp_v * 3.8
-			var blade_poly := PackedVector2Array([grip + perp_v * 3.2, mid_back, tip, mid_edge, grip - perp_v * 2.5])
-			fx.draw_colored_polygon(blade_poly, Color(0.90, 0.94, 0.99, 0.98))
-			fx.draw_line(grip + perp_v * 2.0, tip, Color(1.0, 1.0, 1.0, 0.95), 1.8, true)
-			fx.draw_line(grip - perp_v * 2.0, tip, Color(0.94, 0.16, 0.22, 0.78), 1.6, true)
-			var glint_r2: float = (7.0 + sin(_idle_t * 12.0) * 2.5) * (0.55 + 0.65 * k)
-			fx.draw_circle(tip, glint_r2 * 0.52, Color(1.0, 0.94, 0.94, 0.75))
-			fx.draw_line(tip - Vector2(glint_r2, 0), tip + Vector2(glint_r2, 0), Color(1.0, 0.96, 0.98, 0.90), 1.6, true)
-			fx.draw_line(tip - Vector2(0, glint_r2), tip + Vector2(0, glint_r2), Color(1.0, 0.96, 0.98, 0.90), 1.6, true)
 
-	# 3. 纪绯红黑电锯 + 飞溅火花（已有手绘持锯精灵表时仅叠加动态飞溅火花）
+	# 3. 纪绯电锯火花
 	if char_id == "jifei" and dark_mode and not is_lying_down:
-		if _chainsaw_sheet == null:
-			var vib := Vector2(sin(_idle_t * 48.0) * 1.6, cos(_idle_t * 42.0) * 1.4)
-			var base_p := Vector2(14.0 * s, -84.0 + crouch_off) + vib
-			var bar_tip := base_p + Vector2(54.0 * s, -8.0)
-			var body_rect := Rect2(base_p + Vector2(-12.0 if s > 0 else -10.0, -11.0), Vector2(22.0, 18.0))
-			fx.draw_rect(body_rect, Color(0.76, 0.12, 0.18, 0.98))
-			fx.draw_rect(body_rect, Color(0.12, 0.10, 0.12), false, 1.6)
-			fx.draw_line(base_p + Vector2(8.0 * s, -2.0), bar_tip, Color(0.76, 0.80, 0.86), 8.5, true)
-			fx.draw_line(base_p + Vector2(8.0 * s, -2.0), bar_tip, Color(0.24, 0.26, 0.30), 4.5, true)
-			var tooth_phase: float = fmod(_idle_t * 24.0, 1.0)
-			for ti: int in range(5):
-				var frac: float = clampf((float(ti) + tooth_phase) / 5.0, 0.08, 0.96)
-				var tp: Vector2 = (base_p + Vector2(8.0 * s, -2.0)).lerp(bar_tip, frac)
-				fx.draw_circle(tp + Vector2(0, -5.0), 1.8, Color(0.95, 0.96, 0.98))
-				fx.draw_circle(tp + Vector2(0, 5.0), 1.8, Color(0.95, 0.96, 0.98))
 		for sp: Dictionary in _sparks:
 			var sa: float = clampf(float(sp["life"]) / float(sp["max_life"]), 0.0, 1.0)
 			fx.draw_circle(sp["pos"], 2.2 * sa + 0.8, Color(1.0, 0.78, 0.32, sa))
 
-	# 4. Day 7 终局林微缠满重型铁链（前景清晰缠绕角色身体）
+	# 4. Day 7 终局铁链
 	if is_chained:
 		var rattle: float = sin(_idle_t * 7.5) * 1.6
 		for i: int in range(5):
@@ -471,21 +494,20 @@ func _draw_foreground_fx() -> void:
 			var p2 := Vector2(34.0, cy + 8.0)
 			fx.draw_line(p1, p2, Color(0.16, 0.18, 0.22, 0.95), 6.2, true)
 			fx.draw_line(p1, p2, Color(0.46, 0.50, 0.58, 0.90), 2.8, true)
-			# 链环金属高光节点
 			for k_i: int in range(5):
 				var lp: Vector2 = p1.lerp(p2, float(k_i) / 4.0)
 				fx.draw_circle(lp, 3.0, Color(0.72, 0.76, 0.84, 0.85))
 				fx.draw_circle(lp, 1.4, Color(0.14, 0.16, 0.20, 0.95))
 
-	# 5. 拖拽蓄力动感线（Day 1 序幕拖主角进主卧）
+	# 5. 拖拽动感线
 	if is_dragging and is_walking:
-		var pull_a: float = (0.22 + 0.14 * absf(sin(_anim_t * 2.0))) if _drag_sheet != null else (0.35 + 0.20 * absf(sin(_anim_t * 2.0)))
+		var pull_a: float = 0.26 + 0.14 * absf(sin(_anim_t * 2.0))
 		for j: int in range(3):
 			var ly: float = -66.0 - float(j) * 18.0
 			fx.draw_line(Vector2(-24.0 * s, ly), Vector2(-42.0 * s, ly + 4.0), Color(0.92, 0.94, 0.98, pull_a), 1.8, true)
 
-	# 6. 头顶名牌与精致毛玻璃气泡（蹲伏时同步随身高下移）
-	var crouch_head_drop: float = lerpf(0.0, 38.0, _crouch_blend)
+	# 6. 头顶名牌与气泡
+	var crouch_head_drop: float = lerpf(0.0, 36.0, _crouch_blend)
 	var top_y: float = -76.0 if is_lying_down else (-_get_target_height() + crouch_head_drop - 10.0)
 	_draw_name_tag_on(fx, top_y)
 	_draw_speech_on(fx, top_y - 24.0)
@@ -520,7 +542,7 @@ func _draw_speech_on(canvas: Node2D, y_pos: float) -> void:
 
 func _draw_cat(s: float) -> void:
 	var bob: float = absf(sin(_anim_t)) * (3.0 if is_walking else 0.0)
-	_draw_ellipse_on(self, Vector2(0, 2), Vector2(20, 5), Color(0, 0, 0, 0.35))
+	_draw_ellipse_on(self, Vector2(0, 2), Vector2(20, 6), Color(0, 0, 0, 0.35))
 	var body := Color(0.94, 0.78, 0.52)
 	draw_circle(Vector2(0, -14 - bob), 12.0, body)
 	draw_circle(Vector2(10 * s, -22 - bob), 8.5, body)

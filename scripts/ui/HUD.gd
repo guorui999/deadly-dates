@@ -7,6 +7,7 @@ signal map_button_pressed
 signal evidence_button_pressed(interact_id: String)
 signal stealth_hide_pressed
 signal stealth_gadget_pressed
+signal virtual_joystick_changed(vec: Vector2)
 
 var _lbl_meta: Label
 var _lbl_obj: Label
@@ -55,8 +56,9 @@ var _scare_flash: ColorRect
 var _scare_timer: float = 0.0
 var _peek_tension: float = 0.0
 
-# 手机/触屏端自动启用的极简半透明虚拟按键层（电脑端自动隐藏）
+# 手机/触屏端自动启用的 2.5D 虚拟摇杆与极简半透明按键层（电脑端自动隐藏）
 var _touch_root: Control
+var _touch_joystick: Control = null
 var _touch_enabled: bool = false
 var _touch_allowed: bool = true
 var _held_actions: Dictionary = {}
@@ -144,16 +146,16 @@ func _build_ui() -> void:
 	meta_card.add_child(tl)
 
 	_lbl_meta = Label.new()
-	_lbl_meta.custom_minimum_size = Vector2(500, 0)
+	_lbl_meta.custom_minimum_size = Vector2(430, 0)
 	_lbl_meta.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_lbl_meta.add_theme_font_size_override("font_size", 19)
+	_lbl_meta.add_theme_font_size_override("font_size", 18)
 	_lbl_meta.add_theme_color_override("font_color", Color(0.96, 0.87, 0.66))
 	tl.add_child(_lbl_meta)
 
 	_lbl_obj = Label.new()
-	_lbl_obj.custom_minimum_size = Vector2(500, 0)
+	_lbl_obj.custom_minimum_size = Vector2(430, 0)
 	_lbl_obj.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_lbl_obj.add_theme_font_size_override("font_size", 16)
+	_lbl_obj.add_theme_font_size_override("font_size", 15)
 	_lbl_obj.add_theme_color_override("font_color", Color(0.86, 0.90, 0.94, 0.94))
 	tl.add_child(_lbl_obj)
 
@@ -358,7 +360,7 @@ func _build_ui() -> void:
 	_stealth_bar.add_child(_btn_gadget)
 
 	_lbl_hidden_badge = Label.new()
-	_lbl_hidden_badge.text = "● 已隐蔽在暗影中（移动或按 F 走出）"
+	_lbl_hidden_badge.text = "● 已隐蔽在暗影中（移动或再次点击走出）"
 	_lbl_hidden_badge.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	_lbl_hidden_badge.offset_top = 114
 	_lbl_hidden_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -643,24 +645,91 @@ func show_relation_feedback(heroine_name: String, delta_text: String, positive: 
 	AudioManager.play_sfx("relation_up" if positive else "relation_down")
 
 # ----------------------------------------------------------------------------
-# 手机/平板端极简磨砂虚拟按键（仅触屏设备自动显示）
+# 手机/平板端 2.5D 360° 磨砂虚拟摇杆 + 快捷动作键（仅触屏设备自动显示）
 # ----------------------------------------------------------------------------
+class VirtualJoystick25D extends Control:
+	signal vector_changed(v: Vector2)
+	var _dragging: bool = false
+	var _touch_idx: int = -1
+	var _knob_offset: Vector2 = Vector2.ZERO
+	const MAX_RADIUS: float = 46.0
+
+	func reset_stick() -> void:
+		_dragging = false
+		_touch_idx = -1
+		if _knob_offset != Vector2.ZERO:
+			_knob_offset = Vector2.ZERO
+			vector_changed.emit(Vector2.ZERO)
+			queue_redraw()
+
+	func _gui_input(event: InputEvent) -> void:
+		var center: Vector2 = size * 0.5
+		if event is InputEventScreenTouch:
+			var st := event as InputEventScreenTouch
+			if st.pressed and not _dragging:
+				_dragging = true
+				_touch_idx = st.index
+				_update_knob(st.position - center)
+				accept_event()
+			elif not st.pressed and st.index == _touch_idx:
+				reset_stick()
+				accept_event()
+		elif event is InputEventScreenDrag:
+			var sd := event as InputEventScreenDrag
+			if _dragging and sd.index == _touch_idx:
+				_update_knob(sd.position - center)
+				accept_event()
+		elif event is InputEventMouseButton:
+			var mb := event as InputEventMouseButton
+			if mb.button_index == MOUSE_BUTTON_LEFT:
+				if mb.pressed:
+					_dragging = true
+					_update_knob(mb.position - center)
+				else:
+					reset_stick()
+				accept_event()
+		elif event is InputEventMouseMotion and _dragging:
+			var mm := event as InputEventMouseMotion
+			_update_knob(mm.position - center)
+			accept_event()
+
+	func _update_knob(delta_v: Vector2) -> void:
+		if delta_v.length() > MAX_RADIUS:
+			delta_v = delta_v.normalized() * MAX_RADIUS
+		_knob_offset = delta_v
+		var out_v: Vector2 = _knob_offset / MAX_RADIUS
+		if out_v.length() < 0.14:
+			out_v = Vector2.ZERO
+		vector_changed.emit(out_v)
+		queue_redraw()
+
+	func _draw() -> void:
+		var c: Vector2 = size * 0.5
+		draw_circle(c, 58.0, Color(0.06, 0.08, 0.13, 0.56))
+		draw_arc(c, 58.0, 0.0, TAU, 36, Color(0.84, 0.86, 0.94, 0.34), 1.8, true)
+		# 2.5D 八向微指示点
+		for a: float in [0.0, PI * 0.5, PI, PI * 1.5]:
+			draw_circle(c + Vector2(cos(a), sin(a)) * 44.0, 2.5, Color(0.88, 0.84, 0.72, 0.45))
+		var kc: Vector2 = c + _knob_offset
+		draw_circle(kc, 24.0, Color(0.92, 0.86, 0.72, 0.82 if _dragging else 0.58))
+		draw_arc(kc, 24.0, 0.0, TAU, 24, Color(1.0, 0.96, 0.86, 0.90), 1.6, true)
+
 func _build_touch_controls() -> void:
 	_touch_root = Control.new()
 	_touch_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_touch_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_touch_root)
 
-	var dpad := HBoxContainer.new()
-	dpad.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	dpad.offset_left = 18
-	dpad.offset_top = -104
-	dpad.offset_right = 224
-	dpad.offset_bottom = -18
-	dpad.add_theme_constant_override("separation", 14)
-	_touch_root.add_child(dpad)
-	dpad.add_child(_make_action_btn("◀", "move_left", Vector2(92, 78), Color(0.08, 0.10, 0.15, 0.66), true))
-	dpad.add_child(_make_action_btn("▶", "move_right", Vector2(92, 78), Color(0.08, 0.10, 0.15, 0.66), true))
+	var joy := VirtualJoystick25D.new()
+	joy.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	joy.offset_left = 18
+	joy.offset_top = -152
+	joy.offset_right = 158
+	joy.offset_bottom = -12
+	joy.mouse_filter = Control.MOUSE_FILTER_STOP
+	joy.vector_changed.connect(func(v: Vector2): virtual_joystick_changed.emit(v))
+	_touch_root.add_child(joy)
+	_touch_joystick = joy
 
 	var right_h := HBoxContainer.new()
 	right_h.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -716,6 +785,8 @@ func set_touch_controls_allowed(allow: bool) -> void:
 	_touch_allowed = allow
 	if not allow:
 		_interact_bar.visible = false
+		if _touch_joystick != null and _touch_joystick.has_method("reset_stick"):
+			_touch_joystick.call("reset_stick")
 		for act: String in _held_actions.keys():
 			if bool(_held_actions[act]):
 				Input.action_release(act)

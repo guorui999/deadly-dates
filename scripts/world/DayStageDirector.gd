@@ -5,6 +5,7 @@ extends Node2D
 # ============================================================================
 
 @onready var room_art: RoomArtDrawer = $World/RoomArt
+@onready var props_root: Node2D = $World/PropOccluders
 @onready var interactables_root: Node2D = $World/Interactables
 @onready var npcs_root: Node2D = $World/NPCs
 @onready var hazards_root: Node2D = $World/Hazards
@@ -27,6 +28,7 @@ extends Node2D
 var _stage_id: String = ""
 var _npcs: Dictionary = {} # id -> CharacterSprite
 var _interactables: Array[Interactable] = []
+var _prop_occluders: Array = []
 var _focused_interactable: Interactable = null
 var _room_width: float = 1600.0
 
@@ -49,6 +51,7 @@ var _mirror_hp: int = 3
 var _stage_locked: bool = false
 const _ExpData = preload("res://scripts/data/ExplorationData.gd")
 const _StealthCtrlScript = preload("res://scripts/mechanics/StealthRoomController.gd")
+const _PropOccluderScript = preload("res://scripts/world/PropOccluder25D.gd")
 var _stealth_ctrl = null
 var _cam_shake_t: float = 0.0
 var _cam_shake_amp: float = 0.0
@@ -93,8 +96,10 @@ const UV_SECRETS := {
 }
 
 func _ready() -> void:
+	player.room_art_ref = room_art
 	player.position = Vector2(220, room_art.floor_y)
 	player.flashlight_toggled.connect(_on_flashlight_toggled)
+	hud.virtual_joystick_changed.connect(func(v: Vector2): player.virtual_move_vec = v)
 	breath_ui.danger_wave_changed.connect(_on_breath_wave_changed)
 	phone_ui.phone_unlocked_now.connect(_on_phone_unlocked)
 	hud.phone_button_pressed.connect(func():
@@ -116,7 +121,8 @@ func _ready() -> void:
 	)
 	cutscene_ui.mood_changed.connect(_on_cutscene_mood_changed)
 	_stealth_ctrl = _StealthCtrlScript.new()
-	_stealth_ctrl.z_index = 4
+	_stealth_ctrl.z_index = 0
+	_stealth_ctrl.y_sort_enabled = true
 	$World.add_child(_stealth_ctrl)
 	_stealth_ctrl.caught_player.connect(func(did: int):
 		if not death_screen.visible and not ending_screen.visible:
@@ -187,9 +193,12 @@ func start_day(day: int) -> void:
 
 func _clear_world() -> void:
 	_stage_locked = false
+	if props_root != null:
+		for c in props_root.get_children(): c.queue_free()
 	for c in interactables_root.get_children(): c.queue_free()
 	for c in npcs_root.get_children(): c.queue_free()
 	for c in hazards_root.get_children(): c.queue_free()
+	_prop_occluders.clear()
 	_npcs.clear()
 	_interactables.clear()
 	_focused_interactable = null
@@ -204,22 +213,40 @@ func _clear_world() -> void:
 	_blood_pulse = 0.0
 	_glitch_amount = 0.0
 
-func _spawn_npc(id: String, disp: String, x: float, facing: int = -1, dark: bool = false) -> CharacterSprite:
+func _spawn_room_occluders() -> void:
+	if props_root == null:
+		return
+	for ob in room_art.get_room_obstacles():
+		var oc = _PropOccluderScript.new()
+		oc.prop_name = str(ob.get("prop", "sofa_25d"))
+		oc.target_width = float(ob.get("w", 200.0))
+		oc.half_x = float(ob.get("half_x", 60.0))
+		oc.half_y = float(ob.get("half_y", 22.0))
+		oc.solid = bool(ob.get("solid", true))
+		oc.position = Vector2(float(ob["x"]), float(ob["y"]))
+		props_root.add_child(oc)
+		_prop_occluders.append(oc)
+
+func _spawn_npc(id: String, disp: String, x: float, facing: int = -1, dark: bool = false, y_offset: float = 0.0) -> CharacterSprite:
 	var sp := CharacterSprite.new()
 	sp.char_id = id
 	sp.display_name = disp
-	sp.position = Vector2(x, room_art.floor_y)
-	sp.scene_scale = room_art.char_scale
+	var sy: float = clampf(room_art.floor_y + y_offset, room_art.floor_top_y + 10.0, room_art.floor_bottom_y - 10.0)
+	var pos := room_art.resolve_obstacle_collision(Vector2(x, sy), 20.0)
+	sp.position = pos
+	sp.scene_scale = room_art.get_depth_scale(pos.y)
 	sp.facing = facing
+	sp.facing_vec = Vector2(float(facing), 0.0)
 	sp.dark_mode = dark
 	npcs_root.add_child(sp)
 	_npcs[id] = sp
 	return sp
 
-func _spawn_interactable(id: String, x: float, p1: String, p2: String = "", danger2: bool = false, col: Color = Color(0.95, 0.84, 0.55)) -> Interactable:
+func _spawn_interactable(id: String, x: float, p1: String, p2: String = "", danger2: bool = false, col: Color = Color(0.95, 0.84, 0.55), y_offset: float = 0.0) -> Interactable:
 	var it := Interactable.new()
 	it.interact_id = id
-	it.position = Vector2(x, room_art.floor_y)
+	var sy: float = clampf(room_art.floor_y + y_offset, room_art.floor_top_y + 8.0, room_art.floor_bottom_y - 8.0)
+	it.position = Vector2(x, sy)
 	it.prompt_primary = p1
 	it.prompt_secondary = p2
 	it.danger_secondary = danger2
@@ -235,20 +262,29 @@ func _spawn_interactable(id: String, x: float, p1: String, p2: String = "", dang
 
 class VehicleSprite extends Node2D:
 	var is_truck: bool = false
+	var depth_scale: float = 1.0
 	var _wheel_rot: float = 0.0
 	func _process(delta: float) -> void:
 		_wheel_rot -= delta * 18.0
 		queue_redraw()
 	func _draw() -> void:
+		# 2.5D 车道红色预警带（提示玩家可上下侧移跨车道闪避）
+		draw_rect(Rect2(-520.0, -24.0, 560.0, 48.0), Color(0.96, 0.18, 0.20, 0.14), true)
+		draw_line(Vector2(-520.0, -24.0), Vector2(40.0, -24.0), Color(1.0, 0.34, 0.34, 0.42), 1.6)
+		draw_line(Vector2(-520.0, 24.0), Vector2(40.0, 24.0), Color(1.0, 0.34, 0.34, 0.42), 1.6)
 		var tex: Texture2D = GameAssets.get_prop("truck" if is_truck else "sedan")
 		if tex != null:
-			var target_h: float = 165.0 if is_truck else 98.0
+			var target_h: float = (176.0 if is_truck else 112.0) * depth_scale
 			var sc: float = target_h / maxf(1.0, float(tex.get_height()))
 			var tw: float = float(tex.get_width()) * sc
 			var bounce: float = sin(_wheel_rot * 1.4) * 1.2
-			# 柔和接地阴影
-			draw_rect(Rect2(-tw * 0.44, -6.0, tw * 0.88, 10.0), Color(0.0, 0.0, 0.0, 0.38))
-			draw_texture_rect(tex, Rect2(-tw * 0.5, -target_h + 2.0 + bounce, tw, target_h), false)
+			# 2.5D 透视椭圆接地阴影
+			var sh_pts := PackedVector2Array()
+			for i: int in range(20):
+				var a: float = float(i) / 20.0 * TAU
+				sh_pts.append(Vector2(cos(a) * tw * 0.46, sin(a) * 14.0 + 4.0))
+			draw_colored_polygon(sh_pts, Color(0.0, 0.0, 0.0, 0.42))
+			draw_texture_rect(tex, Rect2(-tw * 0.5, -target_h + 10.0 + bounce, tw, target_h), false)
 			return
 		var ink := Color(0.08, 0.09, 0.12, 0.95)
 		if is_truck:
@@ -271,14 +307,16 @@ class VehicleSprite extends Node2D:
 			draw_circle(wc, 9.0, Color(0.68, 0.72, 0.78))
 			draw_line(wc + Vector2(cos(_wheel_rot) * 7.0, sin(_wheel_rot) * 7.0), wc - Vector2(cos(_wheel_rot) * 7.0, sin(_wheel_rot) * 7.0), ink, 2.0)
 
-func _spawn_vehicle_hazard(start_x: float, speed: float, death_id: int, is_truck: bool = false) -> void:
+func _spawn_vehicle_hazard(start_x: float, speed: float, death_id: int, is_truck: bool = false, lane_y: float = -1.0) -> void:
 	var node := VehicleSprite.new()
 	node.is_truck = is_truck
-	node.position = Vector2(start_x, room_art.floor_y)
+	var use_y: float = lane_y if lane_y > 0.0 else room_art.floor_y
+	node.position = Vector2(start_x, use_y)
+	node.depth_scale = room_art.get_depth_scale(use_y) / maxf(0.1, room_art.char_scale)
 	var beam := Polygon2D.new()
-	beam.color = Color(1.0, 0.96, 0.76, 0.26)
+	beam.color = Color(1.0, 0.96, 0.76, 0.24)
 	var bx: float = -126.0 if is_truck else -94.0
-	beam.polygon = PackedVector2Array([Vector2(bx, -36), Vector2(bx - 300, -88), Vector2(bx - 300, 10)])
+	beam.polygon = PackedVector2Array([Vector2(bx, -36), Vector2(bx - 320, -76), Vector2(bx - 320, 22)])
 	node.add_child(beam)
 	hazards_root.add_child(node)
 	_car_node = node
@@ -745,10 +783,11 @@ func _load_stage(stage_id: String) -> void:
 			_spawn_npc("faceless_ghost", "裂面女鬼", 1310, -1, true)
 			_run_day7_abyss_intro()
 
+	_spawn_room_occluders()
 	_spawn_stage_clues(stage_id)
 	_schedule_stage_phone_ping(stage_id, _stage_seq)
 	if _stealth_ctrl:
-		_stealth_ctrl.setup_stage(stage_id, room_art.floor_y, room_art.char_scale)
+		_stealth_ctrl.setup_stage(stage_id, room_art.floor_y, room_art.char_scale, room_art)
 
 func _on_cutscene_mood_changed(mood: String) -> void:
 	if camera == null or DisplayServer.get_name() == "headless":
@@ -1600,10 +1639,22 @@ func _on_breath_wave_changed(in_danger: bool, _wave_idx: int) -> void:
 			_blood_pulse = 0.08
 
 func _process(delta: float) -> void:
-	# 自动同步主角与当前背景图的透视比例（包含过场临时切场景）
-	if player.sprite and absf(player.sprite.scene_scale - room_art.char_scale) > 0.001:
-		player.sprite.scene_scale = room_art.char_scale
-	# 相机平滑跟随横版场景：竖屏 1.78x 全屏铺满（100% 高度 0..1280，零上下黑边，底栏半透明浮于底部）
+	# 自动同步主角与 NPC 的 2.5D 纵深透视比例，并驱动立体家具半透明遮挡反馈
+	if player.sprite:
+		var target_ps: float = room_art.get_depth_scale(player.position.y)
+		if absf(player.sprite.scene_scale - target_ps) > 0.001:
+			player.sprite.scene_scale = target_ps
+	for npc_val in _npcs.values():
+		if is_instance_valid(npc_val) and npc_val is CharacterSprite:
+			var npc_sp: CharacterSprite = npc_val
+			var ns: float = room_art.get_depth_scale(npc_sp.position.y)
+			if absf(npc_sp.scene_scale - ns) > 0.002:
+				npc_sp.scene_scale = ns
+	for oc in _prop_occluders:
+		if is_instance_valid(oc):
+			oc.update_player_occlusion(player.position, delta)
+
+	# 2.5D 相机平滑跟随（X 轴横移 + Y 轴柔和纵深视差，竖屏 1.78x 全屏铺满）
 	var vp_sz: Vector2 = get_viewport_rect().size
 	var half_w: float = (vp_sz.x * 0.5) / maxf(0.1, camera.zoom.x)
 	var allow_follow_in_cutscene: bool = (_stage_id == "day1_bedroom" and player.sprite.is_lying_down and not GameState.saw_password_door_crack)
@@ -1616,7 +1667,9 @@ func _process(delta: float) -> void:
 		if _cam_shake_t <= 0.0:
 			_cam_shake_amp = 0.0
 			camera.offset = Vector2.ZERO
-	camera.position.y = 360.0
+	var depth_t: float = room_art.get_depth_t(player.position.y)
+	var target_cam_y: float = 352.0 + depth_t * 16.0
+	camera.position.y = lerpf(camera.position.y, target_cam_y, minf(1.0, delta * 5.0))
 
 	hud.set_stamina(player.stamina)
 	var modal_open: bool = cutscene_ui.is_playing or city_map_ui.is_open or hud.is_inspect_open() or phone_ui.visible or audio_minigame.visible or computer_ui.visible or death_screen.visible or ending_screen.visible or breath_ui.visible or qte_ui.visible
@@ -1625,16 +1678,17 @@ func _process(delta: float) -> void:
 	if _stealth_ctrl:
 		_stealth_ctrl.step(delta, player, modal_open or _stage_locked, room_art.char_scale)
 
-	# 靠近黑化女主/怨灵时的近距离心跳与呼吸暗角氛围
+	# 靠近黑化女主/怨灵时的 2.5D 近距离心跳与呼吸暗角氛围
 	if not modal_open and _stage_id != "day7_abyss_boss":
 		var min_dark_dist := 9999.0
 		for npc_val in _npcs.values():
 			if is_instance_valid(npc_val) and npc_val is CharacterSprite:
 				var npc: CharacterSprite = npc_val
 				if npc.visible and npc.dark_mode:
-					min_dark_dist = minf(min_dark_dist, absf(npc.position.x - player.position.x))
-		if min_dark_dist < 240.0:
-			var closeness := 1.0 - (min_dark_dist / 240.0)
+					var dd := npc.position - player.position
+					min_dark_dist = minf(min_dark_dist, Vector2(dd.x, dd.y * 1.25).length())
+		if min_dark_dist < 250.0:
+			var closeness := 1.0 - (min_dark_dist / 250.0)
 			_blood_pulse = maxf(_blood_pulse, closeness * 0.22)
 			_proximity_hb_cd -= delta
 			if _proximity_hb_cd <= 0.0:
@@ -1672,24 +1726,28 @@ func _process(delta: float) -> void:
 		hud.set_focused_interactable(null)
 		return
 
-	# Day 2 斑马线轿车触发点
+	# Day 2 斑马线轿车触发点（2.5D 多车道：锁定玩家当前车道高速冲来，可上下换道或冲刺闪避！）
 	if _stage_id == "day2_street" and not _car_active and _car_node == null and player.position.x > 470.0:
 		_car_dodged = false
-		_spawn_vehicle_hazard(1480.0, 460.0, 2, false)
-		hud.show_subtitle("刺耳的引擎轰鸣逼近——一辆轿车正高速冲上斑马线！", 3.2, Color(0.95, 0.90, 0.80))
+		var lane_y: float = clampf(player.position.y, room_art.floor_top_y + 34.0, room_art.floor_bottom_y - 34.0)
+		_spawn_vehicle_hazard(1480.0, 460.0, 2, false, lane_y)
+		hud.show_subtitle("刺耳的引擎轰鸣逼近——轿车正沿红色车道冲上斑马线！上下换道 [W/S] 或冲刺闪避！", 3.4, Color(0.95, 0.90, 0.80))
 
-	# 移动车辆碰撞判定（按住 Shift 疾跑 / 冲刺闪避 / 退回左侧安全区均可成功躲避）
+	# 2.5D 移动车辆车道碰撞判定（上下跨车道避开 / Shift 疾跑冲刺 / 退回左侧安全区均可成功躲避）
 	if _car_active and _car_node != null:
 		_car_node.position.x -= _car_speed * delta
 		if _stage_id == "day2_street":
 			var dist_x: float = absf(_car_node.position.x - player.position.x)
+			var dist_y: float = absf(_car_node.position.y - player.position.y)
+			var in_same_lane: bool = dist_y < 36.0
 			var evading: bool = player.is_dashing or (player.sprite != null and player.sprite.is_sprinting) or Input.is_action_pressed("sprint")
-			if not _car_dodged and dist_x < 115.0 and evading:
+			if not _car_dodged and dist_x < 115.0 and (evading or not in_same_lane):
 				_car_dodged = true
 				AudioManager.play_sfx("breath")
 				trigger_camera_shake(6.0, 0.22)
-				hud.show_subtitle("呼——险之又险，冲刺擦肩躲过轿车！向右进入碎镜暗巷！", 3.5, Color(0.72, 0.94, 0.80))
-			elif not _car_dodged and player.position.x > 320.0 and dist_x < 58.0:
+				var dodge_msg: String = "呼——跨过车道擦肩躲过轿车！向右进入碎镜暗巷！" if not in_same_lane else "呼——险之又险，冲刺擦肩躲过轿车！向右进入碎镜暗巷！"
+				hud.show_subtitle(dodge_msg, 3.5, Color(0.72, 0.94, 0.80))
+			elif not _car_dodged and player.position.x > 320.0 and dist_x < 62.0 and in_same_lane:
 				_car_active = false
 				GameState.trigger_death(2)
 				return
@@ -1760,15 +1818,16 @@ func _process(delta: float) -> void:
 				GameState.trigger_death(27)
 				return
 
-	# 查找最近的可交互物体
+	# 查找最近的 2.5D 可交互物体
 	var best: Interactable = null
 	var best_dist := 9999.0
 	for it in _interactables:
 		if not it.enabled:
 			it.is_focused = false
 			continue
-		var d := absf(it.position.x - player.position.x)
-		if d <= it.interact_radius and d < best_dist:
+		var delta_it: Vector2 = it.position - player.position
+		var d: float = Vector2(delta_it.x, delta_it.y * 1.15).length()
+		if d <= (it.interact_radius + 18.0) and d < best_dist:
 			best = it
 			best_dist = d
 		it.is_focused = false

@@ -1,0 +1,18 @@
+=== 《七日情债》2.5D 自动化试玩验收报告 ===
+PASSED: 16 | FAILED: 0
+[PASS] 2.5D 手绘背景加载 (15/15)
+[PASS] 2.5D 六帧三向角色行走表加载 (12/12)
+[PASS] 2.5D 立体家具/载具/图集加载 (8/8)
+[PASS] World 开启 y_sort_enabled
+[PASS] PropOccluders 开启 y_sort_enabled
+[PASS] RoomArt 背景置于最底层 (z_index=-10)
+[PASS] StealthRoomController 参与统一 Y-Sort
+[PASS] Day 1 公馆已生成立体家具遮挡物 (2 个)
+[PASS] 2.5D 纵深透视远小近大缩放生效 (far=0.99 -> near=1.28, y=642)
+[PASS] 2.5D 六帧行走表实时切帧生效 (捕获 6 个不同步态帧)
+[PASS] 走入 2.5D 沙发背后触发自动半透明遮挡反馈
+[PASS] Day 2 斑马线触发 2.5D 车道来车
+[PASS] Day 2 上下跨车道成功闪避高速轿车
+[PASS] Day 5 红玫瑰庄园生成中央 2.5D 血色长桌障碍物
+[PASS] 2.5D 血色长桌碰撞体阻挡并平滑推离角色
+[PASS] Day 7 深渊终局顾青岚与无面怨灵均已加载 6 帧灵体漂浮表

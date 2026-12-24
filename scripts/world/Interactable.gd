@@ -27,12 +27,16 @@ func _draw() -> void:
 	if not enabled:
 		return
 
-	# 1. 道具柔和接触投影与聚焦暖光底晕，确保在精致手绘插画背景上清晰醒目
+	# 1. 2.5D 道具透视椭圆接触投影与聚焦暖光底晕
 	if is_focused:
-		draw_circle(Vector2(0, -14), 26.0 + sin(_pulse * 1.8) * 3.0, Color(highlight_color.r, highlight_color.g, highlight_color.b, 0.16))
-	draw_circle(Vector2(0, 1), 12.0, Color(0.0, 0.0, 0.0, 0.32))
+		draw_circle(Vector2(0, -14), 26.0 + sin(_pulse * 1.8) * 3.0, Color(highlight_color.r, highlight_color.g, highlight_color.b, 0.18))
+	var sh_pts := PackedVector2Array()
+	for i: int in range(16):
+		var a: float = float(i) / 16.0 * TAU
+		sh_pts.append(Vector2(cos(a) * 18.0, sin(a) * 6.5 + 2.0))
+	draw_colored_polygon(sh_pts, Color(0.0, 0.0, 0.0, 0.36))
 
-	# 2. 精致场景实体小道具绘制
+	# 2. 2.5D 手绘场景实体小道具绘制
 	_draw_prop_visual()
 
 	# 3. 极简发光菱形交互热点（靠近时高亮脉冲，具体可点击/可按键选项由 HUD 底部毛玻璃浮条统一呈现，完美兼容手机触屏与电脑键鼠）

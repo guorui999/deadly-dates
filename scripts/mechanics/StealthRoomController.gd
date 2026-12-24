@@ -2,13 +2,13 @@ class_name StealthRoomController
 extends Node2D
 
 # ============================================================================
-# 全七天横版潜行与差异化恐怖 AI 引擎（6 种专属行为模式 + 实体掩体 + 房间机关）
-# 1. sound_hunter     (林微): 极度听觉敏感，疾跑/连续脚步触发声纹锁定与疾速回头
-# 2. stalker_shadow   (苏棠/沈曼): 周期性回眸盯梢（红眼预警闪光），防盲目尾随
-# 3. light_phobia     (杂物室黑影/旧校怨灵): 畏光！用手电直照可灼伤硬直 2.6 秒
-# 4. chainsaw_rush    (纪绯): 周期蓄力红光预警后高速直线冲锋，需躲掩体或断电打断
-# 5. mirror_weeping   (镜中剥皮影/深渊巡影): 不可背对！直视时减速颤抖，背对瞬间加速扑杀
-# 6. hallucination_fog(白瑾): 周期释放神经迷雾扩大警戒并扭曲视野，掩体/机关可规避
+# 全七天 2.5D 空间潜行与差异化恐怖 AI 引擎（6 种专属行为模式 + 2.5D 掩体 + 房间机关）
+# 1. sound_hunter     (林微): 极度听觉敏感，疾跑/连续脚步触发 2.5D 声纹锁定与疾速回头
+# 2. stalker_shadow   (苏棠/沈曼): 周期性回眸盯梢（红眼预警闪光 + 2.5D 地面视线扇区）
+# 3. light_phobia     (杂物室黑影/旧校怨灵): 畏光！用 360° 2.5D 手电直照可灼伤硬直 2.6 秒
+# 4. chainsaw_rush    (纪绯): 周期蓄力红光预警后沿 2.5D 危险车道直线冲锋，可上下侧移躲避或躲掩体/断电
+# 5. mirror_weeping   (镜中剥皮影/深渊巡影): 不可背对！2.5D 朝向直视时减速颤抖，背对瞬间加速扑杀
+# 6. hallucination_fog(白瑾): 周期释放 2.5D 神经迷雾扩大警戒并扭曲视野，掩体/机关可规避
 # ============================================================================
 
 signal caught_player(death_id: int)
@@ -28,53 +28,56 @@ const STAGE_STEALTH_CONFIGS: Dictionary = {
 		"death_id": 1,
 		"patrol_min": 280.0,
 		"patrol_max": 880.0,
+		"patrol_y": 598.0,
 		"patrol_speed": 90.0,
 		"chase_speed": 225.0,
-		"vision_range": 215.0,
+		"vision_range": 225.0,
 		"hiding_spots": [
-			{"x": 220.0, "label": "躲进玄关衣柜"},
-			{"x": 620.0, "label": "蹲进沙发阴影"}
+			{"x": 225.0, "y": 534.0, "label": "躲进玄关衣柜"},
+			{"x": 570.0, "y": 566.0, "label": "蹲进沙发阴影"}
 		],
 		"gadgets": [
-			{"x": 920.0, "kind": "light_switch", "label": "按灭客厅灯开关"}
+			{"x": 920.0, "y": 510.0, "kind": "light_switch", "label": "按灭客厅灯开关"}
 		]
 	},
 	"day2_hotel_alley": {
 		"ai_mode": "stalker_shadow",
-		"ai_hint": "她随时可能回头张望，留意她的视线方向。",
+		"ai_hint": "她随时可能回头张望，留意地面视线扇区并借纵深绕行。",
 		"stalker_id": "sutang",
 		"stalker_name": "苏棠（尾随）",
 		"death_id": 5,
 		"patrol_min": 520.0,
 		"patrol_max": 1060.0,
+		"patrol_y": 592.0,
 		"patrol_speed": 100.0,
 		"chase_speed": 240.0,
-		"vision_range": 245.0,
+		"vision_range": 250.0,
 		"hiding_spots": [
-			{"x": 460.0, "label": "躲进暗巷垃圾箱后"},
-			{"x": 860.0, "label": "贴紧电线杆阴影"}
+			{"x": 460.0, "y": 518.0, "label": "躲进暗巷垃圾箱后"},
+			{"x": 860.0, "y": 522.0, "label": "贴紧电线杆阴影"}
 		],
 		"gadgets": [
-			{"x": 730.0, "kind": "distract", "label": "踢倒路边空易拉罐"}
+			{"x": 730.0, "y": 635.0, "kind": "distract", "label": "踢倒路边空易拉罐"}
 		]
 	},
 	"day3_storage": {
 		"ai_mode": "light_phobia",
-		"ai_hint": "黑暗里的影子似乎在躲避光束……",
+		"ai_hint": "黑暗里的影子似乎在躲避手电光束……",
 		"stalker_id": "faceless_ghost",
 		"stalker_name": "杂物室黑影",
 		"death_id": 6,
 		"patrol_min": 440.0,
 		"patrol_max": 1080.0,
+		"patrol_y": 602.0,
 		"patrol_speed": 98.0,
 		"chase_speed": 235.0,
-		"vision_range": 245.0,
+		"vision_range": 248.0,
 		"hiding_spots": [
-			{"x": 280.0, "label": "躲进旧纸箱堆后"},
-			{"x": 830.0, "label": "钻进铁皮柜缝隙"}
+			{"x": 280.0, "y": 526.0, "label": "躲进旧纸箱堆后"},
+			{"x": 830.0, "y": 572.0, "label": "钻进铁皮柜缝隙"}
 		],
 		"gadgets": [
-			{"x": 210.0, "kind": "light_switch", "label": "拉下杂物室电闸"}
+			{"x": 210.0, "y": 518.0, "kind": "light_switch", "label": "拉下杂物室电闸"}
 		]
 	},
 	"day3_home_standoff": {
@@ -85,34 +88,36 @@ const STAGE_STEALTH_CONFIGS: Dictionary = {
 		"death_id": 9,
 		"patrol_min": 640.0,
 		"patrol_max": 1320.0,
+		"patrol_y": 604.0,
 		"patrol_speed": 96.0,
 		"chase_speed": 235.0,
-		"vision_range": 225.0,
+		"vision_range": 230.0,
 		"hiding_spots": [
-			{"x": 580.0, "label": "躲进客厅立柜阴影"},
-			{"x": 1140.0, "label": "蹲入吧台死角"}
+			{"x": 570.0, "y": 566.0, "label": "躲进客厅沙发阴影"},
+			{"x": 1140.0, "y": 524.0, "label": "蹲入吧台死角"}
 		],
 		"gadgets": [
-			{"x": 760.0, "kind": "distract", "label": "碰响厨房金属锅盖"}
+			{"x": 760.0, "y": 518.0, "kind": "distract", "label": "碰响厨房金属锅盖"}
 		]
 	},
 	"day4_villa": {
 		"ai_mode": "stalker_shadow",
-		"ai_hint": "沈曼警觉性很高，别靠得太近，留意周围可以借用的遮蔽。",
+		"ai_hint": "沈曼警觉性很高，借家具与立柱的纵深视野差绕行。",
 		"stalker_id": "shenman",
 		"stalker_name": "沈曼（巡查豪宅）",
 		"death_id": 24,
 		"patrol_min": 660.0,
 		"patrol_max": 1340.0,
+		"patrol_y": 606.0,
 		"patrol_speed": 102.0,
 		"chase_speed": 242.0,
-		"vision_range": 255.0,
+		"vision_range": 258.0,
 		"hiding_spots": [
-			{"x": 470.0, "label": "闪入落地丝绒窗帘后"},
-			{"x": 960.0, "label": "蹲入吧台酒柜暗影"}
+			{"x": 470.0, "y": 576.0, "label": "闪入沙发幕影后"},
+			{"x": 960.0, "y": 580.0, "label": "蹲入立柱酒柜暗影"}
 		],
 		"gadgets": [
-			{"x": 620.0, "kind": "light_switch", "label": "拉下客厅总控灯闸（削弱视野）"}
+			{"x": 620.0, "y": 510.0, "kind": "light_switch", "label": "拉下客厅总控灯闸（削弱视野）"}
 		]
 	},
 	"day4_rainy_school": {
@@ -123,53 +128,56 @@ const STAGE_STEALTH_CONFIGS: Dictionary = {
 		"death_id": 8,
 		"patrol_min": 360.0,
 		"patrol_max": 1160.0,
+		"patrol_y": 598.0,
 		"patrol_speed": 108.0,
 		"chase_speed": 245.0,
 		"vision_range": 265.0,
 		"hiding_spots": [
-			{"x": 500.0, "label": "钻进旧课桌底下"},
-			{"x": 780.0, "label": "躲进破窗帘暗角"}
+			{"x": 500.0, "y": 530.0, "label": "钻进旧课桌底下"},
+			{"x": 780.0, "y": 518.0, "label": "躲进破窗帘暗角"}
 		],
 		"gadgets": [
-			{"x": 1020.0, "kind": "distract", "label": "推倒空铁盒（制造声响引开）"}
+			{"x": 1020.0, "y": 628.0, "kind": "distract", "label": "推倒空铁盒（制造声响引开）"}
 		]
 	},
 	"day5_manor": {
 		"ai_mode": "chainsaw_rush",
-		"ai_hint": "纪绯会周期性拉响电锯红光蓄力并直线冲锋——立刻钻入掩体或断电！",
+		"ai_hint": "纪绯蓄力红光后将沿地面红线直线冲锋——上下侧移 [W/S] 躲开冲锋轨道，或绕桌周旋！",
 		"stalker_id": "jifei",
 		"stalker_name": "纪绯（巡场）",
 		"death_id": 11,
-		"patrol_min": 740.0,
+		"patrol_min": 540.0,
 		"patrol_max": 1280.0,
+		"patrol_y": 638.0,
 		"patrol_speed": 104.0,
 		"chase_speed": 250.0,
-		"vision_range": 250.0,
+		"vision_range": 252.0,
 		"hiding_spots": [
-			{"x": 580.0, "label": "躲进丝绒幕布后"},
-			{"x": 1040.0, "label": "钻进红玫瑰长桌底"}
+			{"x": 360.0, "y": 566.0, "label": "躲进石柱丝绒幕后"},
+			{"x": 820.0, "y": 624.0, "label": "钻进红玫瑰长桌底"}
 		],
 		"gadgets": [
-			{"x": 470.0, "kind": "light_switch", "label": "切断大厅吊灯电源"}
+			{"x": 470.0, "y": 506.0, "kind": "light_switch", "label": "切断大厅吊灯电源"}
 		]
 	},
 	"day5_midnight_mirrors": {
 		"ai_mode": "mirror_weeping",
-		"ai_hint": "切忌背对镜中剥皮影！面向它可延缓其逼近，背对瞬间它会高速扑来！",
+		"ai_hint": "切忌背对镜中剥皮影！面朝它可延缓其逼近，背对瞬间它会高速扑来！",
 		"stalker_id": "faceless_ghost",
 		"stalker_name": "镜中剥皮影",
 		"death_id": 15,
 		"patrol_min": 240.0,
 		"patrol_max": 1120.0,
+		"patrol_y": 602.0,
 		"patrol_speed": 108.0,
 		"chase_speed": 255.0,
-		"vision_range": 255.0,
+		"vision_range": 258.0,
 		"hiding_spots": [
-			{"x": 340.0, "label": "贴壁躲入玄关暗影"},
-			{"x": 700.0, "label": "伏低身子藏在沙发后"}
+			{"x": 225.0, "y": 534.0, "label": "贴壁躲入玄关暗影"},
+			{"x": 570.0, "y": 566.0, "label": "伏低身子藏在沙发后"}
 		],
 		"gadgets": [
-			{"x": 920.0, "kind": "distract", "label": "敲击玻璃茶几引开镜影"}
+			{"x": 920.0, "y": 622.0, "kind": "distract", "label": "敲击玻璃茶几引开镜影"}
 		]
 	},
 	"day6_eden_vip": {
@@ -180,15 +188,16 @@ const STAGE_STEALTH_CONFIGS: Dictionary = {
 		"death_id": 17,
 		"patrol_min": 520.0,
 		"patrol_max": 1180.0,
+		"patrol_y": 602.0,
 		"patrol_speed": 102.0,
 		"chase_speed": 248.0,
-		"vision_range": 255.0,
+		"vision_range": 258.0,
 		"hiding_spots": [
-			{"x": 320.0, "label": "躲进纯白屏风后"},
-			{"x": 760.0, "label": "藏入落地白帘阴影"}
+			{"x": 340.0, "y": 580.0, "label": "躲进纯白屏风后"},
+			{"x": 760.0, "y": 568.0, "label": "藏入落地白帘阴影"}
 		],
 		"gadgets": [
-			{"x": 980.0, "kind": "distract", "label": "碰倒玻璃药瓶（引开白瑾）"}
+			{"x": 980.0, "y": 524.0, "kind": "distract", "label": "碰倒玻璃药瓶（引开白瑾）"}
 		]
 	},
 	"day7_abyss_boss": {
@@ -197,17 +206,18 @@ const STAGE_STEALTH_CONFIGS: Dictionary = {
 		"stalker_id": "faceless_ghost",
 		"stalker_name": "深渊巡影",
 		"death_id": 27,
-		"patrol_min": 520.0,
+		"patrol_min": 500.0,
 		"patrol_max": 1260.0,
+		"patrol_y": 636.0,
 		"patrol_speed": 114.0,
 		"chase_speed": 262.0,
 		"vision_range": 268.0,
 		"hiding_spots": [
-			{"x": 360.0, "label": "闪入裂纹石柱阴影"},
-			{"x": 740.0, "label": "伏身躲进石台暗影"}
+			{"x": 360.0, "y": 578.0, "label": "闪入裂纹石柱阴影"},
+			{"x": 780.0, "y": 616.0, "label": "伏身躲进血色长桌暗影"}
 		],
 		"gadgets": [
-			{"x": 1060.0, "kind": "distract", "label": "掷碎镜片引开深渊巡影"}
+			{"x": 1060.0, "y": 522.0, "kind": "distract", "label": "掷碎镜片引开深渊巡影"}
 		]
 	}
 }
@@ -216,19 +226,24 @@ var _active: bool = false
 var _config: Dictionary = {}
 var _ai_mode: String = "sound_hunter"
 var _floor_y: float = 595.0
+var _floor_top_y: float = 484.0
+var _floor_bottom_y: float = 686.0
+var _patrol_y: float = 595.0
+var _room_art: RoomArtDrawer = null
 var _stalker: CharacterSprite = null
-var _stalker_dir: int = 1
+var _stalker_dir: int = -1
+var _stalker_facing_vec: Vector2 = Vector2(-1.0, 0.0)
 var _turn_pause: float = 0.0
 var _alert_level: float = 0.0
 var _chasing: bool = false
-var _investigate_x: float = -1.0
+var _investigate_pos: Vector2 = Vector2(-1.0, -1.0)
 var _investigate_timer: float = 0.0
 var _lights_cut_timer: float = 0.0
 var _gadget_cd: float = 0.0
-var _sound_wave_x: float = -1.0
+var _sound_wave_pos: Vector2 = Vector2(-1.0, -1.0)
 var _sound_wave_t: float = 0.0
 var _player_noise_t: float = 0.0
-var _player_noise_x: float = -1.0
+var _player_noise_pos: Vector2 = Vector2(-1.0, -1.0)
 
 # 专属恐怖机制状态
 var _stun_timer: float = 0.0
@@ -240,6 +255,8 @@ var _rush_cd: float = 6.2
 var _rush_charge_t: float = 0.0
 var _rush_active_t: float = 0.0
 var _rush_dir: int = -1
+var _rush_vec: Vector2 = Vector2(-1.0, 0.0)
+var _rush_lane_y: float = 595.0
 var _mist_cd: float = 6.8
 var _mist_active_t: float = 0.0
 var _mist_suppressed: bool = false
@@ -257,6 +274,9 @@ var _last_hidden_state: bool = false
 var _f_held: bool = false
 var _g_held: bool = false
 
+func _ready() -> void:
+	y_sort_enabled = true
+
 func clear_stage() -> void:
 	_active = false
 	_config = {}
@@ -266,7 +286,7 @@ func clear_stage() -> void:
 	_stalker = null
 	_alert_level = 0.0
 	_chasing = false
-	_investigate_x = -1.0
+	_investigate_pos = Vector2(-1.0, -1.0)
 	_investigate_timer = 0.0
 	_lights_cut_timer = 0.0
 	_gadget_cd = 0.0
@@ -297,13 +317,21 @@ func clear_stage() -> void:
 	proximity_tension_changed.emit(0.0, false, false)
 	queue_redraw()
 
-func setup_stage(stage_id: String, floor_y: float, char_scale: float) -> void:
+func setup_stage(stage_id: String, floor_y: float, char_scale: float, room_art: RoomArtDrawer = null) -> void:
 	clear_stage()
+	_room_art = room_art
+	if _room_art != null:
+		_floor_top_y = _room_art.floor_top_y
+		_floor_bottom_y = _room_art.floor_bottom_y
+	else:
+		_floor_top_y = floor_y - 95.0
+		_floor_bottom_y = floor_y + 90.0
 	if not STAGE_STEALTH_CONFIGS.has(stage_id):
 		return
 	_config = STAGE_STEALTH_CONFIGS[stage_id]
 	_ai_mode = str(_config.get("ai_mode", "sound_hunter"))
 	_floor_y = floor_y
+	_patrol_y = clampf(float(_config.get("patrol_y", floor_y)), _floor_top_y + 12.0, _floor_bottom_y - 12.0)
 	if bool(_config.get("delayed_activation", false)):
 		return
 	activate_patrol(char_scale)
@@ -316,11 +344,19 @@ func activate_patrol(char_scale: float) -> void:
 	sp.char_id = str(_config["stalker_id"])
 	sp.display_name = str(_config["stalker_name"])
 	sp.dark_mode = true
-	sp.scene_scale = char_scale
 	var start_x: float = (float(_config["patrol_min"]) + float(_config["patrol_max"])) * 0.5
-	sp.position = Vector2(start_x, _floor_y)
+	var start_pos := Vector2(start_x, _patrol_y)
+	if _room_art != null:
+		start_pos = _room_art.resolve_obstacle_collision(start_pos, 22.0)
+		start_pos = _room_art.clamp_walkable_pos(start_pos, float(_config["patrol_min"]) - 60.0, float(_config["patrol_max"]) + 60.0)
+		sp.scene_scale = _room_art.get_depth_scale(start_pos.y)
+	else:
+		sp.scene_scale = char_scale
+	sp.position = start_pos
 	sp.facing = -1
+	sp.facing_vec = Vector2(-1.0, 0.0)
 	_stalker_dir = -1
+	_stalker_facing_vec = Vector2(-1.0, 0.0)
 	add_child(sp)
 	_stalker = sp
 	var hint: String = str(_config.get("ai_hint", ""))
@@ -355,12 +391,12 @@ func try_toggle_hide(player: PlayerController) -> void:
 		player.set_hidden(false)
 		AudioManager.play_sfx("interact")
 		return
-	var spot := _find_nearest_hiding_spot(player.position.x)
+	var spot := _find_nearest_hiding_spot(player.position)
 	if not spot.is_empty():
-		player.position.x = float(spot["x"])
+		player.position = Vector2(float(spot["x"]), float(spot.get("y", _floor_y)))
 		player.set_hidden(true)
 		AudioManager.play_sfx("breath")
-		if _chasing and _stalker != null and absf(_stalker.position.x - player.position.x) > 120.0:
+		if _chasing and _stalker != null and _dist_25d(_stalker.position, player.position) > 125.0:
 			_chasing = false
 			_rush_active_t = 0.0
 			_alert_level = 0.30
@@ -369,11 +405,12 @@ func try_toggle_hide(player: PlayerController) -> void:
 func try_use_gadget(player: PlayerController) -> void:
 	if not _active or player == null or _gadget_cd > 0.0:
 		return
-	var g := _find_nearest_gadget(player.position.x)
+	var g := _find_nearest_gadget(player.position)
 	if g.is_empty():
 		return
 	_gadget_cd = 6.5
 	var kind: String = str(g["kind"])
+	var gpos := Vector2(float(g["x"]), float(g.get("y", _floor_y)))
 	AudioManager.play_sfx("interact")
 	if kind == "light_switch":
 		_lights_cut_timer = 8.5
@@ -382,9 +419,9 @@ func try_use_gadget(player: PlayerController) -> void:
 		lights_cut_changed.emit(true)
 		stealth_feedback.emit("拉下电闸！黑暗中对方视野大幅缩减（8 秒）")
 	elif kind == "distract":
-		_sound_wave_x = float(g["x"])
+		_sound_wave_pos = gpos
 		_sound_wave_t = 1.2
-		_investigate_x = float(g["x"])
+		_investigate_pos = gpos
 		_investigate_timer = 4.8
 		_chasing = false
 		_rush_charge_t = 0.0
@@ -392,10 +429,36 @@ func try_use_gadget(player: PlayerController) -> void:
 		AudioManager.play_sfx("glass")
 		stealth_feedback.emit("清脆声响回荡——追踪者正朝声源走去，趁现在绕行！")
 
+func _dist_25d(a: Vector2, b: Vector2) -> float:
+	# 2.5D 透视纵深距离：Y 轴在斜俯视中略有压缩，因此权重略放大以贴合视觉真实距离
+	var d := a - b
+	return Vector2(d.x, d.y * 1.25).length()
+
+func _move_stalker_25d(delta_vec: Vector2) -> void:
+	var next_pos: Vector2 = _stalker.position + delta_vec
+	var min_x: float = float(_config.get("patrol_min", 260.0)) - 120.0
+	var max_x: float = float(_config.get("patrol_max", 1200.0)) + 120.0
+	if _room_art != null:
+		next_pos = _room_art.resolve_obstacle_collision(next_pos, 22.0)
+		next_pos = _room_art.clamp_walkable_pos(next_pos, min_x, max_x)
+	else:
+		next_pos.x = clampf(next_pos.x, min_x, max_x)
+		next_pos.y = clampf(next_pos.y, _floor_top_y, _floor_bottom_y)
+	_stalker.position = next_pos
+	if delta_vec.length_squared() > 0.01:
+		_stalker_facing_vec = delta_vec.normalized()
+		if absf(_stalker_facing_vec.x) > 0.12:
+			_stalker_dir = 1 if _stalker_facing_vec.x > 0.0 else -1
+		_stalker.facing = _stalker_dir
+		_stalker.facing_vec = _stalker_facing_vec
+
 func step(delta: float, player: PlayerController, modal_open: bool, char_scale: float) -> void:
 	if not _active or _stalker == null or not is_instance_valid(_stalker) or player == null:
 		return
-	_stalker.scene_scale = char_scale
+	if _room_art != null:
+		_stalker.scene_scale = _room_art.get_depth_scale(_stalker.position.y)
+	else:
+		_stalker.scene_scale = char_scale
 
 	if _gadget_cd > 0.0:
 		_gadget_cd = maxf(0.0, _gadget_cd - delta)
@@ -433,24 +496,26 @@ func step(delta: float, player: PlayerController, modal_open: bool, char_scale: 
 	elif not Input.is_physical_key_pressed(KEY_G):
 		_g_held = false
 
-	var hide_spot := _find_nearest_hiding_spot(player.position.x)
+	var hide_spot := _find_nearest_hiding_spot(player.position)
 	var hide_txt: String = "走出掩体" if player.is_hidden else (str(hide_spot["label"]) if not hide_spot.is_empty() else "")
-	var g_spot := _find_nearest_gadget(player.position.x)
+	var g_spot := _find_nearest_gadget(player.position)
 	var gadget_txt: String = (str(g_spot["label"]) if (not g_spot.is_empty() and _gadget_cd <= 0.0 and not player.is_hidden) else "")
 	_sync_prompts(hide_txt, gadget_txt, player.is_hidden)
 
 	var is_headless: bool = DisplayServer.get_name() == "headless"
-	var dx: float = player.position.x - _stalker.position.x
-	var abs_dx: float = absf(dx)
+	var to_player: Vector2 = player.position - _stalker.position
+	var dist_2d: float = _dist_25d(player.position, _stalker.position)
 	var stereo_pan: float = clampf((_stalker.position.x - player.position.x) / 340.0, -0.85, 0.85)
-	var proximity: float = clampf(1.0 - (abs_dx / 420.0), 0.0, 1.0)
+	var proximity: float = clampf(1.0 - (dist_2d / 440.0), 0.0, 1.0)
+	var player_face: Vector2 = player.sprite.facing_vec.normalized() if (player.sprite != null and player.sprite.facing_vec.length_squared() > 0.01) else Vector2(float(player.sprite.facing if player.sprite != null else 1), 0.0)
+	var to_stalker_dir: Vector2 = (-to_player).normalized() if to_player.length_squared() > 0.01 else Vector2.RIGHT
 
 	# ------------------------------------------------------------------
-	# 专属机制 A: 畏光硬直（light_phobia）
+	# 专属机制 A: 畏光硬直（light_phobia）— 2.5D 360° 手电光束点积判定
 	# ------------------------------------------------------------------
 	if _ai_mode == "light_phobia" and _stun_timer <= 0.0 and _stun_cd <= 0.0 and not player.is_hidden:
-		var facing_stalker: bool = (player.sprite != null and float(player.sprite.facing) * (-dx) > 0.0)
-		if player.flashlight_on and facing_stalker and abs_dx < 265.0:
+		var facing_stalker: bool = player_face.dot(to_stalker_dir) > 0.42
+		if player.flashlight_on and facing_stalker and dist_2d < 275.0:
 			_stun_timer = 2.6
 			_stun_cd = 5.5
 			_chasing = false
@@ -477,13 +542,17 @@ func step(delta: float, player: PlayerController, modal_open: bool, char_scale: 
 			_glance_active_t -= delta
 			if _glance_active_t <= 0.0:
 				_stalker_dir = -_stalker_dir
+				_stalker_facing_vec = Vector2(float(_stalker_dir), 0.0)
 				_stalker.facing = _stalker_dir
+				_stalker.facing_vec = _stalker_facing_vec
 				_glance_cd = randf_range(3.8, 5.4)
 		elif _glance_warn_t > 0.0:
 			_glance_warn_t -= delta
 			if _glance_warn_t <= 0.0:
 				_stalker_dir = -_stalker_dir
+				_stalker_facing_vec = Vector2(float(_stalker_dir), 0.0)
 				_stalker.facing = _stalker_dir
+				_stalker.facing_vec = _stalker_facing_vec
 				_glance_active_t = 1.25
 				AudioManager.play_sfx("interact", stereo_pan)
 		else:
@@ -492,17 +561,18 @@ func step(delta: float, player: PlayerController, modal_open: bool, char_scale: 
 				_glance_warn_t = 0.60
 
 	# ------------------------------------------------------------------
-	# 专属机制 C: 暴怒电锯冲锋（chainsaw_rush）
+	# 专属机制 C: 暴怒电锯 2.5D 轨道冲锋（chainsaw_rush）
+	# 玩家可按 [W]/[S] 上下侧移出红色地面冲锋带，或躲进掩体/断电打断
 	# ------------------------------------------------------------------
 	if _ai_mode == "chainsaw_rush":
 		if _rush_active_t > 0.0:
 			_rush_active_t -= delta
-			_stalker_dir = _rush_dir
-			_stalker.facing = _rush_dir
 			_stalker.is_walking = true
 			_stalker.is_sprinting = true
-			_stalker.position.x = clampf(_stalker.position.x + float(_rush_dir) * 375.0 * _speed_debuff_mult * delta, float(_config["patrol_min"]) - 90.0, float(_config["patrol_max"]) + 90.0)
-			if absf(player.position.x - _stalker.position.x) < 46.0 and not player.is_hidden and not is_headless:
+			_move_stalker_25d(_rush_vec * 375.0 * _speed_debuff_mult * delta)
+			var hit_x: bool = absf(player.position.x - _stalker.position.x) < 48.0
+			var hit_y: bool = absf(player.position.y - _stalker.position.y) < 34.0
+			if hit_x and hit_y and not player.is_hidden and not is_headless:
 				_rush_active_t = 0.0
 				scare_flash_requested.emit(str(_config["stalker_id"]), 1.0)
 				caught_player.emit(int(_config.get("death_id", 11)))
@@ -515,19 +585,25 @@ func step(delta: float, player: PlayerController, modal_open: bool, char_scale: 
 			_stalker.is_walking = false
 			_stalker.is_sprinting = false
 			_stalker.facing = _rush_dir
+			_stalker.facing_vec = _rush_vec
 			if _rush_charge_t <= 0.0:
 				_rush_active_t = 0.92
 				_rush_cd = 6.8
 				AudioManager.play_sfx("chainsaw", stereo_pan)
-				stealth_feedback.emit("电锯轰鸣冲锋！立刻躲进掩体！")
+				stealth_feedback.emit("电锯轰鸣冲锋！上下侧移避开红线或钻入掩体！")
 			proximity_tension_changed.emit(maxf(proximity, 0.72), true, false)
 			queue_redraw()
 			return
 		elif not _chasing and _lights_cut_timer <= 0.0:
 			_rush_cd -= delta
-			if _rush_cd <= 0.0 and abs_dx < 460.0:
+			if _rush_cd <= 0.0 and dist_2d < 480.0:
 				_rush_charge_t = 0.95
-				_rush_dir = 1 if dx >= 0.0 else -1
+				_rush_dir = 1 if to_player.x >= 0.0 else -1
+				_rush_lane_y = _stalker.position.y
+				# 锁定主要水平 + 轻微纵深偏差的冲锋矢量，保留上下闪避空间
+				var raw_v := Vector2(float(_rush_dir) * 1.0, clampf(to_player.y / 380.0, -0.22, 0.22))
+				_rush_vec = raw_v.normalized()
+				_stalker_facing_vec = _rush_vec
 				AudioManager.play_sfx("chainsaw", stereo_pan)
 
 	# ------------------------------------------------------------------
@@ -545,44 +621,45 @@ func step(delta: float, player: PlayerController, modal_open: bool, char_scale: 
 				stealth_feedback.emit("淡紫色神经迷雾弥漫！白瑾警戒范围扩大，快躲入屏风！")
 
 	# ------------------------------------------------------------------
-	# 专属机制 E: 镜影凝视 / 不可背对（mirror_weeping）
+	# 专属机制 E: 镜影凝视 / 不可背对（mirror_weeping）— 2.5D 朝向点积判定
 	# ------------------------------------------------------------------
 	_weeping_surge = false
 	_weeping_frozen = false
-	if _ai_mode == "mirror_weeping" and not player.is_hidden and abs_dx < 420.0:
-		var player_facing_stalker: bool = (player.sprite != null and float(player.sprite.facing) * (-dx) > 0.0)
+	if _ai_mode == "mirror_weeping" and not player.is_hidden and dist_2d < 440.0:
+		var player_facing_stalker: bool = player_face.dot(to_stalker_dir) > 0.22
 		if player_facing_stalker:
 			_weeping_frozen = true
 		else:
 			_weeping_surge = true
 
 	# ------------------------------------------------------------------
-	# 1. 视野与听觉侦测
+	# 1. 2.5D 视线扇区与听觉侦测
 	# ------------------------------------------------------------------
 	var base_range: float = float(_config.get("vision_range", 240.0))
 	var eff_range: float = base_range * (0.55 if _lights_cut_timer > 0.0 else 1.0)
 	if _mist_active_t > 0.0:
 		eff_range *= 1.24
-	var in_front: bool = (dx * float(_stalker_dir) >= -18.0)
+	var to_p_dir: Vector2 = to_player.normalized() if to_player.length_squared() > 0.01 else Vector2.RIGHT
+	var in_cone: bool = _stalker_facing_vec.normalized().dot(to_p_dir) > 0.35
 
 	# 听觉猎手（sound_hunter）对脚步声高度敏感
 	var player_moving: bool = (player.sprite != null and player.sprite.is_walking)
 	var player_sprinting: bool = (player.sprite != null and player.sprite.is_sprinting)
-	var heard_dist: float = 340.0 if _ai_mode == "sound_hunter" else 170.0
-	var noise_spotted: bool = (not player.is_hidden and player_sprinting and abs_dx < heard_dist)
-	if _ai_mode == "sound_hunter" and not player.is_hidden and player_moving and abs_dx < 210.0 and not _chasing:
+	var heard_dist: float = 340.0 if _ai_mode == "sound_hunter" else 175.0
+	var noise_spotted: bool = (not player.is_hidden and player_sprinting and dist_2d < heard_dist)
+	if _ai_mode == "sound_hunter" and not player.is_hidden and player_moving and dist_2d < 220.0 and not _chasing:
 		if _player_noise_t <= 0.0:
-			_player_noise_x = player.position.x
+			_player_noise_pos = player.position
 			_player_noise_t = 0.85
-			_investigate_x = player.position.x
+			_investigate_pos = player.position
 			_investigate_timer = 2.6
 			AudioManager.play_sfx("interact", stereo_pan)
 			stealth_feedback.emit("脚步声惊动了林微！她正朝刚才发声的位置走来！")
 
-	var seen: bool = (not is_headless) and (not player.is_hidden) and ((in_front and abs_dx < eff_range) or abs_dx < 62.0 or noise_spotted or _weeping_surge)
+	var seen: bool = (not is_headless) and (not player.is_hidden) and ((in_cone and dist_2d < eff_range) or dist_2d < 64.0 or noise_spotted or _weeping_surge)
 
 	if seen:
-		var fill_rate: float = 1.28 if abs_dx < 130.0 else 0.90
+		var fill_rate: float = 1.28 if dist_2d < 135.0 else 0.90
 		if _weeping_surge:
 			fill_rate = 1.65
 		elif _weeping_frozen:
@@ -592,14 +669,14 @@ func step(delta: float, player: PlayerController, modal_open: bool, char_scale: 
 			_chasing = true
 			AudioManager.play_sfx("knife", stereo_pan)
 			scare_flash_requested.emit(str(_config["stalker_id"]), 0.45)
-			stealth_feedback.emit("被发现了！快按 [Shift] 冲刺甩开或按 [F] 躲进掩体！")
+			stealth_feedback.emit("被发现了！快按 [Shift] 冲刺绕开障碍或按 [F] 躲进掩体！")
 	else:
 		_alert_level = maxf(0.0, _alert_level - delta * (0.58 if player.is_hidden else 0.36))
 		if _alert_level <= 0.15:
 			_chasing = false
 
 	# ------------------------------------------------------------------
-	# 2. 追逐 / 声源调查 / 往返巡逻移动
+	# 2. 2.5D 追逐 / 声源调查 / 往返巡逻移动
 	# ------------------------------------------------------------------
 	var move_mult: float = _speed_debuff_mult
 	if _weeping_frozen:
@@ -609,28 +686,27 @@ func step(delta: float, player: PlayerController, modal_open: bool, char_scale: 
 
 	var stalker_moving: bool = false
 	if _chasing or _weeping_surge:
-		var chase_dir: int = 1 if dx >= 0.0 else -1
-		_stalker_dir = chase_dir
-		_stalker.facing = chase_dir
+		var chase_dir_v: Vector2 = to_p_dir
 		_stalker.is_walking = true
 		_stalker.is_sprinting = not _weeping_frozen
 		stalker_moving = true
-		_stalker.position.x += float(chase_dir) * float(_config.get("chase_speed", 240.0)) * move_mult * delta
-		if absf(player.position.x - _stalker.position.x) < 42.0 and not player.is_hidden and not is_headless:
+		var cspd: float = float(_config.get("chase_speed", 240.0)) * move_mult
+		_move_stalker_25d(Vector2(chase_dir_v.x * cspd, chase_dir_v.y * cspd * 0.72) * delta)
+		if _dist_25d(player.position, _stalker.position) < 44.0 and not player.is_hidden and not is_headless:
 			_chasing = false
 			scare_flash_requested.emit(str(_config["stalker_id"]), 1.0)
 			caught_player.emit(int(_config.get("death_id", 1)))
 			return
-	elif _investigate_timer > 0.0 and _investigate_x > 0.0:
+	elif _investigate_timer > 0.0 and _investigate_pos.x > 0.0:
 		_investigate_timer -= delta
-		var idist: float = _investigate_x - _stalker.position.x
-		if absf(idist) > 16.0:
-			_stalker_dir = 1 if idist > 0.0 else -1
-			_stalker.facing = _stalker_dir
+		var idelta: Vector2 = _investigate_pos - _stalker.position
+		if idelta.length() > 18.0:
+			var idir := idelta.normalized()
 			_stalker.is_walking = true
 			_stalker.is_sprinting = false
 			stalker_moving = true
-			_stalker.position.x += float(_stalker_dir) * float(_config.get("patrol_speed", 100.0)) * 1.15 * move_mult * delta
+			var ispd: float = float(_config.get("patrol_speed", 100.0)) * 1.15 * move_mult
+			_move_stalker_25d(Vector2(idir.x * ispd, idir.y * ispd * 0.72) * delta)
 		else:
 			_stalker.is_walking = false
 			_stalker.is_sprinting = false
@@ -645,25 +721,33 @@ func step(delta: float, player: PlayerController, modal_open: bool, char_scale: 
 		else:
 			_stalker.is_walking = true
 			_stalker.is_sprinting = false
-			_stalker.facing = _stalker_dir
 			stalker_moving = true
-			_stalker.position.x += float(_stalker_dir) * float(_config.get("patrol_speed", 100.0)) * move_mult * delta
+			var pspd: float = float(_config.get("patrol_speed", 100.0)) * move_mult
+			# 巡逻时缓慢回归 _patrol_y 深度线
+			var dy_pull: float = clampf(_patrol_y - _stalker.position.y, -28.0, 28.0) * 0.65
+			_move_stalker_25d(Vector2(float(_stalker_dir) * pspd, dy_pull) * delta)
 			var pmin: float = float(_config.get("patrol_min", 300.0))
 			var pmax: float = float(_config.get("patrol_max", 1000.0))
 			if _stalker.position.x <= pmin:
 				_stalker.position.x = pmin
 				_stalker_dir = 1
+				_stalker_facing_vec = Vector2(1.0, 0.0)
+				_stalker.facing = 1
+				_stalker.facing_vec = _stalker_facing_vec
 				_turn_pause = 0.90
 			elif _stalker.position.x >= pmax:
 				_stalker.position.x = pmax
 				_stalker_dir = -1
+				_stalker_facing_vec = Vector2(-1.0, 0.0)
+				_stalker.facing = -1
+				_stalker.facing_vec = _stalker_facing_vec
 				_turn_pause = 0.90
 
 	# ------------------------------------------------------------------
 	# 3. 距离衰减立体声脚步 + 递进心跳压迫 + 躲藏擦肩而过紧张演出
 	# ------------------------------------------------------------------
 	if not is_headless:
-		if stalker_moving and abs_dx < 420.0:
+		if stalker_moving and dist_2d < 440.0:
 			_step_sfx_cd -= delta
 			if _step_sfx_cd <= 0.0:
 				AudioManager.play_sfx("footstep", stereo_pan)
@@ -682,7 +766,7 @@ func step(delta: float, player: PlayerController, modal_open: bool, char_scale: 
 		else:
 			_hb_cd = 0.0
 
-		if player.is_hidden and abs_dx < 110.0 and _close_call_cd <= 0.0:
+		if player.is_hidden and dist_2d < 115.0 and _close_call_cd <= 0.0:
 			_close_call_cd = 5.5
 			AudioManager.play_sfx("breath", 0.0)
 			stealth_feedback.emit("……脚步声就在掩体门外停顿了一秒，屏住呼吸别出声！")
@@ -698,94 +782,121 @@ func _sync_prompts(hide_txt: String, gadget_txt: String, is_hidden: bool) -> voi
 		_last_hidden_state = is_hidden
 		stealth_prompt_changed.emit(hide_txt, gadget_txt, is_hidden)
 
-func _find_nearest_hiding_spot(px: float) -> Dictionary:
+func _find_nearest_hiding_spot(ppos: Vector2) -> Dictionary:
+	var best: Dictionary = {}
+	var best_d: float = 92.0
 	for s in _config.get("hiding_spots", []):
-		if absf(float(s["x"]) - px) < 76.0:
-			return s
-	return {}
+		var sp := Vector2(float(s["x"]), float(s.get("y", _floor_y)))
+		var d: float = _dist_25d(sp, ppos)
+		if d < best_d:
+			best_d = d
+			best = s
+	return best
 
-func _find_nearest_gadget(px: float) -> Dictionary:
+func _find_nearest_gadget(ppos: Vector2) -> Dictionary:
+	var best: Dictionary = {}
+	var best_d: float = 92.0
 	for g in _config.get("gadgets", []):
-		if absf(float(g["x"]) - px) < 76.0:
-			return g
-	return {}
+		var gp := Vector2(float(g["x"]), float(g.get("y", _floor_y)))
+		var d: float = _dist_25d(gp, ppos)
+		if d < best_d:
+			best_d = d
+			best = g
+	return best
+
+func _draw_floor_ellipse(center: Vector2, rx: float, ry: float, fill_col: Color, stroke_col: Color = Color(0, 0, 0, 0), width: float = 1.6) -> void:
+	var pts := PackedVector2Array()
+	for i: int in range(28):
+		var a: float = float(i) / 28.0 * TAU
+		pts.append(center + Vector2(cos(a) * rx, sin(a) * ry))
+	if fill_col.a > 0.001:
+		draw_colored_polygon(pts, fill_col)
+	if stroke_col.a > 0.001:
+		pts.append(pts[0])
+		draw_polyline(pts, stroke_col, width, true)
 
 func _draw() -> void:
 	if not _active:
 		return
 
-	# 1. 绘制实体掩体标记（低调暗金角标）
+	# 1. 绘制 2.5D 地面实体掩体标记（椭圆暗影垫 + 低调暗金角标）
 	for s in _config.get("hiding_spots", []):
 		var sx: float = float(s["x"])
-		var sy: float = _floor_y
-		draw_rect(Rect2(sx - 24.0, sy - 86.0, 48.0, 86.0), Color(0.06, 0.08, 0.12, 0.24), true)
-		draw_line(Vector2(sx - 24.0, sy - 86.0), Vector2(sx - 12.0, sy - 86.0), Color(0.86, 0.78, 0.56, 0.55), 1.8)
-		draw_line(Vector2(sx + 12.0, sy - 86.0), Vector2(sx + 24.0, sy - 86.0), Color(0.86, 0.78, 0.56, 0.55), 1.8)
-		draw_line(Vector2(sx - 24.0, sy - 86.0), Vector2(sx - 24.0, sy - 74.0), Color(0.86, 0.78, 0.56, 0.55), 1.8)
-		draw_line(Vector2(sx + 24.0, sy - 86.0), Vector2(sx + 24.0, sy - 74.0), Color(0.86, 0.78, 0.56, 0.55), 1.8)
+		var sy: float = float(s.get("y", _floor_y))
+		_draw_floor_ellipse(Vector2(sx, sy), 34.0, 14.0, Color(0.05, 0.07, 0.12, 0.34), Color(0.86, 0.78, 0.56, 0.55), 1.6)
 
-	# 2. 绘制实体房间机关标记
+	# 2. 绘制 2.5D 地面房间机关标记
 	for g in _config.get("gadgets", []):
 		var gx: float = float(g["x"])
-		var gy: float = _floor_y - 54.0
-		var col := Color(0.46, 0.88, 0.74, 0.72) if _gadget_cd <= 0.0 else Color(0.55, 0.58, 0.65, 0.35)
-		draw_circle(Vector2(gx, gy), 7.5, Color(col.r, col.g, col.b, 0.22))
-		draw_arc(Vector2(gx, gy), 7.5, 0.0, TAU, 18, col, 1.8, true)
+		var gy: float = float(g.get("y", _floor_y))
+		var col := Color(0.46, 0.88, 0.74, 0.78) if _gadget_cd <= 0.0 else Color(0.55, 0.58, 0.65, 0.35)
+		_draw_floor_ellipse(Vector2(gx, gy), 18.0, 8.0, Color(col.r, col.g, col.b, 0.20), col, 1.8)
 
-	# 3. 声响引开波纹 & 玩家脚步惊动波纹
-	if _sound_wave_t > 0.0 and _sound_wave_x > 0.0:
+	# 3. 2.5D 透视椭圆声纹波纹（引开机关 & 玩家脚步惊动）
+	if _sound_wave_t > 0.0 and _sound_wave_pos.x > 0.0:
 		var prog := 1.0 - (_sound_wave_t / 1.2)
-		draw_arc(Vector2(_sound_wave_x, _floor_y - 36.0), 18.0 + prog * 175.0, 0.0, TAU, 36, Color(0.95, 0.86, 0.58, (1.0 - prog) * 0.75), 2.2, true)
-	if _player_noise_t > 0.0 and _player_noise_x > 0.0:
+		var r := 20.0 + prog * 185.0
+		_draw_floor_ellipse(_sound_wave_pos, r, r * 0.42, Color(0, 0, 0, 0), Color(0.95, 0.86, 0.58, (1.0 - prog) * 0.78), 2.2)
+	if _player_noise_t > 0.0 and _player_noise_pos.x > 0.0:
 		var pprog := 1.0 - (_player_noise_t / 0.85)
-		draw_arc(Vector2(_player_noise_x, _floor_y - 18.0), 14.0 + pprog * 110.0, 0.0, TAU, 28, Color(0.96, 0.32, 0.34, (1.0 - pprog) * 0.78), 2.0, true)
+		var pr := 16.0 + pprog * 120.0
+		_draw_floor_ellipse(_player_noise_pos, pr, pr * 0.42, Color(0, 0, 0, 0), Color(0.96, 0.32, 0.34, (1.0 - pprog) * 0.80), 2.0)
 
-	# 4. 巡逻者的动态视线锥 + 专属恐怖机制可视化预警
+	# 4. 巡逻者的 2.5D 地面视线扇区 + 专属恐怖机制地面可视化预警
 	if _stalker != null and is_instance_valid(_stalker):
-		var eye_pos := Vector2(_stalker.position.x, _floor_y - 88.0 * _stalker.scene_scale)
+		var foot_pos: Vector2 = _stalker.position
+		var eye_pos := Vector2(foot_pos.x, foot_pos.y - 88.0 * _stalker.scene_scale)
 		var base_range: float = float(_config.get("vision_range", 240.0))
 		var eff_range: float = base_range * (0.55 if _lights_cut_timer > 0.0 else 1.0)
 		if _mist_active_t > 0.0:
 			eff_range *= 1.24
-		var dir_f := float(_stalker_dir)
+		var fwd: Vector2 = _stalker_facing_vec.normalized() if _stalker_facing_vec.length_squared() > 0.01 else Vector2(float(_stalker_dir), 0.0)
+		var base_ang: float = atan2(fwd.y, fwd.x)
 
 		if _stun_timer > 0.0:
-			# 畏光灼伤白光环
-			draw_arc(eye_pos, 32.0, 0.0, TAU, 24, Color(0.86, 0.96, 1.0, 0.85), 3.0, true)
+			_draw_floor_ellipse(foot_pos, 46.0, 20.0, Color(0.86, 0.96, 1.0, 0.22), Color(0.86, 0.96, 1.0, 0.85), 2.6)
 		else:
-			var cone_col := Color(0.96, 0.22, 0.24, 0.16 + _alert_level * 0.24) if (_chasing or _alert_level > 0.15 or _weeping_surge) else Color(0.95, 0.82, 0.56, 0.12)
+			var cone_col := Color(0.96, 0.22, 0.24, 0.16 + _alert_level * 0.24) if (_chasing or _alert_level > 0.15 or _weeping_surge) else Color(0.95, 0.82, 0.56, 0.13)
 			if _mist_active_t > 0.0:
 				cone_col = Color(0.76, 0.42, 0.92, 0.22)
-			var pts := PackedVector2Array([
-				eye_pos,
-				Vector2(eye_pos.x + dir_f * eff_range, _floor_y - 125.0),
-				Vector2(eye_pos.x + dir_f * eff_range, _floor_y + 4.0)
-			])
-			draw_colored_polygon(pts, cone_col)
+			# 2.5D 地面透视扇区（沿脚底平面铺开）
+			var cone_pts := PackedVector2Array([foot_pos])
+			var spread: float = 0.52
+			for i: int in range(9):
+				var a: float = base_ang - spread + (spread * 2.0 * float(i) / 8.0)
+				cone_pts.append(foot_pos + Vector2(cos(a) * eff_range, sin(a) * eff_range * 0.46))
+			draw_colored_polygon(cone_pts, cone_col)
 
 		# 专属预警：回眸闪光
 		if _glance_warn_t > 0.0:
 			draw_circle(eye_pos, 10.0, Color(1.0, 0.25, 0.28, 0.85))
 			draw_arc(eye_pos, 22.0, 0.0, TAU, 18, Color(1.0, 0.78, 0.35, 0.90), 2.2, true)
 
-		# 专属预警：电锯红光冲锋轨道
-		if _rush_charge_t > 0.0:
-			var rdir := float(_rush_dir)
-			draw_rect(Rect2(eye_pos.x if rdir > 0.0 else eye_pos.x - 360.0, _floor_y - 96.0, 360.0, 96.0), Color(0.96, 0.14, 0.18, 0.22), true)
-			draw_line(Vector2(eye_pos.x, _floor_y - 48.0), Vector2(eye_pos.x + rdir * 360.0, _floor_y - 48.0), Color(1.0, 0.28, 0.28, 0.85), 2.5)
+		# 专属预警：电锯 2.5D 地面红光冲锋车道（清晰标示可上下侧移躲避的危险宽度）
+		if _rush_charge_t > 0.0 or _rush_active_t > 0.0:
+			var r_end: Vector2 = foot_pos + _rush_vec * 370.0
+			var perp := Vector2(-_rush_vec.y, _rush_vec.x) * 26.0
+			var lane_pts := PackedVector2Array([
+				foot_pos - perp,
+				r_end - perp,
+				r_end + perp,
+				foot_pos + perp
+			])
+			draw_colored_polygon(lane_pts, Color(0.96, 0.14, 0.18, 0.24 if _rush_charge_t > 0.0 else 0.14))
+			draw_line(foot_pos, r_end, Color(1.0, 0.30, 0.30, 0.85), 2.4)
 
 		# 专属预警：镜影凝视紫红波纹
 		if _weeping_surge:
-			draw_arc(eye_pos, 38.0, 0.0, TAU, 24, Color(0.88, 0.22, 0.96, 0.82), 2.6, true)
+			_draw_floor_ellipse(foot_pos, 54.0, 24.0, Color(0.88, 0.22, 0.96, 0.14), Color(0.88, 0.22, 0.96, 0.84), 2.4)
 		elif _weeping_frozen:
-			draw_arc(eye_pos, 26.0, 0.0, TAU, 20, Color(0.56, 0.88, 0.98, 0.65), 1.8, true)
+			_draw_floor_ellipse(foot_pos, 40.0, 18.0, Color(0.56, 0.88, 0.98, 0.12), Color(0.56, 0.88, 0.98, 0.68), 1.8)
 
-		# 专属预警：白瑾致幻迷雾圈
+		# 专属预警：白瑾 2.5D 致幻迷雾椭圆领域
 		if _mist_active_t > 0.0:
-			draw_circle(Vector2(_stalker.position.x, _floor_y - 54.0), 165.0, Color(0.62, 0.32, 0.82, 0.14))
+			_draw_floor_ellipse(foot_pos, 190.0, 82.0, Color(0.62, 0.32, 0.82, 0.16), Color(0.76, 0.48, 0.94, 0.38), 1.8)
 
 		# 头顶警觉环
 		if _alert_level > 0.05:
-			var head_p := Vector2(_stalker.position.x, _floor_y - 146.0 * _stalker.scene_scale)
+			var head_p := Vector2(foot_pos.x, foot_pos.y - 146.0 * _stalker.scene_scale)
 			var arc_col := Color(0.98, 0.24, 0.26, 0.92) if _chasing else Color(0.96, 0.78, 0.36, 0.88)
 			draw_arc(head_p, 11.0, -PI * 0.5, -PI * 0.5 + TAU * _alert_level, 20, arc_col, 3.0, true)
