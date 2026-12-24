@@ -274,17 +274,17 @@ class VehicleSprite extends Node2D:
 		draw_line(Vector2(-520.0, 24.0), Vector2(40.0, 24.0), Color(1.0, 0.34, 0.34, 0.42), 1.6)
 		var tex: Texture2D = GameAssets.get_prop("truck" if is_truck else "sedan")
 		if tex != null:
-			var target_h: float = (176.0 if is_truck else 112.0) * depth_scale
+			var target_h: float = (164.0 if is_truck else 102.0) * depth_scale
 			var sc: float = target_h / maxf(1.0, float(tex.get_height()))
 			var tw: float = float(tex.get_width()) * sc
-			var bounce: float = sin(_wheel_rot * 1.4) * 1.2
-			# 2.5D 透视椭圆接地阴影
+			var bounce: float = sin(_wheel_rot * 1.4) * 1.0
+			# 2.5D 透视椭圆接地阴影（紧贴水平前后轮底边）
 			var sh_pts := PackedVector2Array()
 			for i: int in range(20):
 				var a: float = float(i) / 20.0 * TAU
-				sh_pts.append(Vector2(cos(a) * tw * 0.46, sin(a) * 14.0 + 4.0))
-			draw_colored_polygon(sh_pts, Color(0.0, 0.0, 0.0, 0.42))
-			draw_texture_rect(tex, Rect2(-tw * 0.5, -target_h + 10.0 + bounce, tw, target_h), false)
+				sh_pts.append(Vector2(cos(a) * tw * 0.45, sin(a) * 11.0 + 2.0))
+			draw_colored_polygon(sh_pts, Color(0.0, 0.0, 0.0, 0.44))
+			draw_texture_rect(tex, Rect2(-tw * 0.5, -target_h + 6.0 + bounce, tw, target_h), false)
 			return
 		var ink := Color(0.08, 0.09, 0.12, 0.95)
 		if is_truck:
@@ -315,8 +315,15 @@ func _spawn_vehicle_hazard(start_x: float, speed: float, death_id: int, is_truck
 	node.depth_scale = room_art.get_depth_scale(use_y) / maxf(0.1, room_art.char_scale)
 	var beam := Polygon2D.new()
 	beam.color = Color(1.0, 0.96, 0.76, 0.24)
-	var bx: float = -126.0 if is_truck else -94.0
-	beam.polygon = PackedVector2Array([Vector2(bx, -36), Vector2(bx - 320, -76), Vector2(bx - 320, 22)])
+	var bx: float = (-156.0 if is_truck else -126.0) * node.depth_scale
+	var lamp_top: float = (-54.0 if is_truck else -44.0) * node.depth_scale
+	var lamp_bot: float = (-24.0 if is_truck else -20.0) * node.depth_scale
+	beam.polygon = PackedVector2Array([
+		Vector2(bx, lamp_top),
+		Vector2(bx - 340.0, lamp_top - 42.0),
+		Vector2(bx - 340.0, lamp_bot + 32.0),
+		Vector2(bx, lamp_bot)
+	])
 	node.add_child(beam)
 	hazards_root.add_child(node)
 	_car_node = node

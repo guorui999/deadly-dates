@@ -485,19 +485,23 @@ func _draw_foreground_fx() -> void:
 			var sa: float = clampf(float(sp["life"]) / float(sp["max_life"]), 0.0, 1.0)
 			fx.draw_circle(sp["pos"], 2.2 * sa + 0.8, Color(1.0, 0.78, 0.32, sa))
 
-	# 4. Day 7 终局铁链
+	# 4. Day 7 终局铁链（贴合躯干与手腕下垂弧度，避免遮挡面部）
 	if is_chained:
-		var rattle: float = sin(_idle_t * 7.5) * 1.6
-		for i: int in range(5):
-			var cy: float = -34.0 - float(i) * 26.0 + rattle * (1.0 if i % 2 == 0 else -1.0)
-			var p1 := Vector2(-34.0, cy - 8.0)
-			var p2 := Vector2(34.0, cy + 8.0)
-			fx.draw_line(p1, p2, Color(0.16, 0.18, 0.22, 0.95), 6.2, true)
-			fx.draw_line(p1, p2, Color(0.46, 0.50, 0.58, 0.90), 2.8, true)
-			for k_i: int in range(5):
-				var lp: Vector2 = p1.lerp(p2, float(k_i) / 4.0)
-				fx.draw_circle(lp, 3.0, Color(0.72, 0.76, 0.84, 0.85))
-				fx.draw_circle(lp, 1.4, Color(0.14, 0.16, 0.20, 0.95))
+		var rattle: float = sin(_idle_t * 6.5) * 1.2
+		var chain_ys: Array[float] = [-42.0, -72.0, -98.0]
+		for i: int in range(chain_ys.size()):
+			var cy: float = chain_ys[i] + rattle * (1.0 if i % 2 == 0 else -1.0)
+			var pts := PackedVector2Array()
+			for s_i: int in range(7):
+				var t: float = float(s_i) / 6.0
+				var cx: float = lerpf(-21.0, 21.0, t)
+				var sag: float = sin(t * PI) * 7.0 + (t - 0.5) * 4.0
+				pts.append(Vector2(cx, cy + sag))
+			fx.draw_polyline(pts, Color(0.12, 0.13, 0.16, 0.92), 4.6, true)
+			fx.draw_polyline(pts, Color(0.42, 0.45, 0.52, 0.85), 2.0, true)
+			for p: Vector2 in pts:
+				fx.draw_circle(p, 2.1, Color(0.64, 0.68, 0.75, 0.80))
+				fx.draw_circle(p, 0.9, Color(0.10, 0.11, 0.14, 0.95))
 
 	# 5. 拖拽动感线
 	if is_dragging and is_walking:

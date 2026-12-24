@@ -9,8 +9,8 @@ const ROOM_METRICS := {
 		"floor_top_y": 486.0, "floor_bottom_y": 686.0, "floor_y": 592.0,
 		"char_scale": 1.18, "scale_far": 0.82, "scale_near": 1.16, "bed_y": 526.0,
 		"obstacles": [
-			{"id": "obs_sofa", "prop": "sofa_25d", "x": 570.0, "y": 538.0, "w": 210.0, "half_x": 78.0, "half_y": 24.0, "solid": true},
-			{"id": "obs_wardrobe", "prop": "wardrobe_25d", "x": 225.0, "y": 512.0, "w": 115.0, "half_x": 42.0, "half_y": 20.0, "solid": true}
+			{"id": "obs_sofa", "prop": "sofa_25d", "x": 570.0, "y": 538.0, "w": 215.0, "half_x": 82.0, "half_y": 22.0, "solid": true},
+			{"id": "obs_wardrobe", "prop": "wardrobe_25d", "x": 225.0, "y": 510.0, "w": 132.0, "half_x": 48.0, "half_y": 20.0, "solid": true}
 		]
 	},
 	"elevator": {
@@ -39,7 +39,7 @@ const ROOM_METRICS := {
 		"floor_top_y": 486.0, "floor_bottom_y": 686.0, "floor_y": 594.0,
 		"char_scale": 1.22, "scale_far": 0.82, "scale_near": 1.16,
 		"obstacles": [
-			{"id": "obs_storage_cab", "prop": "wardrobe_25d", "x": 830.0, "y": 546.0, "w": 122.0, "half_x": 44.0, "half_y": 20.0, "solid": true}
+			{"id": "obs_storage_cab", "prop": "wardrobe_25d", "x": 830.0, "y": 542.0, "w": 134.0, "half_x": 48.0, "half_y": 20.0, "solid": true}
 		]
 	},
 	"night_bar": {
@@ -53,8 +53,8 @@ const ROOM_METRICS := {
 		"floor_top_y": 482.0, "floor_bottom_y": 686.0, "floor_y": 592.0,
 		"char_scale": 1.14, "scale_far": 0.80, "scale_near": 1.16,
 		"obstacles": [
-			{"id": "obs_villa_sofa", "prop": "sofa_25d", "x": 470.0, "y": 548.0, "w": 210.0, "half_x": 76.0, "half_y": 24.0, "solid": true},
-			{"id": "obs_villa_pillar", "prop": "pillar_25d", "x": 960.0, "y": 556.0, "w": 92.0, "half_x": 32.0, "half_y": 18.0, "solid": true}
+			{"id": "obs_villa_sofa", "prop": "sofa_25d", "x": 470.0, "y": 548.0, "w": 215.0, "half_x": 80.0, "half_y": 22.0, "solid": true},
+			{"id": "obs_villa_pillar", "prop": "pillar_25d", "x": 960.0, "y": 554.0, "w": 86.0, "half_x": 30.0, "half_y": 18.0, "solid": true}
 		]
 	},
 	"rainy_school": {
@@ -67,9 +67,9 @@ const ROOM_METRICS := {
 		"char_scale": 1.10, "scale_far": 0.78, "scale_near": 1.18,
 		"obstacles": [
 			# 血色十人餐桌：实体 2.5D 障碍物，玩家与纪绯可在 2.5D 平面绕桌周旋！
-			{"id": "obs_blood_table", "prop": "red_table_25d", "x": 820.0, "y": 578.0, "w": 390.0, "half_x": 152.0, "half_y": 38.0, "solid": true},
-			{"id": "obs_manor_pillar_l", "prop": "pillar_25d", "x": 360.0, "y": 542.0, "w": 96.0, "half_x": 34.0, "half_y": 20.0, "solid": true},
-			{"id": "obs_manor_pillar_r", "prop": "pillar_25d", "x": 1240.0, "y": 542.0, "w": 96.0, "half_x": 34.0, "half_y": 20.0, "solid": true}
+			{"id": "obs_blood_table", "prop": "red_table_25d", "x": 820.0, "y": 578.0, "w": 420.0, "half_x": 168.0, "half_y": 34.0, "solid": true},
+			{"id": "obs_manor_pillar_l", "prop": "pillar_25d", "x": 360.0, "y": 542.0, "w": 86.0, "half_x": 30.0, "half_y": 18.0, "solid": true},
+			{"id": "obs_manor_pillar_r", "prop": "pillar_25d", "x": 1240.0, "y": 542.0, "w": 86.0, "half_x": 30.0, "half_y": 18.0, "solid": true}
 		]
 	},
 	"eden_aesthetics": {
@@ -94,9 +94,9 @@ const ROOM_METRICS := {
 		"floor_top_y": 476.0, "floor_bottom_y": 692.0, "floor_y": 618.0,
 		"char_scale": 1.14, "scale_far": 0.78, "scale_near": 1.18,
 		"obstacles": [
-			{"id": "obs_abyss_pillar_l", "prop": "pillar_25d", "x": 360.0, "y": 554.0, "w": 102.0, "half_x": 34.0, "half_y": 20.0, "solid": true},
-			{"id": "obs_abyss_table", "prop": "red_table_25d", "x": 780.0, "y": 572.0, "w": 360.0, "half_x": 140.0, "half_y": 34.0, "solid": true},
-			{"id": "obs_abyss_pillar_r", "prop": "pillar_25d", "x": 1160.0, "y": 554.0, "w": 102.0, "half_x": 34.0, "half_y": 20.0, "solid": true}
+			{"id": "obs_abyss_pillar_l", "prop": "pillar_25d", "x": 360.0, "y": 554.0, "w": 88.0, "half_x": 30.0, "half_y": 18.0, "solid": true},
+			{"id": "obs_abyss_table", "prop": "red_table_25d", "x": 780.0, "y": 572.0, "w": 400.0, "half_x": 160.0, "half_y": 32.0, "solid": true},
+			{"id": "obs_abyss_pillar_r", "prop": "pillar_25d", "x": 1160.0, "y": 554.0, "w": 88.0, "half_x": 30.0, "half_y": 18.0, "solid": true}
 		]
 	}
 }
