@@ -186,6 +186,94 @@ func _build_ui() -> void:
 	p_sb_h.bg_color = Color(0.14, 0.18, 0.26, 0.92)
 	p_sb_h.border_color = Color(0.95, 0.85, 0.58, 0.85)
 
+	var btn_audio := Button.new()
+	btn_audio.text = "♪"
+	btn_audio.add_theme_font_size_override("font_size", 20)
+	btn_audio.add_theme_color_override("font_color", Color(0.94, 0.88, 0.72, 0.94))
+	btn_audio.focus_mode = Control.FOCUS_NONE
+	btn_audio.tooltip_text = "音频与音量设置"
+	btn_audio.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	btn_audio.offset_left = -182
+	btn_audio.offset_right = -134
+	btn_audio.offset_top = 16
+	btn_audio.offset_bottom = 64
+	btn_audio.add_theme_stylebox_override("normal", p_sb)
+	btn_audio.add_theme_stylebox_override("hover", p_sb_h)
+	btn_audio.add_theme_stylebox_override("pressed", p_sb_h)
+	add_child(btn_audio)
+
+	var audio_panel := PanelContainer.new()
+	audio_panel.visible = false
+	audio_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	audio_panel.offset_left = -286
+	audio_panel.offset_right = -18
+	audio_panel.offset_top = 74
+	audio_panel.offset_bottom = 228
+	var ap_sb := StyleBoxFlat.new()
+	ap_sb.bg_color = Color(0.06, 0.075, 0.11, 0.94)
+	ap_sb.border_color = Color(0.88, 0.76, 0.50, 0.80)
+	ap_sb.set_border_width_all(1)
+	ap_sb.set_corner_radius_all(12)
+	ap_sb.content_margin_left = 14
+	ap_sb.content_margin_right = 14
+	ap_sb.content_margin_top = 10
+	ap_sb.content_margin_bottom = 10
+	audio_panel.add_theme_stylebox_override("panel", ap_sb)
+	add_child(audio_panel)
+
+	var ap_vb := VBoxContainer.new()
+	ap_vb.add_theme_constant_override("separation", 8)
+	audio_panel.add_child(ap_vb)
+
+	var ap_title := Label.new()
+	ap_title.text = "音频设置（自动保存）"
+	ap_title.add_theme_font_size_override("font_size", 14)
+	ap_title.add_theme_color_override("font_color", Color(0.96, 0.87, 0.66))
+	ap_vb.add_child(ap_title)
+
+	var lbl_bgm := Label.new()
+	lbl_bgm.text = "背景音乐：%d%%" % int(round(AudioManager.bgm_volume * 100.0))
+	lbl_bgm.add_theme_font_size_override("font_size", 12)
+	ap_vb.add_child(lbl_bgm)
+	var sl_bgm := HSlider.new()
+	sl_bgm.min_value = 0.0
+	sl_bgm.max_value = 1.0
+	sl_bgm.step = 0.05
+	sl_bgm.value = AudioManager.bgm_volume
+	sl_bgm.value_changed.connect(func(v: float):
+		AudioManager.set_bgm_volume(v)
+		lbl_bgm.text = "背景音乐：%d%%" % int(round(v * 100.0))
+	)
+	ap_vb.add_child(sl_bgm)
+
+	var lbl_sfx := Label.new()
+	lbl_sfx.text = "游戏音效：%d%%" % int(round(AudioManager.sfx_volume * 100.0))
+	lbl_sfx.add_theme_font_size_override("font_size", 12)
+	ap_vb.add_child(lbl_sfx)
+	var sl_sfx := HSlider.new()
+	sl_sfx.min_value = 0.0
+	sl_sfx.max_value = 1.0
+	sl_sfx.step = 0.05
+	sl_sfx.value = AudioManager.sfx_volume
+	sl_sfx.value_changed.connect(func(v: float):
+		AudioManager.set_sfx_volume(v)
+		lbl_sfx.text = "游戏音效：%d%%" % int(round(v * 100.0))
+	)
+	ap_vb.add_child(sl_sfx)
+
+	var chk_mute := CheckButton.new()
+	chk_mute.text = "全局静音"
+	chk_mute.button_pressed = AudioManager.muted
+	chk_mute.toggled.connect(func(on: bool):
+		AudioManager.set_muted(on)
+	)
+	ap_vb.add_child(chk_mute)
+
+	btn_audio.pressed.connect(func():
+		audio_panel.visible = not audio_panel.visible
+		AudioManager.play_sfx("interact")
+	)
+
 	var btn_map := MapIconButton.new()
 	btn_map.focus_mode = Control.FOCUS_NONE
 	btn_map.tooltip_text = "城市场景地图 [M]"

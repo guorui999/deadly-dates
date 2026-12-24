@@ -144,6 +144,7 @@ func _ready() -> void:
 		var col := Color(1.0, 0.92, 0.60) if is_perfect else Color(0.90, 0.96, 1.0)
 		if is_perfect:
 			hud.show_subtitle("★ 完美破招！强光震退追踪者并回复电量 +18% / 镇定 +12%！", 2.8, col)
+			_trigger_perfect_counter_hitstop()
 	)
 	_stealth_ctrl.proximity_tension_changed.connect(func(tension: float, is_chasing: bool, mist_active: bool):
 		hud.set_stealth_tension(tension)
@@ -175,6 +176,20 @@ func _ready() -> void:
 func trigger_camera_shake(intensity: float = 8.0, duration: float = 0.25) -> void:
 	_cam_shake_amp = maxf(_cam_shake_amp, intensity)
 	_cam_shake_t = maxf(_cam_shake_t, duration)
+
+func _trigger_perfect_counter_hitstop() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	if camera != null:
+		var base_z: Vector2 = _get_base_camera_zoom()
+		camera.zoom = base_z * 1.075
+		var tw := create_tween()
+		tw.set_ignore_time_scale(true)
+		tw.tween_property(camera, "zoom", base_z, 0.24).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	Engine.time_scale = 0.15
+	await get_tree().create_timer(0.06, true, false, true).timeout
+	if is_inside_tree():
+		Engine.time_scale = 1.0
 
 func start_day(day: int) -> void:
 	_stage_locked = false

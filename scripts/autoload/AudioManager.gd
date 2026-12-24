@@ -6,6 +6,11 @@ extends Node
 var _use_baked_wav: bool = false
 var _wav_cache: Dictionary = {}
 
+const AUDIO_CFG_PATH: String = "user://audio_settings.cfg"
+var bgm_volume: float = 0.85
+var sfx_volume: float = 0.90
+var muted: bool = false
+
 var _bgm_player: AudioStreamPlayer
 var _rain_player: AudioStreamPlayer
 var _custom_bgm_player: AudioStreamPlayer
@@ -42,12 +47,11 @@ const MOOD_SCALES := {
 }
 
 func _ready() -> void:
+	_load_audio_settings()
 	_custom_bgm_player = AudioStreamPlayer.new()
-	_custom_bgm_player.volume_db = -10.0
 	add_child(_custom_bgm_player)
 
 	_bgm_player = AudioStreamPlayer.new()
-	_bgm_player.volume_db = -11.0
 	add_child(_bgm_player)
 
 	_rain_player = AudioStreamPlayer.new()
@@ -56,9 +60,9 @@ func _ready() -> void:
 
 	for _i: int in range(6):
 		var p := AudioStreamPlayer.new()
-		p.volume_db = -5.5
 		add_child(p)
 		_sfx_pool.append(p)
+	_apply_volume_settings()
 
 	# 优先检测静态烘焙 WAV 资源包（Web 单线程浏览器 & 手机端 100% 稳定发声）
 	var probe_bgm := _load_wav("res://assets/audio/bgm_domestic.wav", true)
@@ -198,15 +202,64 @@ func duck_bgm(duration: float = 0.55) -> void:
 		if is_instance_valid(targets[i]):
 			tw.tween_property(targets[i], "volume_db", orig_dbs[i], 0.45)
 
+func _load_audio_settings() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(AUDIO_CFG_PATH) == OK:
+		bgm_volume = clampf(float(cfg.get_value("audio", "bgm_volume", 0.85)), 0.0, 1.0)
+		sfx_volume = clampf(float(cfg.get_value("audio", "sfx_volume", 0.90)), 0.0, 1.0)
+		muted = bool(cfg.get_value("audio", "muted", false))
+
+func _save_audio_settings() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("audio", "bgm_volume", bgm_volume)
+	cfg.set_value("audio", "sfx_volume", sfx_volume)
+	cfg.set_value("audio", "muted", muted)
+	cfg.save(AUDIO_CFG_PATH)
+
+func _apply_volume_settings() -> void:
+	var bgm_gain: float = 0.0 if muted else bgm_volume
+	var sfx_gain: float = 0.0 if muted else sfx_volume
+	var bgm_db: float = -80.0 if bgm_gain <= 0.001 else (-11.0 + linear_to_db(bgm_gain))
+	var custom_db: float = -80.0 if bgm_gain <= 0.001 else (-10.0 + linear_to_db(bgm_gain))
+	var sfx_db: float = -80.0 if sfx_gain <= 0.001 else (-5.5 + linear_to_db(sfx_gain))
+	if _bgm_player != null:
+		_bgm_player.volume_db = bgm_db
+	if _custom_bgm_player != null:
+		_custom_bgm_player.volume_db = custom_db
+	if _ambient_player != null:
+		_ambient_player.volume_db = -80.0 if bgm_gain <= 0.001 else (-12.5 + linear_to_db(bgm_gain))
+	if _sfx_player != null:
+		_sfx_player.volume_db = sfx_db
+	for p in _sfx_pool:
+		if p != null:
+			p.volume_db = sfx_db
+	if _rain_player != null and _rain_level > 0.02:
+		_rain_player.volume_db = -80.0 if bgm_gain <= 0.001 else linear_to_db(maxf(0.01, _rain_level * 0.42 * bgm_gain))
+
+func set_bgm_volume(val: float) -> void:
+	bgm_volume = clampf(val, 0.0, 1.0)
+	_apply_volume_settings()
+	_save_audio_settings()
+
+func set_sfx_volume(val: float) -> void:
+	sfx_volume = clampf(val, 0.0, 1.0)
+	_apply_volume_settings()
+	_save_audio_settings()
+
+func set_muted(flag: bool) -> void:
+	muted = flag
+	_apply_volume_settings()
+	_save_audio_settings()
+
 func _play_pooled_wav(wav: AudioStreamWAV, pitch: float = 1.0, vol_db: float = -5.5) -> void:
-	if wav == null or _sfx_pool.is_empty():
+	if wav == null or _sfx_pool.is_empty() or muted or sfx_volume <= 0.001:
 		return
 	var p: AudioStreamPlayer = _sfx_pool[_sfx_pool_idx]
 	_sfx_pool_idx = (_sfx_pool_idx + 1) % _sfx_pool.size()
 	p.stop()
 	p.stream = wav
 	p.pitch_scale = clampf(pitch, 0.25, 4.0)
-	p.volume_db = vol_db
+	p.volume_db = vol_db + linear_to_db(sfx_volume)
 	p.play()
 
 func play_tone(freq: float, dur: float = 0.24, harmonic: bool = true, pan: float = 0.0) -> void:

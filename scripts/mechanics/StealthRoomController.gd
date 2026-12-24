@@ -459,17 +459,17 @@ func try_flash_burst(player: PlayerController) -> bool:
 		if in_telegraph:
 			_stun_timer = maxf(_stun_timer, 3.6)
 			GameState.register_perfect_counter()
-			AudioManager.play_sfx("whisper")
+			AudioManager.play_sfx("perfect_counter")
 			flash_burst_requested.emit(player.position, true)
 			stealth_feedback.emit("【完美破招！】强光打断前摇并反制 3.6 秒，电量 +18% / 镇定 +12%！")
 		else:
 			_stun_timer = maxf(_stun_timer, 2.2)
-			AudioManager.play_sfx("interact")
+			AudioManager.play_sfx("flash_burst")
 			flash_burst_requested.emit(player.position, false)
 			stealth_feedback.emit("强光爆闪命中！追踪者被逼退硬直 2.2 秒！")
 		queue_redraw()
 		return true
-	AudioManager.play_sfx("interact")
+	AudioManager.play_sfx("flash_burst")
 	flash_burst_requested.emit(player.position, false)
 	stealth_feedback.emit("强光爆闪释放！距离过远未命中追踪者。")
 	return true
