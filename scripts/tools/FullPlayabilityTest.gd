@@ -299,7 +299,8 @@ func _test_full_7day_true_end() -> void:
 	assert(await _walk_and_interact("d4_hack_pc", false))
 	await _wait_frames(3)
 	if gp.computer_ui.visible:
-		gp.computer_ui._input_edit.text = "0414"
+		gp.computer_ui._pin_code = "0414"
+		gp.computer_ui._update_pin_display()
 		gp.computer_ui.visible = false
 		gp.computer_ui.puzzle_closed.emit(true)
 	await _wait_frames(3)

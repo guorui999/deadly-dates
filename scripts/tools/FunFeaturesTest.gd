@@ -26,6 +26,8 @@ func _wait_frames(n: int = 4) -> void:
 
 func _snap(fname: String) -> void:
 	await _wait_frames(4)
+	if DisplayServer.get_name() == "headless":
+		return
 	var img := get_viewport().get_texture().get_image()
 	if img:
 		img.save_png(_out_dir + "/" + fname)
@@ -44,13 +46,18 @@ func _run() -> void:
 	add_child(gp)
 	await _wait_frames(6)
 
-	# 跳过 Day 1 开场过场并等待交互点生成（等待全部缓动演出结束）
+	# 跳过 Day 1 开场过场并等待 d1_thank_linwei 交互点生成
 	GameState.discovered_deaths["1"] = true
 	for _i in range(300):
 		if gp.cutscene_ui.is_playing:
 			gp.cutscene_ui.is_skipped = true
 			gp.cutscene_ui._advance_pressed = true
-		if gp._interactables.size() > 0 and not gp.cutscene_ui.is_playing:
+		var found_d1 := false
+		for it in gp._interactables:
+			if it.interact_id == "d1_thank_linwei":
+				found_d1 = true
+				break
+		if found_d1 and not gp.cutscene_ui.is_playing:
 			break
 		await get_tree().create_timer(0.05).timeout
 	await _wait_frames(6)
@@ -63,7 +70,10 @@ func _run() -> void:
 	_check(AudioManager._mood == "tense", "AudioManager 氛围切换与立体声SFX")
 
 	# --- 2. 既视感二周目危险标记 + 好感微反馈浮条 + 手电隐藏血字 ---
-	gp.player.position.x = 1345.0
+	for it in gp._interactables:
+		if it.interact_id == "d1_thank_linwei":
+			gp.player.position = it.position
+			break
 	await _wait_frames(6)
 	var sec_txt: String = gp.hud._btn_secondary.text
 	_check("既视感" in sec_txt, "既视感危险选项自动标注 (" + sec_txt + ")")
@@ -76,8 +86,10 @@ func _run() -> void:
 	gp.player.can_move = true
 	gp.player.position.x = 860.0
 	gp.player.set_flashlight(true)
-	for _i in range(20):
+	for _i in range(45):
 		await _wait_frames(2)
+		if gp._uv_secret_found_in_stage and gp.room_art.uv_reveal_alpha > 0.4:
+			break
 	_check(gp._uv_secret_found_in_stage and gp.room_art.uv_reveal_alpha > 0.35, "手电筒照出暗处隐藏血字 (alpha=%.2f)" % gp.room_art.uv_reveal_alpha)
 	await _snap("02_flashlight_uv_secret.png")
 	gp.player.set_flashlight(false)

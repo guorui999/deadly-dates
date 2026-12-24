@@ -693,19 +693,21 @@ func set_focused_interactable(it: Interactable) -> void:
 	var neutral_border := Color(0.90, 0.78, 0.52, 0.80)
 	var neutral_bg := Color(0.11, 0.12, 0.15, 0.90)
 
-	_btn_primary.text = prefix_p + it.prompt_primary
+	var p_deja: bool = it.primary_death_id > 0 and GameState.discovered_deaths.has(str(it.primary_death_id))
+	_btn_primary.text = prefix_p + it.prompt_primary + (" · ⚠既视感" if p_deja else "")
 	_btn_primary.visible = true
 	var sb_p := _btn_primary.get_theme_stylebox("normal").duplicate() as StyleBoxFlat
-	sb_p.border_color = neutral_border
-	sb_p.bg_color = neutral_bg
+	sb_p.border_color = Color(0.95, 0.28, 0.32, 0.92) if p_deja else neutral_border
+	sb_p.bg_color = Color(0.22, 0.07, 0.10, 0.92) if p_deja else neutral_bg
 	_btn_primary.add_theme_stylebox_override("normal", sb_p)
 
 	if it.prompt_secondary != "":
-		_btn_secondary.text = prefix_s + it.prompt_secondary
+		var s_deja: bool = it.secondary_death_id > 0 and GameState.discovered_deaths.has(str(it.secondary_death_id))
+		_btn_secondary.text = prefix_s + it.prompt_secondary + (" · ⚠既视感" if s_deja else "")
 		_btn_secondary.visible = true
 		var sb := _btn_secondary.get_theme_stylebox("normal").duplicate() as StyleBoxFlat
-		sb.border_color = neutral_border
-		sb.bg_color = neutral_bg
+		sb.border_color = Color(0.95, 0.28, 0.32, 0.92) if s_deja else neutral_border
+		sb.bg_color = Color(0.22, 0.07, 0.10, 0.92) if s_deja else neutral_bg
 		_btn_secondary.add_theme_stylebox_override("normal", sb)
 	else:
 		_btn_secondary.visible = false
